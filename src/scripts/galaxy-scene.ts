@@ -48,6 +48,8 @@ export const radiusOf = (xyz: Float32Array) => {
 
 const SPEED = 0.07; // radians per second: one turn in about 90 s
 const TILT = 0.38;
+/** The view the galaxy opens on (also drawn into the share card, src/pages/og.astro). */
+export const START_VIEW = { rotX: TILT, rotY: 0.6 } as const;
 const DRAG = 0.006; // radians per pixel
 const CLICK_SLOP = 5; // px of movement before a press counts as a drag
 
@@ -73,7 +75,7 @@ interface Options {
  */
 export function runScene(stage: HTMLElement, first: Renderer, opts: Options): SceneHandle {
   let r = first;
-  const view: View = { rotX: TILT, rotY: 0.6, hover: -1 };
+  const view: View = { ...START_VIEW, hover: -1 };
   let size = { w: 0, h: 0 };
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   let inView = true;

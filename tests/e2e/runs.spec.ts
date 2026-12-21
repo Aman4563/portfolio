@@ -60,9 +60,10 @@ test("the table lists every repo without JavaScript", async ({ browser }) => {
 
 test("the Live filter leaves 2 rows and announces the count", async ({ page }) => {
   await page.goto("/");
-  const tablist = page.locator("#runs").getByRole("tablist");
-  await tablist.scrollIntoViewIfNeeded();
+  // client:visible: the island hydrates once on screen, and its tabs stay hidden (out of the role tree) until then.
+  await page.locator("#runs .repo-index").scrollIntoViewIfNeeded();
   await page.locator("#runs astro-island:not([ssr])").waitFor({ state: "attached" }); // hydrated
+  const tablist = page.locator("#runs").getByRole("tablist");
   const live = tablist.getByRole("tab", { name: "Live", exact: true });
   await expect(tablist.getByRole("tab")).toHaveText(["All", "Agentic AI", "Local-first AI", "GenAI", "Web", "Live", "GitHub only"]);
   await live.click();
@@ -78,9 +79,10 @@ test("the Live filter leaves 2 rows and announces the count", async ({ page }) =
 
 test("filter tabs support arrow keys", async ({ page }) => {
   await page.goto("/");
-  const tablist = page.locator("#runs").getByRole("tablist");
-  await tablist.scrollIntoViewIfNeeded();
+  // client:visible: the island hydrates once on screen, and its tabs stay hidden (out of the role tree) until then.
+  await page.locator("#runs .repo-index").scrollIntoViewIfNeeded();
   await page.locator("#runs astro-island:not([ssr])").waitFor({ state: "attached" }); // hydrated
+  const tablist = page.locator("#runs").getByRole("tablist");
   const all = tablist.getByRole("tab", { name: "All", exact: true });
   await expect(all).toHaveAttribute("tabindex", "0");
   await all.focus();

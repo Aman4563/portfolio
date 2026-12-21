@@ -1,0 +1,10 @@
+{
+  "name": "Aman Yadav",
+  "short_name": "Aman Yadav",
+  "description": "Portfolio of Aman Yadav, AI Research Engineer.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0a0b0d",
+  "theme_color": "#0a0b0d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

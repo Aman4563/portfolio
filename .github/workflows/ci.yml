@@ -22,7 +22,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run check
-      - run: npm test
+      # The build comes before the unit tests: provenance, copy-scan and SEO tests read dist/.
       - run: npm run build
+      - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

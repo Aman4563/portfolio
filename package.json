@@ -11,14 +11,15 @@
     "dev": "astro dev",
     "data": "node scripts/fetch-github.ts",
     "galaxy": "node scripts/build-galaxy.ts",
+    "og": "npm run build && node scripts/og.ts",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
-    "lhci": "node scripts/not-implemented.mjs lhci",
-    "linkcheck": "node scripts/not-implemented.mjs linkcheck",
-    "verify": "npm run check && npm test && npm run build && npm run e2e"
+    "lhci": "lhci autorun",
+    "linkcheck": "node scripts/linkcheck.ts",
+    "verify": "npm run check && npm run build && npm test && npm run e2e"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
@@ -38,10 +39,13 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@huggingface/transformers": "^4.3.2",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "linkedom": "^0.18.15",
+    "linkinator": "^8.1.0",
     "typescript": "^6.0.3",
     "umap-js": "^1.4.0",
     "vitest": "^5.1.2"

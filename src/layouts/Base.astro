@@ -1,15 +1,24 @@
 ---
 import "../styles/global.css";
 import frauncesLight from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import { loadResume } from "../lib/content.ts";
+import { jsonLdText, personJsonLd } from "../lib/seo.ts";
 
 interface Props {
   title: string;
   description: string;
   path: string;
+  /** Pages that exist but should not be in search results (404, the OG card). They get no canonical or share tags. */
+  noindex?: boolean;
 }
 
-const { title, description, path } = Astro.props;
+const { title, description, path, noindex = false } = Astro.props;
+const resume = loadResume();
+// Every absolute URL comes from `site` (SITE in astro.config.mjs).
 const canonical = new URL(path, Astro.site).href;
+const ogImage = new URL("/og.png", Astro.site).href;
+const ogImageAlt = `${resume.name}, ${resume.title} at ${resume.company.name}: ${resume.hero.headline.map((s) => s.t).join("")}`;
+const person = personJsonLd(resume, new URL("/", Astro.site).href);
 ---
 
 <!doctype html>
@@ -19,7 +28,33 @@ const canonical = new URL(path, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0a0b0d" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonical} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={resume.name} />
+          <meta property="og:url" content={canonical} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:image" content={ogImage} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={ogImageAlt} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={ogImage} />
+          <meta name="twitter:image:alt" content={ogImageAlt} />
+          <script is:inline type="application/ld+json" set:html={jsonLdText(person)} />
+        </>
+      )
+    }
     <link rel="preload" as="font" type="font/woff2" href={frauncesLight} crossorigin />
     <script is:inline>
       (function () {
@@ -32,6 +67,7 @@ const canonical = new URL(path, Astro.site).href;
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
     <!-- Decoration only: dot grid and a slow blue glow, behind everything (src/styles/global.css). -->
     <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>

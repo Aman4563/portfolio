@@ -153,12 +153,15 @@ const langs = mix.map((m, i) => ({
     --c-6: #0aac23;
     --c-other: var(--dim);
   }
+  /* Light: slots 2-5 of the reference light set (#f47230, #00b894, #f2a600, #ee7fac) fell below 3:1 on the page, so
+     they are re-stepped darker in the same hues. The set still passes the palette validator on #f7f8fa: adjacent CVD
+     delta E 11.0 or more, normal vision 18.2 or more, every slot at least 3:1. */
   :root[data-theme="light"] #activity {
     --c-1: #257de0;
-    --c-2: #f47230;
-    --c-3: #00b894;
-    --c-4: #f2a600;
-    --c-5: #ee7fac;
+    --c-2: #d9601f;
+    --c-3: #00957d;
+    --c-4: #b07c00;
+    --c-5: #db4a86;
     --c-6: #008a17;
   }
   #activity .hm-summary {

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fmt, STATUS_LABEL, type RepoRow } from "../lib/runs.ts";
 
 interface Tab {
@@ -16,6 +16,10 @@ export default function RepoIndex({ rows }: { rows: RepoRow[] }) {
     { id: "github", label: "GitHub only", test: (r) => !r.live },
   ];
   const [active, setActive] = useState(0);
+  // The server HTML lists every row; the tabs only do something once hydrated, so until then they stay hidden
+  // (global.css) and the table is a plain table rather than a tab panel.
+  const [wired, setWired] = useState(false);
+  useEffect(() => setWired(true), []);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = rows.filter(tabs[active].test);
 
@@ -32,7 +36,7 @@ export default function RepoIndex({ rows }: { rows: RepoRow[] }) {
   };
 
   return (
-    <div className="repo-index">
+    <div className="repo-index" data-wired={wired ? "" : undefined}>
       <div className="repo-bar">
         <div className="repo-tabs" role="tablist" aria-label="Filter repositories">
           {tabs.map((t, i) => (
@@ -58,7 +62,12 @@ export default function RepoIndex({ rows }: { rows: RepoRow[] }) {
           {shown.length} of {rows.length} repositories
         </p>
       </div>
-      <div className="repo-scroll" id="repo-panel" role="tabpanel" aria-labelledby={`repo-tab-${tabs[active].id}`}>
+      <div
+        className="repo-scroll"
+        id="repo-panel"
+        role={wired ? "tabpanel" : undefined}
+        aria-labelledby={wired ? `repo-tab-${tabs[active].id}` : undefined}
+      >
         <table className="repo-table">
           <thead>
             <tr>

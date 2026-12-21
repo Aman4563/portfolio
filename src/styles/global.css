@@ -101,9 +101,23 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The page colour sits on the root only, so the fixed background layer (z-index -1) shows through the body. */
+/* The page colour sits on the root only, so the fixed background layer (z-index -1) shows through the body.
+   scroll-padding-top keeps in-page jumps (nav, rail, skip link) clear of the sticky header: its height plus a little
+   room. The header is 65 px from 1001 px up, up to 116 px with the nav on its own row, and up to 160 px at 480 px and
+   below, where the actions wrap too. */
 html {
   background: var(--bg);
+  scroll-padding-top: 80px;
+}
+@media (max-width: 1000px) {
+  html {
+    scroll-padding-top: 132px;
+  }
+}
+@media (max-width: 480px) {
+  html {
+    scroll-padding-top: 176px;
+  }
 }
 
 a {
@@ -153,6 +167,28 @@ kbd {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The first Tab stop: off screen until focused, then a pill above the sticky header. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  color: var(--blue-ink);
+  background: var(--blue);
+  border-radius: 999px;
+  font: 600 14px var(--sans);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* <main> takes focus from the skip link (tabindex -1) only as a starting point; it is not a control. */
+#main:focus {
+  outline: none;
 }
 
 /* Frosted header. It is near-opaque throughout, and blurs only once content has scrolled under it
@@ -348,7 +384,6 @@ kbd {
 
 .section {
   padding: 72px 0 24px;
-  scroll-margin-top: 80px;
 }
 
 .kicker {
@@ -446,6 +481,10 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* Until src/islands/RepoIndex.tsx has hydrated the filters would do nothing: they keep their space but stay hidden. */
+.repo-index:not([data-wired]) .repo-tabs {
+  visibility: hidden;
 }
 .repo-tabs [role="tab"] {
   padding: 5px 12px;

@@ -11,11 +11,17 @@ import Contact from "../components/Contact.astro";
 import Summary from "../components/Summary.astro";
 import Footer from "../components/Footer.astro";
 import Rail from "../components/Rail.astro";
+import { loadResume } from "../lib/content.ts";
+
+const r = loadResume();
+const title = `${r.name} · ${r.title}`;
+const description = `${r.name}, ${r.title} at ${r.company.name}, ${r.location}. ${r.hero.pitch}`;
 ---
 
-<Base title="Aman Yadav" description="Portfolio of Aman Yadav, AI Research Engineer." path="/">
+<Base title={title} description={description} path="/">
   <TopBar />
-  <main id="main">
+  <!-- tabindex -1: the skip link and the logo move focus here, not only the scroll position. -->
+  <main id="main" tabindex="-1">
     <Hero />
     <Stats />
     <Runs />

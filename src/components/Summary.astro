@@ -51,7 +51,7 @@ const oneLine = (s: string) => s.split(/(?<=\.)\s/)[0];
     <span class="sr-only" role="status" aria-live="polite" data-summary-status></span>
     <span class="sum-status" aria-hidden="true" data-summary-visual></span>
   </div>
-  <pre hidden data-summary-text data-duration-was={duration}>{text}</pre>
+  <pre hidden data-summary-text data-duration-was={duration} data-src="resume">{text}</pre>
 </dialog>
 
 <script>
