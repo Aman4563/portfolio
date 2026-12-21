@@ -1,0 +1,143 @@
+---
+import Section from "./Section.astro";
+import Skills from "./Skills.astro";
+import { loadResume } from "../lib/content.ts";
+
+const r = loadResume();
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const month = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+};
+const range = (start: string, end: string | null) => `${month(start)} – ${end ? month(end) : "present"}`;
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Splits bullet text around the metric's figure (with a leading "over " when present). */
+function split(text: string, metricId?: string) {
+  const m = r.metrics.find((x) => x.id === metricId);
+  if (!m) return null;
+  const fig = `${m.prefix ?? ""}${m.value}${(m.suffix ?? "").replace("+", "")}`;
+  const hit = new RegExp(`(over )?${esc(fig)}`).exec(text);
+  if (!hit) return null;
+  return { pre: text.slice(0, hit.index), mid: hit[0], post: text.slice(hit.index + hit[0].length) };
+}
+---
+
+<Section
+  id="experience"
+  index={4}
+  kicker="Experience"
+  title={[{ t: "Experience, with the " }, { t: "numbers.", em: true }]}
+  intro="AI Research Engineer at Ethara AI since April 2025, after fourteen months as a Software Engineer in AI/ML."
+  src="resume"
+>
+  <div class="xp" data-src="resume">
+    <header class="xp-company">
+      <h3>{`${r.company.name} (${r.company.legal})`}</h3>
+      <p class="xp-meta">{`${range(r.company.start, null)} · ${r.location.split(",")[0]}`}</p>
+    </header>
+    <ol class="timeline">
+      {r.roles.map((role) => (
+        <li>
+          <article class="role">
+            <h3>{role.title}</h3>
+            <p class="xp-meta">{range(role.start, role.end)}</p>
+            <ul>
+              {role.bullets.map((b) => {
+                const s = split(b.text, b.metric);
+                return (
+                  <li>
+                    {s ? (<>{s.pre}<strong data-src="resume">{s.mid}</strong>{s.post}</>) : b.text}
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        </li>
+      ))}
+    </ol>
+
+    <h3 class="xp-sub">Industry projects</h3>
+    <ul class="projects">
+      {r.projects.map((p) => (
+        <li class="project">
+          <h4>{p.name}</h4>
+          <p>{p.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <Skills />
+
+  <div class="edu" data-src="resume">
+    <section aria-labelledby="edu-h">
+      <h3 id="edu-h">Education</h3>
+      <p class="edu-main">{`${r.education.degree}, ${r.education.field}`}</p>
+      <p class="xp-meta">{`${r.education.school} · ${r.education.start} – ${r.education.end}`}</p>
+      <p class="xp-meta">{r.education.grade}</p>
+    </section>
+    <section aria-labelledby="cert-h">
+      <h3 id="cert-h">Certifications</h3>
+      <ul class="certs">
+        {r.certifications.map((c) => (
+          <li>
+            <span class="edu-main">{c.name}</span>
+            <span class="xp-meta">{`${c.issuer} · ${month(c.date)}`}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Section>
+
+<style is:global>
+  #experience .xp-company { margin-top: 28px; }
+  #experience h3 { font: 500 17px var(--sans, inherit); margin: 0; }
+  #experience h4 { font: 500 15px var(--sans, inherit); margin: 0; }
+  #experience .xp-meta { margin: 4px 0 0; color: var(--muted); font: 13px var(--mono); }
+  #experience .timeline {
+    list-style: none; margin: 20px 0 0 6px; padding: 0 0 0 22px;
+    border-left: 1px solid var(--line2);
+    display: grid; gap: 28px;
+  }
+  #experience .timeline > li { position: relative; }
+  #experience .timeline > li::before {
+    content: ""; position: absolute; left: -28px; top: 6px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--blue);
+  }
+  #experience .role ul { margin: 12px 0 0; padding-left: 18px; max-width: 78ch; }
+  #experience .role li + li { margin-top: 8px; }
+  #experience .role li::marker { color: var(--dim); }
+  #experience strong[data-src] {
+    color: var(--blue); font-weight: 600;
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    padding: 0 4px; border-radius: 4px;
+  }
+  #experience .xp-sub, #experience .skills > h3 { margin-top: 56px; }
+  #experience .projects {
+    list-style: none; margin: 16px 0 0; padding: 0;
+    display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  #experience .project {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+  }
+  #experience .project p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  #experience .sk-note { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  #experience .sk-groups { margin-top: 18px; display: grid; gap: 20px; }
+  #experience .sk-group h4 { font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  #experience .chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  #experience .chips li a, #experience .chips li span {
+    display: inline-block; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line2); background: var(--panel); font-size: 13px;
+  }
+  #experience .chips li a { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, var(--line2)); text-decoration: none; }
+  #experience .chips li a::after { content: " ↗"; }
+  #experience .chips li a:hover { background: var(--panel2); }
+  #experience .edu { margin-top: 56px; display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  #experience .edu-main { margin: 8px 0 0; display: block; }
+  #experience .certs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  #experience .certs li { margin-top: 8px; }
+  #experience .certs .xp-meta { display: block; }
+</style>
