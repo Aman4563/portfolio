@@ -1,0 +1,310 @@
+{
+  "source": "Aman4563/Aman4563 README, Technical Stack table at commit 0399432",
+  "groups": [
+    {
+      "name": "Languages",
+      "items": [
+        {
+          "name": "Python",
+          "evidence": [
+            {
+              "repo": "finresearch",
+              "path": "pyproject.toml",
+              "needle": "requires-python = \">=3.12\""
+            }
+          ]
+        },
+        {
+          "name": "TypeScript",
+          "evidence": [
+            {
+              "repo": "chatbot",
+              "path": "client/package.json",
+              "needle": "\"typescript\""
+            }
+          ]
+        },
+        {
+          "name": "JavaScript"
+        },
+        {
+          "name": "C++"
+        },
+        {
+          "name": "SQL"
+        },
+        {
+          "name": "Bash"
+        }
+      ]
+    },
+    {
+      "name": "AI / ML & Deep Learning",
+      "items": [
+        {
+          "name": "PyTorch"
+        },
+        {
+          "name": "TensorFlow"
+        },
+        {
+          "name": "Keras"
+        },
+        {
+          "name": "scikit-learn"
+        },
+        {
+          "name": "XGBoost"
+        },
+        {
+          "name": "LightGBM"
+        },
+        {
+          "name": "Prophet"
+        },
+        {
+          "name": "ARIMA"
+        },
+        {
+          "name": "Holt-Winters"
+        },
+        {
+          "name": "PySpark"
+        },
+        {
+          "name": "NumPy"
+        },
+        {
+          "name": "Pandas"
+        }
+      ]
+    },
+    {
+      "name": "LLM Training, Evaluation & Agents",
+      "items": [
+        {
+          "name": "LoRA/QLoRA"
+        },
+        {
+          "name": "PEFT"
+        },
+        {
+          "name": "TRL"
+        },
+        {
+          "name": "GRPO"
+        },
+        {
+          "name": "DPO"
+        },
+        {
+          "name": "RLHF"
+        },
+        {
+          "name": "RLVR"
+        },
+        {
+          "name": "Pass@K evals"
+        },
+        {
+          "name": "LangGraph"
+        },
+        {
+          "name": "LangChain"
+        },
+        {
+          "name": "LangSmith"
+        },
+        {
+          "name": "LiteLLM"
+        },
+        {
+          "name": "RAG"
+        },
+        {
+          "name": "CrewAI"
+        },
+        {
+          "name": "AutoGen"
+        },
+        {
+          "name": "OpenHands"
+        },
+        {
+          "name": "Harbor"
+        },
+        {
+          "name": "MCP",
+          "evidence": [
+            {
+              "repo": "finresearch",
+              "path": "pyproject.toml",
+              "needle": "\"mcp>=1.2\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NLP & Computer Vision",
+      "items": [
+        {
+          "name": "BERT"
+        },
+        {
+          "name": "FinBERT"
+        },
+        {
+          "name": "DistilBERT"
+        },
+        {
+          "name": "Transformers"
+        },
+        {
+          "name": "YOLO"
+        },
+        {
+          "name": "OpenCV"
+        },
+        {
+          "name": "Grounding DINO"
+        },
+        {
+          "name": "SAM"
+        },
+        {
+          "name": "CLIP"
+        },
+        {
+          "name": "vLLM"
+        },
+        {
+          "name": "OCR"
+        },
+        {
+          "name": "TF-IDF"
+        }
+      ]
+    },
+    {
+      "name": "Voice AI & Real-Time",
+      "items": [
+        {
+          "name": "LiveKit"
+        },
+        {
+          "name": "ElevenLabs"
+        },
+        {
+          "name": "Twilio"
+        },
+        {
+          "name": "ASR"
+        },
+        {
+          "name": "TTS"
+        },
+        {
+          "name": "WebRTC"
+        },
+        {
+          "name": "Amazon Connect"
+        },
+        {
+          "name": "WebSockets"
+        },
+        {
+          "name": "Streaming Pipelines"
+        }
+      ]
+    },
+    {
+      "name": "Cloud, Inference & DevOps",
+      "items": [
+        {
+          "name": "AWS (SageMaker, Lambda, EC2, S3, ECR, Bedrock)"
+        },
+        {
+          "name": "GCP"
+        },
+        {
+          "name": "Azure AI Foundry"
+        },
+        {
+          "name": "FastAPI",
+          "evidence": [
+            {
+              "repo": "finresearch",
+              "path": "pyproject.toml",
+              "needle": "\"fastapi>=0.141.1\""
+            }
+          ]
+        },
+        {
+          "name": "Next.js",
+          "evidence": [
+            {
+              "repo": "finresearch",
+              "path": "web/package.json",
+              "needle": "\"next\": \"16.4.1\""
+            }
+          ]
+        },
+        {
+          "name": "React",
+          "evidence": [
+            {
+              "repo": "lumen-ai-notes",
+              "path": "package.json",
+              "needle": "\"react\": \"19.2.8\""
+            }
+          ]
+        },
+        {
+          "name": "Docker"
+        },
+        {
+          "name": "ONNX"
+        },
+        {
+          "name": "TensorRT"
+        },
+        {
+          "name": "Apache Kafka"
+        },
+        {
+          "name": "Apache Spark"
+        },
+        {
+          "name": "GitHub Actions CI/CD"
+        }
+      ]
+    },
+    {
+      "name": "Databases & Vector Search",
+      "items": [
+        {
+          "name": "Qdrant"
+        },
+        {
+          "name": "OpenSearch"
+        },
+        {
+          "name": "PostgreSQL"
+        },
+        {
+          "name": "MongoDB"
+        },
+        {
+          "name": "Elasticsearch"
+        },
+        {
+          "name": "Redis"
+        },
+        {
+          "name": "Firebase"
+        }
+      ]
+    }
+  ]
+}

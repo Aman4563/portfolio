@@ -1,0 +1,78 @@
+{
+  "source": "Resume/aman-yadav-resume.pdf as of 2026-12-21; model brand names removed (copy rule)",
+  "name": "Aman Yadav",
+  "title": "AI Research Engineer",
+  "location": "Gurugram, India",
+  "timezone": "Asia/Kolkata",
+  "email": "amanyadavmhow2@gmail.com",
+  "github": "https://github.com/Aman4563",
+  "linkedin": "https://www.linkedin.com/in/aman4563",
+  "resumePdf": "/resume/aman-yadav-resume.pdf",
+  "openToRoles": true,
+  "hero": {
+    "headline": [
+      { "t": "Making frontier models " },
+      { "t": "measurable,", "em": true },
+      { "t": " and agents " },
+      { "t": "reliable.", "em": true }
+    ],
+    "pitch": "I build evaluation harnesses, long-horizon agent benchmarks and RL environments whose graders hold up against reward hacking, then ship the AI products they make possible."
+  },
+  "metrics": [
+    { "id": "manual", "value": 98, "suffix": "%", "label": "less manual evaluation work" },
+    { "id": "tokens", "value": 100, "prefix": "$", "suffix": "K+", "label": "token costs saved" },
+    { "id": "api", "value": 30, "suffix": "%", "label": "lower API cost, same accuracy" },
+    { "id": "docker", "value": 50, "suffix": "%+", "label": "faster Docker image builds" }
+  ],
+  "metricsNote": "Results from my work at Ethara AI.",
+  "company": { "name": "Ethara AI", "legal": "Green Rider Technology LLP", "start": "2024-02" },
+  "roles": [
+    {
+      "id": "are",
+      "title": "AI Research Engineer",
+      "start": "2025-04",
+      "end": null,
+      "bullets": [
+        { "text": "Designed and ran LLM evaluation pipelines with custom harnesses that benchmark the reasoning, planning and tool use of frontier models on long-horizon tasks across multiple metrics." },
+        { "text": "Built long-horizon software-engineering benchmarks from real merged pull requests: multi-issue tasks with reproducible environments, graded tests and recorded agent trajectories, scored on outcome, process and hard-check gates." },
+        { "text": "Contributed to an automation workflow for LLM evaluation pipelines that cut manual effort by 98%, raising throughput and lowering AWS EC2 compute costs.", "metric": "manual" },
+        { "text": "Optimised Docker containerisation, cutting image build times by over 50% and speeding up deployments.", "metric": "docker" },
+        { "text": "Built an inference bridge that ran experimental workloads through a flat-rate coding-agent subscription, saving over $100K in token costs.", "metric": "tokens" },
+        { "text": "Evaluated model configurations (temperature, sampling, reasoning effort) and computed Pass@K; cost–performance analysis found configurations that cut API costs by 30% at the same accuracy.", "metric": "api" },
+        { "text": "Designed RL environments and verifiers for RLVR training, with continuous rewards and graders hardened against reward hacking (hidden tests, sandboxed execution)." },
+        { "text": "Translated recent research papers into evaluation-harness designs." }
+      ]
+    },
+    {
+      "id": "swe",
+      "title": "Software Engineer, AI/ML",
+      "start": "2024-02",
+      "end": "2025-03",
+      "bullets": [
+        { "text": "Built reproducible Python-based evaluation frameworks for benchmarking across models, tasks, and runs; automated data collection and analysis pipelines using AWS S3 for artifact storage and EC2 for compute." },
+        { "text": "Analyzed failure modes in multi-step reasoning and agentic workflows; produced data-driven evaluation reports with statistical analysis and visualizations." },
+        { "text": "Integrated ElevenLabs voice AI and Twilio communication APIs into conversational AI workflows, enabling voice-based and SMS-based AI agent interactions for customer-facing applications." },
+        { "text": "Developed backend services in Python with the Odoo framework, integrating Twilio, Google Meet, and email APIs for automated communication workflows in a CRM/ERP system." },
+        { "text": "Worked on long-horizon task evaluation: established end-to-end processes for curating quality datasets, executing evaluations across diverse models and multilingual tasks, and reporting model performance via Pass@K metrics; contributed to SOPs for AI-assisted code review, improving onboarding efficiency and ensuring on-time delivery." },
+        { "text": "Engineered and iterated on prompt strategies (few-shot, chain-of-thought, retrieval-augmented) for hosted LLM APIs, improving response accuracy and reducing token usage for cost optimization." },
+        { "text": "Evaluated AI-generated responses using RLHF guidelines across instruction following, truthfulness, completeness, and quality dimensions; built structured evaluation rubrics adopted across the team." },
+        { "text": "Applied embedding-based retrieval and vector search techniques for grounding LLM responses with relevant context, improving factual accuracy in conversational AI applications." },
+        { "text": "Redesigned evaluation workflows using data-driven methods, improving submission accuracy and reliability." }
+      ]
+    }
+  ],
+  "projects": [
+    { "name": "LLM Evaluation & Benchmarking Framework", "text": "Built an end-to-end Python framework for evaluating frontier LLMs on multi-step reasoning tasks. Implemented automated metric computation (Pass@K, accuracy, latency), per-call cost tracking, and comparative analysis dashboards across hosted LLM APIs with configurable model parameters." },
+    { "name": "Conversational AI Agent", "text": "Developed a voice-enabled AI assistant integrating ElevenLabs text-to-speech, Twilio telephony, and embeddings with vector search for context-aware retrieval; backend in Python with AWS S3 for document storage and EC2 for deployment." },
+    { "name": "Image to 3D Model Generation", "text": "Developed an automated system converting 2D images into accurate 3D models using TensorFlow, OpenCV, and TripoSR; integrated ML pipelines for image processing, pose estimation, and 3D reconstruction, improving reconstruction accuracy by 25%." }
+  ],
+  "education": { "degree": "B.Tech", "field": "Computer Science & Engineering", "school": "Medi-Caps University, Indore", "start": 2020, "end": 2024, "grade": "CGPA 8.97/10" },
+  "certifications": [
+    { "name": "AWS Academy Cloud Foundations", "issuer": "AWS Academy", "date": "2023-05" },
+    { "name": "AWS Academy Cloud Architecting", "issuer": "AWS Academy", "date": "2023-07" }
+  ],
+  "brief": {
+    "summary": "AI Research Engineer at Ethara AI in Gurugram. I build LLM evaluation harnesses, long-horizon agent benchmarks from real merged pull requests, and RL environments with verifiers hardened against reward hacking, and I ship end-to-end AI applications.",
+    "coreSkills": ["LLM evaluation & benchmarking (Pass@K, cost, latency)", "Long-horizon agent benchmarks", "RL environments & verifiers (RLVR)", "RAG & vector search", "Agentic AI & MCP", "Conversational & voice AI", "Python, TypeScript, SQL", "Docker, AWS, CI/CD"]
+  }
+}
