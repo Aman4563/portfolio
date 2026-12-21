@@ -3,9 +3,15 @@ import { test, expect } from "@playwright/test";
 test.describe("clock", () => {
   test.describe("Los Angeles visitor", () => {
     test.use({ timezoneId: "America/Los_Angeles" });
-    test("gap reads 13h30m ahead", async ({ page }) => {
+    test("winter gap reads 13h30m ahead", async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-12-21T09:00:00Z"));
       await page.goto("/");
       await expect(page.locator("[data-clock-gap]").first()).toHaveText("13h30m ahead of you");
+    });
+    test("summer (DST) gap reads 12h30m ahead", async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z"));
+      await page.goto("/");
+      await expect(page.locator("[data-clock-gap]").first()).toHaveText("12h30m ahead of you");
     });
   });
   test.describe("Kolkata visitor", () => {
@@ -55,6 +61,18 @@ test("footer", async ({ page }) => {
     "https://github.com/Aman4563/portfolio",
   );
   await expect(footer).toContainText("Curriculum content from Lumen AI Notes, CC BY 4.0");
+  const unmarked = await footer.evaluate((root) => {
+    const bad: string[] = [];
+    for (const el of root.querySelectorAll("*")) {
+      const own = Array.from(el.childNodes)
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent ?? "")
+        .join("");
+      if (/\d/.test(own) && !el.closest("[data-src]")) bad.push(el.outerHTML.slice(0, 80));
+    }
+    return bad;
+  });
+  expect(unmarked).toEqual([]);
 });
 
 test("no horizontal scroll at 390px", async ({ page }) => {
