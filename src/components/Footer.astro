@@ -1,0 +1,17 @@
+---
+import { loadGithub } from "../lib/content.ts";
+import { formatDate } from "../lib/time.ts";
+
+const refreshed = formatDate(loadGithub().fetchedAt);
+---
+
+<footer class="site-footer">
+  <a href="https://github.com/Aman4563/portfolio" rel="noopener">Source code</a>
+  <span data-src="github">Data refreshed {refreshed}</span>
+  <span>
+    <a
+      href="https://github.com/Aman4563/lumen-ai-notes/blob/main/LICENSES/NOTES-CC-BY-4.0.md"
+      rel="noopener">Curriculum content from Lumen AI Notes, CC BY 4.0</a
+    >
+  </span>
+</footer>

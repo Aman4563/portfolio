@@ -25,4 +25,5 @@ export function initThemeToggle(button: HTMLButtonElement): void {
     }
     render(button);
   });
+  button.dataset.ready = "true";
 }

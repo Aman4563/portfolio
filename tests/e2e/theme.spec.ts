@@ -8,6 +8,7 @@ test.describe("theme", () => {
 
   test("toggle persists", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
     await page.locator('button[aria-label="Switch to light theme"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.reload();
@@ -28,5 +29,7 @@ test.describe("theme", () => {
       () => (window as unknown as { __themeAtDcl: string | null }).__themeAtDcl,
     );
     expect(atDcl).toBe("light");
+    // The label is already right on first paint, before the module script runs.
+    await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-label", "Switch to dark theme");
   });
 });

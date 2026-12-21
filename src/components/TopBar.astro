@@ -1,0 +1,46 @@
+---
+const nav = [
+  ["Work", "#runs"],
+  ["Activity", "#activity"],
+  ["Open source", "#open-source"],
+  ["Experience", "#experience"],
+  ["Contact", "#contact"],
+];
+---
+
+<header class="site-header">
+  <div class="bar">
+    <a class="logo" href="#main">aman.yadav<span class="caret" aria-hidden="true"></span></a>
+    <nav aria-label="Sections">
+      <ul>
+        {nav.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="bar-actions">
+      <span class="clock" data-src="clock">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Gurugram <b data-clock></b></span>
+        <span class="clock-gap">· <span data-clock-gap></span></span>
+      </span>
+      <button type="button" class="pill" id="summary-open" aria-haspopup="dialog">Summary</button>
+      <a class="pill" href="/resume/aman-yadav-resume.pdf" target="_blank" rel="noopener">Resume</a>
+      <button type="button" class="pill theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
+      <script is:inline>
+        (function () {
+          var b = document.getElementById("theme-toggle");
+          var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+          b.setAttribute("aria-label", "Switch to " + next + " theme");
+          b.textContent = next === "light" ? "Light" : "Dark";
+        })();
+      </script>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { initThemeToggle } from "../scripts/theme.ts";
+  import { initClocks } from "../scripts/clock.ts";
+  const button = document.getElementById("theme-toggle");
+  if (button instanceof HTMLButtonElement) initThemeToggle(button);
+  initClocks(document);
+</script>

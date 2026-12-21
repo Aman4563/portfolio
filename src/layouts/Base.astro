@@ -32,17 +32,6 @@ const canonical = new URL(path, Astro.site).href;
     </script>
   </head>
   <body>
-    <header class="site-header">
-      <span>aman-yadav</span>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
-    </header>
-    <main>
-      <slot />
-    </main>
-    <script>
-      import { initThemeToggle } from "../scripts/theme";
-      const button = document.getElementById("theme-toggle");
-      if (button instanceof HTMLButtonElement) initThemeToggle(button);
-    </script>
+    <slot />
   </body>
 </html>
