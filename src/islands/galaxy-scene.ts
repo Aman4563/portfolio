@@ -21,7 +21,25 @@ export interface View {
 export const FOV = 34; // degrees, vertical
 /** Point diameter in CSS px at the cloud's centre depth: 7 px on a desktop-sized stage, smaller on phones. */
 export const pointPx = (stageHeight: number) => 7 * Math.min(1, Math.max(0.7, stageHeight / 400));
-export const cameraDistance = (radius: number) => (radius / Math.sin(((FOV / 2) * Math.PI) / 180)) * 0.92;
+/** Far enough that the bounding sphere, hovered points included, stays inside the stage at any rotation. */
+export const cameraDistance = (radius: number) => (radius / Math.sin(((FOV / 2) * Math.PI) / 180)) * 1.04;
+/** Steepest tilt a drag can reach, in radians. */
+export const MAX_TILT = 1.3;
+
+/**
+ * Projects a point the way the three.js camera does: Euler XYZ rotation (about Y, then about X), camera on +z at
+ * `camZ` looking at the origin, vertical field of view FOV. Returns CSS px in a w x h stage and the depth.
+ */
+export function projectPoint(x: number, y: number, z: number, rotX: number, rotY: number, camZ: number, w: number, h: number) {
+  const [cy, sy, cx, sx] = [Math.cos(rotY), Math.sin(rotY), Math.cos(rotX), Math.sin(rotX)];
+  const x1 = x * cy + z * sy;
+  const z1 = -x * sy + z * cy;
+  const y2 = y * cx - z1 * sx;
+  const depth = camZ - (y * sx + z1 * cx);
+  const f = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
+  return { x: ((x1 * f) / (w / h) / depth + 1) * 0.5 * w, y: (1 - (y2 * f) / depth) * 0.5 * h, depth };
+}
+
 export const radiusOf = (xyz: Float32Array) => {
   let r = 0;
   for (let i = 0; i < xyz.length; i += 3) r = Math.max(r, Math.hypot(xyz[i], xyz[i + 1], xyz[i + 2]));
@@ -107,6 +125,9 @@ export function runScene(stage: HTMLElement, r: Renderer, opts: Options): SceneH
   const io = new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
     update();
+    // Back from the list view or from off screen with no loop running (reduced motion): repaint, in case the
+    // browser dropped the hidden canvas's last frame.
+    if (inView && !looping) draw();
   });
   io.observe(stage);
   document.addEventListener("visibilitychange", update);
@@ -138,7 +159,7 @@ export function runScene(stage: HTMLElement, r: Renderer, opts: Options): SceneH
       if (press.moved > CLICK_SLOP) {
         canvas.classList.add("dragging");
         view.rotY += dx * DRAG;
-        view.rotX = Math.max(-1.3, Math.min(1.3, view.rotX + dy * DRAG));
+        view.rotX = Math.max(-MAX_TILT, Math.min(MAX_TILT, view.rotX + dy * DRAG));
         if (view.hover >= 0) setHover(-1, p.x, p.y);
         invalidate();
       }

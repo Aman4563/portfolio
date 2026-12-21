@@ -1,5 +1,5 @@
 // 2D canvas fallback for browsers without WebGL: the same points, camera and rotation, drawn back to front.
-import { FOV, cameraDistance, pointPx, radiusOf, type Renderer } from "./galaxy-scene.ts";
+import { cameraDistance, pointPx, projectPoint, radiusOf, type Renderer } from "./galaxy-scene.ts";
 
 export function create2DRenderer(xyz: Float32Array, rgb: Float32Array): Renderer {
   const canvas = document.createElement("canvas");
@@ -7,7 +7,6 @@ export function create2DRenderer(xyz: Float32Array, rgb: Float32Array): Renderer
   const n = xyz.length / 3;
   const radius = radiusOf(xyz);
   const camZ = cameraDistance(radius);
-  const f = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
   let fill: string[] = [];
   let size = { w: 1, h: 1, dpr: 1 };
   // Last projection, for picking: screen x, y, radius and depth per point.
@@ -33,19 +32,12 @@ export function create2DRenderer(xyz: Float32Array, rgb: Float32Array): Renderer
     },
     render({ rotX, rotY, hover }) {
       const { w, h, dpr } = size;
-      const [cy, sy_, cx, sx_] = [Math.cos(rotY), Math.sin(rotY), Math.cos(rotX), Math.sin(rotX)];
       for (let i = 0; i < n; i++) {
-        const [x, y, z] = [xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]];
-        // Euler XYZ as in three.js: rotate about Y, then about X.
-        const x1 = x * cy + z * sy_;
-        const z1 = -x * sy_ + z * cy;
-        const y2 = y * cx - z1 * sx_;
-        const z2 = y * sx_ + z1 * cx;
-        const d = camZ - z2;
-        depth[i] = d;
-        sx[i] = ((x1 * f) / (w / h) / d + 1) * 0.5 * w;
-        sy[i] = (1 - (y2 * f) / d) * 0.5 * h;
-        sr[i] = ((pointPx(h) * camZ) / d / 2) * (i === hover ? 2 : 1);
+        const s = projectPoint(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2], rotX, rotY, camZ, w, h);
+        depth[i] = s.depth;
+        sx[i] = s.x;
+        sy[i] = s.y;
+        sr[i] = ((pointPx(h) * camZ) / s.depth / 2) * (i === hover ? 2 : 1);
       }
       order.sort((a, b) => depth[b] - depth[a]);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

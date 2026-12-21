@@ -136,6 +136,24 @@ test("webgl fallback draws a 2D canvas and keeps the list view", async () => {
   }
 });
 
+/** Bright pixels in a screenshot of the stage (points on the dark theme), decoded in the page. */
+async function painted(page: Page) {
+  const png = (await page.locator(".hero-galaxy .galaxy-stage").screenshot()).toString("base64");
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [img.width, img.height];
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 200) n++;
+    return n;
+  }, png);
+}
+
 test.describe("motion", () => {
   test.use({ reducedMotion: "reduce" });
   test("reduced motion renders one frame", async ({ page }) => {
@@ -144,6 +162,17 @@ test.describe("motion", () => {
     await ready(page);
     await page.waitForTimeout(2000);
     expect(await rafCount(page)).toBeLessThanOrEqual(2);
+  });
+
+  test("the static frame is painted and survives the list view", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    expect(await painted(page)).toBeGreaterThan(500);
+    const toggle = page.getByRole("button", { name: "List view" });
+    await toggle.click();
+    await toggle.click();
+    await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+    expect(await painted(page)).toBeGreaterThan(500);
   });
 });
 
