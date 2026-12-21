@@ -72,3 +72,27 @@ describe("languageMix", () => {
     expect(mix.map((m) => m.language)).toEqual(["A", "B"]);
   });
 });
+
+describe("feedCommits", () => {
+  it("drops merge noise, null and banned messages, newest first, at most n", async () => {
+    const { feedCommits, isMergeNoise } = await import("../../src/lib/github");
+    expect(isMergeNoise("Merge pull request #215 from a/b")).toBe(true);
+    expect(isMergeNoise("Merge main into feat/x")).toBe(true);
+    expect(isMergeNoise("Merge branch 'x' into y")).toBe(true);
+    expect(isMergeNoise("Merge the two parsers")).toBe(false);
+    const out = feedCommits(
+      [
+        c("2026-01-01T00:00:00Z", "Real work"),
+        c("2026-01-05T00:00:00Z", "Merge pull request #1 from a/b"),
+        c("2026-01-04T00:00:00Z", "Add Claude agent"),
+        c("2026-01-03T00:00:00Z", null),
+        c("2026-01-02T00:00:00Z", "Merge main into feat/y"),
+        c("2026-01-06T00:00:00Z", "Newest real"),
+      ],
+      ["Claude"],
+      5,
+    );
+    expect(out.map((x) => x.message)).toEqual(["Newest real", "Real work"]);
+    expect(feedCommits([c("2026-01-01T00:00:00Z"), c("2026-01-02T00:00:00Z", "n", "b")], [], 1)).toHaveLength(1);
+  });
+});

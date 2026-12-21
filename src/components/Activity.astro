@@ -2,8 +2,8 @@
 import Section from "./Section.astro";
 import PushFeed from "../islands/PushFeed.tsx";
 import { loadGithub, loadPolicy, loadRepos } from "../lib/content.ts";
-import { heatmap, languageMix, latestCommits } from "../lib/github.ts";
-import { isCopySafe, truncate } from "../lib/copy.ts";
+import { feedCommits, heatmap, languageMix } from "../lib/github.ts";
+import { truncate } from "../lib/copy.ts";
 import { formatDate } from "../lib/time.ts";
 
 const TZ = "Asia/Kolkata";
@@ -55,11 +55,8 @@ const busiest = days.reduce((a, d) => (d.count > a.count ? d : a), days[0]);
 const summary = `${fmt(total)} commits in the last 12 months`;
 const activeDays = nonZero.length;
 
-// Feed: snapshot rows, copy-filtered, newest first.
-const feed = latestCommits(
-  gh.commits.filter((c) => c.message !== null && isCopySafe(c.message, policy)),
-  8,
-).map((c) => ({ ...c, message: truncate(c.message ?? "", 72) }));
+// Feed: snapshot rows without merge noise, copy-filtered, newest first. Times stay absolute until the client knows "now".
+const feed = feedCommits(gh.commits, policy.bannedWords, 8).map((c) => ({ ...c, message: truncate(c.message ?? "", 72) }));
 
 // Language mix: percentages rounded to one decimal that add up to exactly 100.0 (largest remainder).
 const mix = languageMix(gh.repos);
@@ -113,7 +110,7 @@ const langs = mix.map((m, i) => ({
       <div class="cols">
         <div class="feed-wrap" data-src="github">
           <h3 class="sub">Latest commits</h3>
-          <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} builtAt={Date.parse(gh.fetchedAt)} bannedWords={policy.bannedWords} />
+          <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} bannedWords={policy.bannedWords} />
         </div>
         <div class="langs" data-src="github">
           <h3 class="sub">Language mix</h3>
@@ -134,6 +131,11 @@ const langs = mix.map((m, i) => ({
     </Section>
   )
 }
+
+<script>
+  import { applyRelativeTimes } from "../lib/relative-times.ts";
+  applyRelativeTimes(document);
+</script>
 
 <style is:global>
   #activity {
@@ -172,7 +174,6 @@ const langs = mix.map((m, i) => ({
   #activity .hm-scroll {
     direction: rtl;
     overflow-x: auto;
-    padding-bottom: 8px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--panel);

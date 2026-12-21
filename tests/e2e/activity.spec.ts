@@ -94,3 +94,32 @@ test("live refresh does not shift layout", async ({ page }) => {
   await expect(page.locator("#activity .feed")).toContainText("Live commit");
   expect(Math.abs((await feed.boundingBox())!.height - h)).toBeLessThan(0.5);
 });
+
+const ABS = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
+
+test("without JS the feed shows absolute dates", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto("http://localhost:4321/");
+  const times = await page.locator("#activity .feed-time").allTextContents();
+  expect(times.length).toBeGreaterThan(0);
+  for (const t of times) expect(t).toMatch(ABS);
+  await ctx.close();
+});
+
+test("two days after the build no row claims hours ago", async ({ page }) => {
+  await page.route("https://api.github.com/**", (r) => r.abort());
+  const later = new Date(Date.parse(snapshot.fetchedAt) + 2 * 86400_000);
+  await page.clock.setFixedTime(later);
+  await page.goto("/");
+  await page.locator("#activity .feed").scrollIntoViewIfNeeded();
+  const rows = page.locator("#activity .feed-time");
+  await expect(rows.first()).toHaveText(/ago$/);
+  for (const t of await rows.allTextContents()) expect(t).not.toMatch(/hours? ago|just now|minutes? ago/);
+  await expect(rows.first()).toHaveText("2 days ago");
+});
+
+test("feed lists no merge commits", async ({ page }) => {
+  await page.goto("/");
+  for (const m of await page.locator("#activity .feed-msg").allTextContents()) expect(m).not.toMatch(/^Merge (pull request|main|branch)/);
+});

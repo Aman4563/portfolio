@@ -1,3 +1,4 @@
+import { isCopySafeWith } from "./copy.ts";
 import type { Commit, GithubSnapshot, Policy } from "./schema.ts";
 
 const WINDOW_DAYS = 365;
@@ -91,4 +92,19 @@ export function languageMix(repos: GithubSnapshot["repos"]): { language: string;
   const top = sorted.slice(0, 6).map(([language, n]) => ({ language, share: n / total }));
   const rest = sorted.slice(6).reduce((a, [, n]) => a + n, 0);
   return rest > 0 ? [...top, { language: "Other", share: rest / total }] : top;
+}
+
+const MERGE_NOISE = /^Merge (pull request|branch|remote-tracking branch|main|master)\b/i;
+
+/** True for merge commits ("Merge pull request #1 ...", "Merge main into ...", "Merge branch ..."). */
+export function isMergeNoise(message: string): boolean {
+  return MERGE_NOISE.test(message.trim());
+}
+
+/** The commits worth listing in the feed: real message, copy-safe, not a merge. Newest first, at most n. Browser-safe. */
+export function feedCommits(commits: Commit[], bannedWords: string[], n: number): Commit[] {
+  return latestCommits(
+    commits.filter((c) => c.message !== null && !isMergeNoise(c.message) && isCopySafeWith(c.message, bannedWords)),
+    n,
+  );
 }

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { truncate, isCopySafeWith } from "../lib/copy.ts";
-import { fetchLiveCommits, relativeTime } from "../lib/live.ts";
+import { truncate } from "../lib/copy.ts";
+import { feedCommits } from "../lib/github.ts";
+import { fetchLiveCommits } from "../lib/live.ts";
+import { applyRelativeTimes } from "../lib/relative-times.ts";
+import { formatDate } from "../lib/time.ts";
 import type { Commit } from "../lib/schema.ts";
 
 const ROWS = 8;
@@ -10,31 +13,32 @@ interface Props {
   initial: Commit[];
   repos: string[];
   login: string;
-  builtAt: number;
   bannedWords: string[];
 }
 
-/** Snapshot plus live commits, de-duplicated, copy-safe, newest first. */
+/** Snapshot plus live commits, de-duplicated, filtered, newest first. */
 function merge(a: Commit[], b: Commit[], bannedWords: string[]): Commit[] {
   const seen = new Map<string, Commit>();
-  for (const c of [...a, ...b]) if (c.message && isCopySafeWith(c.message, bannedWords)) seen.set(c.sha, c);
-  return [...seen.values()].sort((x, y) => Date.parse(y.date) - Date.parse(x.date)).slice(0, ROWS);
+  for (const c of [...a, ...b]) seen.set(c.sha, c);
+  return feedCommits([...seen.values()], bannedWords, ROWS);
 }
 
-export default function PushFeed({ initial, repos, login, builtAt, bannedWords }: Props) {
+export default function PushFeed({ initial, repos, login, bannedWords }: Props) {
   const [commits, setCommits] = useState(initial);
-  const [now, setNow] = useState(builtAt);
 
   useEffect(() => {
-    setNow(Date.now());
     const ctl = new AbortController();
     fetchLiveCommits(repos, login, bannedWords, ctl.signal).then((live) => {
       if (!live) return;
       setCommits(merge(initial, live, bannedWords));
-      setNow(Date.now());
     });
     return () => ctl.abort();
   }, [initial, repos, login, bannedWords]);
+
+  // Rows render absolute dates (same as the server HTML); switch to relative once mounted and after each change.
+  useEffect(() => {
+    applyRelativeTimes(document);
+  }, [commits]);
 
   return (
     <>
@@ -44,8 +48,8 @@ export default function PushFeed({ initial, repos, login, builtAt, bannedWords }
             <a href={c.url} target="_blank" rel="noopener noreferrer">
               <span className="feed-repo">{c.repo}</span>
               <span className="feed-msg">{truncate(c.message ?? "", 72)}</span>
-              <time className="feed-time" dateTime={c.date}>
-                {relativeTime(c.date, now)}
+              <time className="feed-time" dateTime={c.date} data-relative suppressHydrationWarning>
+                {formatDate(c.date)}
               </time>
             </a>
           </li>
