@@ -36,7 +36,7 @@ function hasWebGL2(): boolean {
 export function initGalaxy(root: HTMLElement) {
   const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-  const panel = q<HTMLElement>('[role="tabpanel"]');
+  const panel = q<HTMLElement>("[data-galaxy-panel]");
   const toggle = q<HTMLButtonElement>("[data-galaxy-toggle]");
   const stage = q<HTMLElement>("[data-galaxy-stage]");
   const legend = q<HTMLElement>("[data-galaxy-legend]");
@@ -67,6 +67,10 @@ export function initGalaxy(root: HTMLElement) {
     }
     scene?.setColors(rgbFor(probe, items, mode));
   };
+  // Only now that the tabs work is the panel their tab panel (the server renders a plain container).
+  panel.setAttribute("role", "tabpanel");
+  panel.tabIndex = 0;
+  setMode(mode);
   tabs.forEach((t, k) => {
     t.addEventListener("click", () => setMode(t.dataset.mode as ColorMode));
     t.addEventListener("keydown", (e) => {
@@ -135,11 +139,15 @@ export function initGalaxy(root: HTMLElement) {
     root.dataset.galaxyMode = "2d";
     root.dataset.galaxyReady = "";
 
-    // three.js waits for the first sign of interest: a pointer on the stage or focus in the galaxy.
+    // three.js waits for the first sign of interest in the canvas: a pointer on the stage, or focus on the stage
+    // panel itself. Focus on the tabs, the toggle or a list link never downloads it.
+    const onFocus = (e: FocusEvent) => {
+      if (e.target === panel) upgrade();
+    };
     const upgrade = () => {
       stage.removeEventListener("pointerenter", upgrade);
       stage.removeEventListener("pointerdown", upgrade);
-      root.removeEventListener("focusin", upgrade);
+      panel.removeEventListener("focusin", onFocus);
       if (!hasWebGL2()) return;
       import("./galaxy-webgl.ts")
         .then(({ createWebGLRenderer }) => {
@@ -152,6 +160,8 @@ export function initGalaxy(root: HTMLElement) {
     };
     stage.addEventListener("pointerenter", upgrade);
     stage.addEventListener("pointerdown", upgrade);
-    root.addEventListener("focusin", upgrade);
+    panel.addEventListener("focusin", onFocus);
   });
+  // Last synchronous step: the controls show only now (galaxy.css), and the inline script's load check passes.
+  root.dataset.galaxyWired = "";
 }

@@ -9,6 +9,9 @@ const titles = new Set(galaxy.items.map((i) => i.title));
 const root = (page: Page) => page.locator(".hero-galaxy .galaxy");
 const stage = (page: Page) => page.locator(".hero-galaxy .galaxy-stage");
 const THREE_CHUNK = /\/_astro\/(galaxy-webgl|three)[^/]*\.js/;
+// The entry chunk that wires the controls and paints the canvas (case-sensitive: never matches galaxy-webgl).
+const GALAXY_CHUNK = /\/_astro\/Galaxy\.astro_[^/]*\.js$/;
+const threeRequests = (urls: string[]) => urls.filter((u) => THREE_CHUNK.test(u));
 
 async function ready(page: Page) {
   await expect(page.locator(".hero-galaxy [data-galaxy-ready]")).toHaveCount(1, { timeout: 15_000 });
@@ -131,7 +134,104 @@ test("the list is server-rendered and works without JavaScript", async ({ browse
   await expect(links.first()).toBeVisible();
   await expect(page.locator(".hero-galaxy canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "List view" })).toBeHidden();
+  // With no working tabs there is no tab panel: a plain, unfocusable container.
+  const panel = page.locator(".hero-galaxy .galaxy-panel");
+  for (const a of ["role", "aria-labelledby", "tabindex"]) await expect(panel).not.toHaveAttribute(a, /.*/);
   await context.close();
+
+  // axe runs script in the page, which a JavaScript-disabled page refuses ("Frame cannot run scripts"). So scan the
+  // same server HTML with every <script> removed: the site has no <noscript> and no scripting media queries, so it
+  // renders exactly as with JavaScript off, and axe can still inject itself.
+  const scanning = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const bare = await scanning.newPage();
+  await bare.route(
+    (u) => u.pathname === "/",
+    async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "") });
+    },
+  );
+  await bare.goto("/");
+  await expect(root(bare)).toHaveAttribute("data-nojs", "");
+  await expect(bare.locator(".hero-galaxy [data-galaxy-list] a").first()).toBeVisible();
+  await expect(bare.locator(".hero-galaxy .galaxy-bar")).toBeHidden(); // the stylesheet applies
+  for (const a of ["role", "aria-labelledby", "tabindex"]) await expect(bare.locator(".hero-galaxy .galaxy-panel")).not.toHaveAttribute(a, /.*/);
+  const axe = await new AxeBuilder({ page: bare }).include(".hero-galaxy").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await scanning.close();
+});
+
+test("controls stay hidden until the script wires them, with no layout shift", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(GALAXY_CHUNK, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  // The inline script has run: JavaScript is on, the list is hidden, the chunk is still on its way.
+  await page.waitForFunction(() => (document.querySelector(".hero-galaxy .galaxy-list") as HTMLElement | null)?.hidden === true);
+  await expect(root(page)).not.toHaveAttribute("data-nojs", /.*/);
+  const bar = page.locator(".hero-galaxy .galaxy-bar");
+  // The panel's place inside the galaxy box, so a font swap elsewhere on the page cannot move it.
+  const panelBox = () =>
+    page.locator(".hero-galaxy .galaxy").evaluate((g) => {
+      const [a, b] = [g.getBoundingClientRect(), g.querySelector(".galaxy-panel")!.getBoundingClientRect()];
+      return { top: b.top - a.top, left: b.left - a.left, width: b.width, height: b.height };
+    });
+  await expect(bar).toBeHidden();
+  await expect(bar).toHaveCSS("visibility", "hidden");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "List view" })).toHaveCount(0);
+  const before = await panelBox();
+  release();
+  await expect(root(page)).toHaveAttribute("data-galaxy-wired", "");
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  expect(await panelBox()).toEqual(before);
+});
+
+test("if the galaxy script never loads, the list is back and the controls stay hidden", async ({ page }) => {
+  let blocked = 0;
+  await page.route(GALAXY_CHUNK, (r) => {
+    blocked++;
+    return r.abort();
+  });
+  await page.goto("/"); // resolves on load, after the failed module script
+  expect(blocked).toBeGreaterThan(0);
+  await expect(root(page)).toHaveAttribute("data-nojs", "");
+  await expect(root(page)).not.toHaveAttribute("data-galaxy-wired", /.*/);
+  const links = page.locator(".hero-galaxy [data-galaxy-list] a");
+  await expect(links).toHaveCount(galaxy.items.length);
+  await expect(links.first()).toBeVisible();
+  await expect(page.locator(".hero-galaxy .galaxy-bar")).toBeHidden();
+  await expect(page.locator(".hero-galaxy canvas")).toHaveCount(0);
+  await expect(page.locator(".hero-galaxy .galaxy-panel")).not.toHaveAttribute("role", /.*/);
+  const axe = await new AxeBuilder({ page }).include(".hero-galaxy").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("keyboard use of the controls and the list never requests three.js; focusing the stage panel does", async ({ page }) => {
+  const requested: string[] = [];
+  page.on("request", (r) => requested.push(r.url()));
+  await page.goto("/");
+  await ready(page);
+  await page.getByRole("tab", { name: "By source" }).focus();
+  await page.keyboard.press("ArrowRight");
+  const toggle = page.getByRole("button", { name: "List view" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("[data-galaxy-list] a").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(1500);
+  expect(threeRequests(requested)).toEqual([]);
+  await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("tabpanel").focus();
+  await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
+  expect(threeRequests(requested).length).toBeGreaterThan(0);
 });
 
 test("tabs switch the colouring and follow the tablist pattern", async ({ page }) => {
@@ -159,6 +259,9 @@ test("hover shows a title; click opens the url in a new tab", async ({ browser }
   const page = await context.newPage();
   await page.goto("/");
   await ready(page);
+  // Hand over first, so the hover and the click below go through the WebGL renderer's Raycaster.
+  await enterStage(page);
+  await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
   const b = (await stage(page).boundingBox())!;
   const tip = page.locator(".galaxy-tip");
   let at: { x: number; y: number } | null = null;
@@ -180,6 +283,7 @@ test("hover shows a title; click opens the url in a new tab", async ({ browser }
   const opened = await popup;
   await opened.waitForLoadState();
   expect(opened.url()).toBe(url);
+  await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl");
   await context.close();
 });
 
@@ -219,14 +323,33 @@ test.describe("motion", () => {
     expect(await rafCount(page)).toBeLessThanOrEqual(2);
   });
 
-  test("the static frame is painted and survives the list view", async ({ page }) => {
+  test("the static 2D frame is painted and survives the list view", async ({ page }) => {
     await page.goto("/");
     await ready(page);
+    await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
     expect((await painted(page)).n).toBeGreaterThan(500);
     const toggle = page.getByRole("button", { name: "List view" });
     await toggle.click();
+    await expect(page.locator(".hero-galaxy canvas")).toBeHidden();
     await toggle.click();
     await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+    // Still the 2D renderer: clicking the toggle must not have handed over to WebGL.
+    await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
+    expect((await painted(page)).n).toBeGreaterThan(500);
+  });
+
+  test("the static WebGL frame survives the list view", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await enterStage(page);
+    await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
+    expect((await painted(page)).n).toBeGreaterThan(500);
+    const toggle = page.getByRole("button", { name: "List view" });
+    await toggle.click();
+    await expect(page.locator(".hero-galaxy canvas")).toBeHidden();
+    await toggle.click();
+    await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+    await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl");
     expect((await painted(page)).n).toBeGreaterThan(500);
   });
 });

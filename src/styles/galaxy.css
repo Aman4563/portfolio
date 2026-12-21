@@ -229,7 +229,11 @@
   color: var(--muted);
   font-size: 11px;
 }
-/* Without JavaScript (the inline script never ran): just the list of links. */
+/* Until src/scripts/galaxy.ts has wired them the controls would do nothing: they keep their space but stay hidden. */
+.galaxy:not([data-galaxy-wired]) .galaxy-bar {
+  visibility: hidden;
+}
+/* Without JavaScript, or when the galaxy script never ran by load: just the list of links. */
 .galaxy[data-nojs] .galaxy-bar,
 .galaxy[data-nojs] .galaxy-stage,
 .galaxy[data-nojs] .galaxy-legend {

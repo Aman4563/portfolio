@@ -23,7 +23,8 @@ const points = JSON.stringify(ordered.map((i) => i.p));
     </div>
     <button type="button" class="galaxy-toggle" aria-pressed="false" data-galaxy-toggle>List view</button>
   </div>
-  <div class="galaxy-panel" id="galaxy-panel" role="tabpanel" aria-labelledby="galaxy-tab-source" tabindex="0">
+  <!-- A plain container until src/scripts/galaxy.ts wires the tabs and makes it their tab panel. -->
+  <div class="galaxy-panel" id="galaxy-panel" data-galaxy-panel>
     <div class="galaxy-stage" data-galaxy-stage aria-hidden="true"></div>
     <div class="galaxy-legend" data-galaxy-legend>
       <ul class="galaxy-legend-source">
@@ -72,9 +73,16 @@ const points = JSON.stringify(ordered.map((i) => i.p));
 </div>
 <script is:inline>
   // Runs as the HTML parses, before first paint: with JavaScript on, the canvas view replaces the no-JS list.
+  // If src/scripts/galaxy.ts has not wired the galaxy by load (blocked, failed or threw), the no-JS list comes back.
   (function (g) {
+    var list = g.querySelector("[data-galaxy-list]");
     g.removeAttribute("data-nojs");
-    g.querySelector("[data-galaxy-list]").hidden = true;
+    list.hidden = true;
+    addEventListener("load", function () {
+      if (g.hasAttribute("data-galaxy-wired")) return;
+      g.setAttribute("data-nojs", "");
+      list.hidden = false;
+    });
   })(document.currentScript.previousElementSibling);
 </script>
 
