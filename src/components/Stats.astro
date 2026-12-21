@@ -1,0 +1,102 @@
+---
+import { loadGithub, loadResume } from "../lib/content.ts";
+
+const resume = loadResume();
+const gh = loadGithub();
+const repos = Object.values(gh.repos);
+const sum = (f: (r: (typeof repos)[number]) => number) => repos.reduce((a, r) => a + f(r), 0);
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+const counts = [
+  { n: sum((r) => r.commitsLastYear), label: "commits in the last 12 months" },
+  { n: sum((r) => r.mergedPrs) + gh.externalPrs.length, label: "merged pull requests" },
+  { n: sum((r) => r.releases.count), label: "releases shipped" },
+];
+---
+
+<div class="stats-wrap">
+  <div class="stats" data-src="resume">
+    {
+      resume.metrics.map((m) => (
+        <div class="stat">
+          <div class="n" data-count={m.value}>{`${m.prefix ?? ""}${m.value}${m.suffix ?? ""}`}</div>
+          <div class="lab">{m.label}</div>
+        </div>
+      ))
+    }
+  </div>
+  <p class="stats-foot" data-src="resume">{resume.metricsNote}</p>
+  <div class="stats counts" data-src="github">
+    {
+      counts.map((c) => (
+        <div class="stat">
+          <div class="n" data-count={c.n}>{fmt(c.n)}</div>
+          <div class="lab">{c.label}</div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .stats-wrap {
+    margin-top: 28px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .counts {
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 20px;
+  }
+  .stat {
+    padding: 22px 18px 22px 0;
+  }
+  .stat + .stat {
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .n {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(34px, 4vw, 46px);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .lab {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .stats-foot {
+    margin: 10px 0 0;
+    color: var(--dim);
+    font: 11.5px var(--mono);
+  }
+  @media (max-width: 900px) {
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .counts {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .stat:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .counts .stat {
+      padding: 16px 10px 16px 0;
+    }
+    .counts .stat + .stat {
+      padding-left: 12px;
+      border-left: 1px solid var(--line);
+    }
+    .counts .stat:nth-child(3) {
+      border-left: 1px solid var(--line);
+    }
+  }
+</style>

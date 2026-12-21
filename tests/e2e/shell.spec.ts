@@ -46,7 +46,7 @@ test("top bar actions", async ({ page }) => {
   await page.goto("/");
   const summary = page.locator("#summary-open");
   await expect(summary).toHaveAttribute("aria-haspopup", "dialog");
-  const resume = page.getByRole("link", { name: "Resume" });
+  const resume = page.locator("header").getByRole("link", { name: "Resume" });
   await expect(resume).toHaveAttribute("href", "/resume/aman-yadav-resume.pdf");
   await expect(resume).toHaveAttribute("target", "_blank");
 });
