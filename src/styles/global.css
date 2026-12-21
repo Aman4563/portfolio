@@ -568,6 +568,23 @@ main {
     transform 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--rv-delay, 0ms);
 }
 
+/* Count-up: the stat's real text stays in place, invisible but still read and copied, under an aria-hidden twin whose
+   running number is generated content (never DOM text). */
+[data-count].counting {
+  position: relative;
+}
+.count-real {
+  opacity: 0;
+}
+.count-twin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.count-twin::before {
+  content: attr(data-shown);
+}
+
 /* Decode: the heading's own text turns transparent under an aria-hidden overlay of per-word boxes. */
 .section > h2 {
   position: relative;
@@ -679,5 +696,11 @@ main {
   .rv {
     opacity: 1 !important;
     transform: none !important;
+  }
+  .count-twin {
+    display: none !important;
+  }
+  .count-real {
+    opacity: 1 !important;
   }
 }

@@ -65,15 +65,20 @@ test("count-up ends at real value", async ({ page }) => {
   const stop = await startSampler(
     page,
     '.stats [data-count="98"]',
-    `(el) => ({ shown: (el.querySelector('[aria-hidden="true"]') ?? el).textContent, name: (${accessibleTextFn})(el) })`,
+    `(el) => {
+      const twin = el.querySelector('[aria-hidden="true"]');
+      return { shown: twin ? twin.getAttribute("data-shown") ?? twin.textContent : el.textContent, text: el.textContent, name: (${accessibleTextFn})(el) };
+    }`,
   );
   await stat.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
-  const samples = await stop<{ shown: string; name: string }>();
+  const samples = await stop<{ shown: string; text: string; name: string }>();
   await expect(stat).toHaveText("98%");
-  // It really counted: a lower value was on screen on the way up, and the accessible text never changed.
+  // It really counted: a lower value was on screen on the way up. The accessible text, and the DOM text that copy,
+  // reader views and search see, were the real value in every sample.
   expect(samples.some((s) => /^\d+%$/.test(s.shown) && parseInt(s.shown, 10) < 98)).toBe(true);
   expect(new Set(samples.map((s) => s.name))).toEqual(new Set(["98%"]));
+  expect(new Set(samples.map((s) => s.text))).toEqual(new Set(["98%"]));
 });
 
 test("a stat already in view at init stays as rendered", async ({ page }) => {
@@ -401,4 +406,36 @@ test.describe("start", () => {
     expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
     expect(await motionChunkStart(page)).toBeGreaterThanOrEqual((await loadEnd(page)) + 11_000);
   });
+});
+
+test("stats print their real values", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // The server text of every stat, read before any script runs.
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      (window as unknown as { __stats: string[] }).__stats = [...document.querySelectorAll(".stats [data-count]")].map(
+        (e) => e.textContent ?? "",
+      );
+    });
+  });
+  await page.goto("/");
+  await motionReady(page);
+  await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  const server = await page.evaluate(() => (window as unknown as { __stats: string[] }).__stats);
+  expect(server.length).toBe(7);
+  const now = await page.locator(".stats [data-count]").evaluateAll((els) =>
+    els.map((e) => ({
+      text: e.textContent ?? "",
+      numbers: (e.textContent ?? "").match(/\d[\d,]*/g)?.length ?? 0,
+      twin: [...e.querySelectorAll('[aria-hidden="true"]')].some((t) => getComputedStyle(t).display !== "none"),
+      color: getComputedStyle(e).color,
+    })),
+  );
+  expect(now.map((n) => n.text)).toEqual(server);
+  for (const n of now) {
+    expect(n.numbers, n.text).toBe(1);
+    expect(n.twin, n.text).toBe(false);
+    expect(n.color, n.text).not.toBe("rgba(0, 0, 0, 0)");
+  }
 });
