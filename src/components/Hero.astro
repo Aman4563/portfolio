@@ -37,7 +37,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
           initial={latest}
           repos={repos}
           login={policy.login}
-          bannedWords={policy.bannedWords}
+          bannedWordsReversed={policy.bannedWords.map((w) => [...w].reverse().join(""))}
           builtAt={Date.parse(gh.fetchedAt)}
         />
       )

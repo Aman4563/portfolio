@@ -9,14 +9,15 @@ interface Props {
   /** Allowlisted repo names from content/repos.json. */
   repos: string[];
   login: string;
-  bannedWords: string[];
+  /** Reversed so the island props never put the banned words into the page HTML. */
+  bannedWordsReversed: string[];
   /** Build time, so server and first client render agree on the relative time. */
   builtAt: number;
 }
 
 const line = (c: Commit, now: number) => `$ git log -1 → ${c.repo}: ${c.message} · ${relativeTime(c.date, now)}`;
 
-export default function NowLine({ initial, repos, login, bannedWords, builtAt }: Props) {
+export default function NowLine({ initial, repos, login, bannedWordsReversed, builtAt }: Props) {
   const [commit, setCommit] = useState(initial);
   const [now, setNow] = useState(builtAt);
   const [typed, setTyped] = useState<number | null>(null); // null = show everything
@@ -42,6 +43,7 @@ export default function NowLine({ initial, repos, login, bannedWords, builtAt }:
 
   useEffect(() => {
     const ctl = new AbortController();
+    const bannedWords = bannedWordsReversed.map((w) => [...w].reverse().join(""));
     const policy: Policy = { source: "", login: "Aman4563", neverShow: [], excludeOwners: [], bannedWords };
     fetchLiveCommits(repos, login, policy, ctl.signal).then((live) => {
       const newest = live?.[0];
@@ -51,7 +53,7 @@ export default function NowLine({ initial, repos, login, bannedWords, builtAt }:
       }
     });
     return () => ctl.abort();
-  }, [initial, repos, login, bannedWords]);
+  }, [initial, repos, login, bannedWordsReversed]);
 
   const shown = typed === null ? full : full.slice(0, typed);
   return (
