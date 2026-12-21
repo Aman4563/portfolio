@@ -11,6 +11,7 @@ import {
   humaniseTopic,
   mulberry32,
   project3d,
+  project3dWithRanges,
   scaleToUnit,
   stripMarkdown,
 } from "../../src/lib/galaxy";
@@ -28,6 +29,17 @@ describe("project3d", () => {
     expect(a).toHaveLength(30);
     expect(a.every((p) => p.length === 3)).toBe(true);
     expect(a).toEqual(b);
+  });
+
+  it("reports the pre-scale range of each axis alongside the same points", () => {
+    const { points, ranges } = project3dWithRanges(vectors, 4563);
+    expect(points).toEqual(project3d(vectors, 4563));
+    expect(ranges).toHaveLength(3);
+    for (const [lo, hi] of ranges) {
+      expect(lo).toBeLessThan(hi);
+      expect(Math.round(lo * 1e4) / 1e4).toBe(lo);
+      expect(Math.round(hi * 1e4) / 1e4).toBe(hi);
+    }
   });
 
   it("depends on the seed", () => {
@@ -184,7 +196,9 @@ describe("public/galaxy.json", () => {
     const version = JSON.parse(readFileSync("node_modules/@huggingface/transformers/package.json", "utf8")).version;
     expect(g.provenance.library).toBe(`@huggingface/transformers@${version}`);
     expect(g.provenance.umap).toEqual({ nNeighbors: 15, minDist: 0.1, nComponents: 3, seed: 4563 });
-    expect(g.provenance.layout).toBe("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]");
+    expect(g.provenance.layout.method).toBe("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]");
+    expect(g.provenance.layout.preScaleRanges).toHaveLength(3);
+    for (const [lo, hi] of g.provenance.layout.preScaleRanges) expect(lo).toBeLessThan(hi);
   });
 
   it("reads only allowlisted repos and links to blobs at their pinned SHAs", () => {

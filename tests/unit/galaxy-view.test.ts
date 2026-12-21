@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MAX_TILT, cameraDistance, pointPx, projectPoint, radiusOf } from "../../src/islands/galaxy-scene";
+import { MAX_TILT, cameraDistance, pointPx, projectPoint, radiusOf } from "../../src/scripts/galaxy-scene";
 
 const items = JSON.parse(readFileSync("public/galaxy.json", "utf8")).items as { p: number[] }[];
 const xyz = Float32Array.from(items.flatMap((i) => i.p));

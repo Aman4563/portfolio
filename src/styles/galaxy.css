@@ -1,19 +1,21 @@
-/* Embedding galaxy island (src/islands/Galaxy.tsx). Everything sits inside the hero's fixed square. */
+/* Embedding galaxy (src/components/Galaxy.astro, src/scripts/galaxy.ts). Everything sits inside the hero's fixed square. */
 .galaxy {
+  /* Saturation and lightness of topic hues; the canvas resolves the same hsl() through the probe. */
+  --topic-sl: 78% 68%;
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 16px;
   font: 12px/1.4 var(--mono);
   color: var(--muted);
-}
-.galaxy[data-galaxy-ready] {
-  border-color: var(--line);
   background:
     radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--blue) 5%, transparent), transparent 62%),
     color-mix(in srgb, var(--panel) 70%, transparent);
+}
+:root[data-theme="light"] .galaxy {
+  --topic-sl: 70% 36%;
 }
 .galaxy-probe {
   position: absolute;
@@ -83,16 +85,18 @@
 .galaxy-stage[hidden] {
   display: none;
 }
+.galaxy-stage {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.galaxy-stage.dragging {
+  cursor: grabbing;
+}
 .galaxy-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  cursor: grab;
-  touch-action: pan-y;
-}
-.galaxy-canvas.dragging {
-  cursor: grabbing;
 }
 .galaxy-tip {
   position: absolute;
@@ -107,6 +111,9 @@
   border-radius: 8px;
   pointer-events: none;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.galaxy-tip[hidden] {
+  display: none;
 }
 .galaxy-tip-title {
   font: 13px/1.35 var(--sans);
@@ -130,6 +137,10 @@
 }
 .galaxy-legend {
   padding: 0 14px 12px;
+}
+.galaxy[data-galaxy-color="topic"] .galaxy-legend-source,
+.galaxy[data-galaxy-color="source"] .galaxy-legend-topic {
+  display: none;
 }
 .galaxy-legend ul {
   display: flex;
@@ -202,9 +213,27 @@
   color: var(--blue);
   text-decoration: underline;
 }
+.galaxy-list li[data-source="lumen"] i {
+  background: var(--blue);
+}
+.galaxy-list li[data-source="finresearch"] i {
+  background: var(--pass);
+}
+.galaxy-list li[data-source="project"] i {
+  background: var(--fail);
+}
+.galaxy[data-galaxy-color="topic"] .galaxy-list li i {
+  background: hsl(var(--h) var(--topic-sl));
+}
 .galaxy-topic {
   color: var(--muted);
   font-size: 11px;
+}
+/* Without JavaScript (the inline script never ran): just the list of links. */
+.galaxy[data-nojs] .galaxy-bar,
+.galaxy[data-nojs] .galaxy-stage,
+.galaxy[data-nojs] .galaxy-legend {
+  display: none;
 }
 @media (max-width: 480px) {
   .galaxy {

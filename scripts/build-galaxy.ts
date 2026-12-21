@@ -13,7 +13,7 @@ import {
   firstParagraph,
   h2Sections,
   humaniseTopic,
-  project3d,
+  project3dWithRanges,
   stripMarkdown,
 } from "../src/lib/galaxy.ts";
 import { GalaxySchema, type Galaxy, type GalaxyItem, type GalaxySource } from "../src/lib/schema.ts";
@@ -226,14 +226,14 @@ export async function main(argv: string[]): Promise<number> {
     if (!lumenDir) throw new Error("missing --lumen <path to the lumen-ai-notes clone>");
     const { sources, kept, counts, excluded } = await collect(lumenDir);
     const { vectors, version } = await embed(kept.map((d) => d.text));
-    const p = project3d(vectors, SEED);
+    const { points: p, ranges } = project3dWithRanges(vectors, SEED);
     const galaxy: Galaxy = GalaxySchema.parse({
       provenance: {
         model: MODEL,
         library: `@huggingface/transformers@${version}`,
         embedding: { dtype: DTYPE, pooling: "mean", normalize: true },
         umap: { ...UMAP_PARAMS, seed: SEED },
-        layout: LAYOUT,
+        layout: { method: LAYOUT, preScaleRanges: ranges },
         sources,
         counts,
         excluded,

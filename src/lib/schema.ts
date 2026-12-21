@@ -157,6 +157,7 @@ const PerSourceSchema = z.object({
   project: z.number().int().nonnegative(),
 });
 const Coord = z.number().min(-1).max(1);
+const AxisRange = z.tuple([z.number(), z.number()]);
 
 export const GalaxyItemSchema = z.object({
   id: z.string().min(1),
@@ -179,7 +180,11 @@ export const GalaxySchema = z.object({
       nComponents: z.literal(3),
       seed: z.literal(4563),
     }),
-    layout: z.literal("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]"),
+    layout: z.object({
+      method: z.literal("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]"),
+      /** Each aligned axis's [min, max] before scaling to [-1, 1]. */
+      preScaleRanges: z.tuple([AxisRange, AxisRange, AxisRange]),
+    }),
     sources: z.array(
       z.object({ name: GalaxySourceSchema, repo: z.string(), sha: z.string().regex(/^[0-9a-f]{40}$/) }),
     ),

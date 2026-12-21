@@ -37,7 +37,8 @@ export function create2DRenderer(xyz: Float32Array, rgb: Float32Array): Renderer
         depth[i] = s.depth;
         sx[i] = s.x;
         sy[i] = s.y;
-        sr[i] = ((pointPx(h) * camZ) / s.depth / 2) * (i === hover ? 2 : 1);
+        // 0.88: the WebGL shader feathers its edge, so its visible disc is a little smaller than the point size.
+        sr[i] = ((pointPx(h) * camZ) / s.depth / 2) * 0.88 * (i === hover ? 2 : 1);
       }
       order.sort((a, b) => depth[b] - depth[a]);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

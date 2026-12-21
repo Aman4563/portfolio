@@ -100,11 +100,20 @@ export const LAYOUT = "UMAP output rotated onto its principal axes, each axis sc
  * UMAP to 3D with a mulberry32 PRNG seeded by `seed`, then laid out as LAYOUT says. Same input and seed, same output.
  * Why per-axis scaling: UMAP's distances between separate clusters carry no meaning, and with one global scale the
  * gap between the curriculum and the finance experiments took the whole frame. Aligning first puts that gap on x, so
- * y and z show the structure inside the clusters.
+ * y and z show the structure inside the clusters. `ranges` are each aligned axis's [min, max] before scaling, so the
+ * stretch per axis is on record.
  */
-export function project3d(vectors: number[][], seed: number): Vec3[] {
+export function project3dWithRanges(vectors: number[][], seed: number): { points: Vec3[]; ranges: [number, number][] } {
   const umap = new UMAP({ ...UMAP_PARAMS, random: mulberry32(seed) });
-  return scaleToUnit(alignToPrincipalAxes(umap.fit(vectors)));
+  const aligned = alignToPrincipalAxes(umap.fit(vectors));
+  const ranges = [0, 1, 2].map(
+    (k) => [round4(Math.min(...aligned.map((p) => p[k]))), round4(Math.max(...aligned.map((p) => p[k])))] as [number, number],
+  );
+  return { points: scaleToUnit(aligned), ranges };
+}
+
+export function project3d(vectors: number[][], seed: number): Vec3[] {
+  return project3dWithRanges(vectors, seed).points;
 }
 
 /** Removes inline Markdown (links, emphasis, code ticks, HTML) and collapses whitespace. Intra-word `_` stays. */

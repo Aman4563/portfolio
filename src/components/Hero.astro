@@ -1,7 +1,6 @@
 ---
 import NowLine from "../islands/NowLine.tsx";
-import Galaxy from "../islands/Galaxy.tsx";
-import "../styles/galaxy.css";
+import Galaxy from "./Galaxy.astro";
 import { loadGithub, loadPolicy, loadRepos, loadResume } from "../lib/content.ts";
 import { latestCommits } from "../lib/github.ts";
 
@@ -45,7 +44,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     }
   </div>
   <div class="hero-galaxy" data-galaxy-slot data-src="galaxy">
-    <Galaxy client:only="react" />
+    <Galaxy />
   </div>
 </section>
 
