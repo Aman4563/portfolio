@@ -1,5 +1,6 @@
 ---
 import type { Segment } from "../lib/schema.ts";
+import { TRACE_BOX, tracePath } from "../lib/trace.ts";
 
 interface Props {
   id: string;
@@ -20,4 +21,5 @@ const { id, index, kicker, title, intro, src } = Astro.props;
   </h2>
   {intro && <p class="intro" data-src={src}>{intro}</p>}
   <slot />
+  <span class="trace" aria-hidden="true"><span class="trace-in"><svg viewBox={`0 0 ${TRACE_BOX.w} ${TRACE_BOX.h}`} preserveAspectRatio="none" focusable="false"><path d={tracePath(index)} /></svg></span></span>
 </section>

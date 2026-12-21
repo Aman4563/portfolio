@@ -96,10 +96,14 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The page colour sits on the root only, so the fixed background layer (z-index -1) shows through the body. */
+html {
+  background: var(--bg);
 }
 
 a {
@@ -243,8 +247,18 @@ kbd {
 }
 
 .clock .dot {
+  position: relative;
   width: 7px;
   height: 7px;
+  border-radius: 50%;
+  background: var(--pass);
+}
+
+/* The live pulse is a ring that scales and fades: transform and opacity only, so it stays on the compositor. */
+.clock .dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background: var(--pass);
   animation: pulse 2.4s infinite;
@@ -276,19 +290,19 @@ kbd {
 
 @keyframes pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent);
+    opacity: 0.55;
+    transform: scale(1);
   }
-  70% {
-    box-shadow: 0 0 0 8px transparent;
-  }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+    transform: scale(3.3);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .caret,
-  .clock .dot {
+  .clock .dot::after {
     animation: none;
   }
   html {
@@ -451,4 +465,187 @@ main {
 .repo-table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Motion layer (src/scripts/motion). Everything below is either decoration or a state the script applies after load;
+   the server HTML is complete and visible without it, and none of it runs under reduced motion.
+   ------------------------------------------------------------------------------------------------------------------ */
+
+:root,
+:root[data-theme="dark"] {
+  --grid-dot: rgb(255 255 255 / 0.07);
+  --glow: rgb(125 211 252 / 0.15);
+}
+:root[data-theme="light"] {
+  --grid-dot: rgb(15 19 24 / 0.09);
+  --glow: rgb(3 105 161 / 0.09);
+}
+
+/* Background: a dot grid fading out from the top right, and one blue glow that drifts slowly. */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
+}
+.bg-glow {
+  position: absolute;
+  top: -260px;
+  right: -160px;
+  width: 720px;
+  height: 720px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--glow), transparent);
+}
+[data-motion="on"] .bg-glow {
+  animation: drift 26s ease-in-out infinite alternate;
+}
+[data-motion-paused] .bg-glow {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-140px, 90px, 0);
+  }
+}
+
+/* Reveal: only children of [data-reveal] that were below the fold at init ever get .rv. */
+.rv {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+.rv.rv-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--rv-delay, 0ms),
+    transform 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--rv-delay, 0ms);
+}
+
+/* Decode: the heading's own text turns transparent under an aria-hidden overlay of per-word boxes. */
+.section > h2 {
+  position: relative;
+}
+.section > h2.decoding,
+.section > h2.decoding em {
+  color: transparent;
+}
+.decode {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.decode-w {
+  position: absolute;
+  white-space: pre;
+  color: var(--text);
+}
+.decode-em {
+  font-style: italic;
+  color: var(--blue);
+}
+
+/* Signal traces: one faint curve behind each section's heading, drawn by a wipe (src/scripts/motion/traces.ts). */
+.section {
+  position: relative;
+}
+.trace {
+  position: absolute;
+  z-index: -1;
+  top: 44px;
+  right: 0;
+  width: min(58%, 680px);
+  height: 120px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.55;
+}
+.trace-in {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 78%, transparent);
+}
+.trace svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.trace path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-opacity: 0.5;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.trace.is-pending {
+  opacity: 0;
+  transform: translate3d(-100%, 0, 0);
+}
+.trace.is-pending > .trace-in {
+  transform: translate3d(100%, 0, 0);
+}
+.trace.is-drawing,
+.trace.is-drawing > .trace-in {
+  transition: transform 1.8s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+.trace.is-drawing {
+  animation: trace-fade 2.8s ease-out both;
+}
+@keyframes trace-fade {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+/* On narrow screens the heading spans the full width, so a curve behind it would only cross the text. */
+@media (max-width: 719px) {
+  .trace {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-glow,
+  .trace {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .bg,
+  .trace {
+    display: none;
+  }
+}
+@media print {
+  .bg,
+  .trace,
+  .rail {
+    display: none !important;
+  }
+  .rv {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

@@ -12,7 +12,7 @@ const url = (p: { repo: string; path: string }) => `https://github.com/Aman4563/
 <div class="skills" data-src="skills">
   <h3>Skills, with evidence</h3>
   <p class="sk-note">Linked skills open the file in my repos that uses them.</p>
-  <div class="sk-groups">
+  <div class="sk-groups" data-reveal>
     {skills.groups.map((g, i) => (
       <div class="sk-group">
         <h4 id={`sk-${i}`}>{g.name}</h4>

@@ -24,7 +24,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
           <thead>
             <tr><th scope="col">Project</th><th scope="col">Pull request</th><th scope="col">Merged</th><th scope="col">Changes</th></tr>
           </thead>
-          <tbody>
+          <tbody data-reveal>
             {merged.map((p) => (
               <tr>
                 <td class="os-repo">{p.repo}</td>

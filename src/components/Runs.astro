@@ -18,7 +18,7 @@ const rows = repoRows(repos, gh);
   intro="Real applications with a system design and an evaluation behind them. A live demo appears only where the project truly runs in your browser."
   src="repos"
 >
-  <div class="tiles">
+  <div class="tiles" data-reveal>
     {repos.map((r) => <RunTile repo={r} stats={gh.repos[r.name]} login={gh.login} />)}
   </div>
   <h3 class="index-title" data-src="ui">Repository index</h3>

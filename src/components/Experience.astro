@@ -36,7 +36,7 @@ function split(text: string, metricId?: string) {
       <h3>{`${r.company.name} (${r.company.legal})`}</h3>
       <p class="xp-meta">{`${range(r.company.start, null)} · ${r.location.split(",")[0]}`}</p>
     </header>
-    <ol class="timeline">
+    <ol class="timeline" data-reveal>
       {r.roles.map((role) => (
         <li>
           <article class="role">
@@ -58,7 +58,7 @@ function split(text: string, metricId?: string) {
     </ol>
 
     <h3 class="xp-sub">Industry projects</h3>
-    <ul class="projects">
+    <ul class="projects" data-reveal>
       {r.projects.map((p) => (
         <li class="project">
           <h4>{p.name}</h4>
@@ -70,7 +70,7 @@ function split(text: string, metricId?: string) {
 
   <Skills />
 
-  <div class="edu" data-src="resume">
+  <div class="edu" data-src="resume" data-reveal>
     <section aria-labelledby="edu-h">
       <h3 id="edu-h">Education</h3>
       <p class="edu-main">{`${r.education.degree}, ${r.education.field}`}</p>

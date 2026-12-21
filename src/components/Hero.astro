@@ -12,7 +12,7 @@ const latest = latestCommits(gh.commits, 1)[0];
 const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`;
 ---
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" id="intro" aria-labelledby="hero-title">
   <div class="hero-copy">
     <p class="kicker hero-kicker" data-src="resume">{kicker}</p>
     <h1 id="hero-title" data-src="resume">
@@ -20,7 +20,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     </h1>
     <p class="lede" data-src="resume">{resume.hero.pitch}</p>
     <div class="ctas">
-      <a class="btn primary" href="#runs">See the work →</a>
+      <a class="btn primary" href="#runs" data-magnetic>See the work →</a>
       <a class="btn ghost" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
     </div>
     <div class="contact" data-src="resume">
@@ -60,6 +60,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     gap: 48px;
     align-items: center;
     padding: 72px 0 40px;
+    scroll-margin-top: 80px;
   }
   .hero > * {
     min-width: 0;

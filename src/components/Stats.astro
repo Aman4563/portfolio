@@ -15,7 +15,7 @@ const counts = [
 ---
 
 <div class="stats-wrap">
-  <div class="stats" data-src="resume">
+  <div class="stats" data-src="resume" data-reveal>
     {
       resume.metrics.map((m) => (
         <div class="stat">
@@ -26,7 +26,7 @@ const counts = [
     }
   </div>
   <p class="stats-foot" data-src="resume">{resume.metricsNote}</p>
-  <div class="stats counts" data-src="github">
+  <div class="stats counts" data-src="github" data-reveal>
     {
       counts.map((c) => (
         <div class="stat">
