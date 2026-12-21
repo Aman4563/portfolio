@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 
 // The motion layer starts after load, at idle, and marks <html data-motion="on"> once it has run.
@@ -438,4 +439,15 @@ test("stats print their real values", async ({ page }) => {
     expect(n.twin, n.text).toBe(false);
     expect(n.color, n.text).not.toBe("rgba(0, 0, 0, 0)");
   }
+});
+
+test.describe("landmarks", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test("the top bar and the rail are distinct navigation landmarks", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("header nav")).toHaveAttribute("aria-label", "Primary");
+    await expect(page.locator("nav.rail")).toHaveAttribute("aria-label", "Sections");
+    const { violations } = await new AxeBuilder({ page }).withRules(["landmark-unique"]).analyze();
+    expect(violations.map((v) => v.nodes.map((n) => n.target.join(" ")))).toEqual([]);
+  });
 });
