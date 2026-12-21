@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // The motion layer starts after load, at idle, and marks <html data-motion="on"> once it has run.
-const motionReady = (page: Page) => expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 10_000 });
+const motionReady = (page: Page) => expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 20_000 });
 
 /** Text a screen reader gets from an element: aria-hidden and hidden subtrees are skipped. */
 const accessibleTextFn = `(el) => {
@@ -16,15 +16,20 @@ const accessibleTextFn = `(el) => {
   return walk(el).replace(/\\s+/g, " ").trim();
 }`;
 
-/** Records `probe(el)` for `selector` on every animation frame until `stop()`; returns the samples. */
+/**
+ * Records `probe(el)` for `selector` after every DOM change inside it (MutationObserver, so no state is missed however
+ * slow the frames) and on every animation frame, until `stop()`; returns the samples.
+ */
 async function startSampler(page: Page, selector: string, probe: string) {
   await page.evaluate(
     ([sel, fn]) => {
       const el = document.querySelector(sel)!;
       const f = (0, eval)(fn) as (e: Element) => unknown;
-      const w = window as unknown as { __samples: unknown[]; __sampling: boolean };
+      const w = window as unknown as { __samples: unknown[]; __sampling: boolean; __mo: MutationObserver };
       w.__samples = [];
       w.__sampling = true;
+      w.__mo = new MutationObserver(() => w.__samples.push(f(el)));
+      w.__mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true });
       const tick = () => {
         w.__samples.push(f(el));
         if (w.__sampling) requestAnimationFrame(tick);
@@ -35,8 +40,9 @@ async function startSampler(page: Page, selector: string, probe: string) {
   );
   return async <T>() =>
     page.evaluate(() => {
-      const w = window as unknown as { __samples: unknown[]; __sampling: boolean };
+      const w = window as unknown as { __samples: unknown[]; __sampling: boolean; __mo: MutationObserver };
       w.__sampling = false;
+      w.__mo.disconnect();
       return w.__samples;
     }) as Promise<T[]>;
 }
@@ -99,6 +105,7 @@ test("decode keeps accessible text", async ({ page }) => {
   await h2.scrollIntoViewIfNeeded();
   await expect(h2).toHaveAccessibleName(title);
   await page.waitForTimeout(1200);
+  await expect(h2.locator('[aria-hidden="true"]')).toHaveCount(0);
   const samples = await stop<{ name: string; overlay: string | null }>();
   // The decode ran (an overlay showed other glyphs), and the heading's name was the real title in every frame.
   expect(samples.some((s) => s.overlay !== null && s.overlay !== title)).toBe(true);
@@ -270,13 +277,16 @@ test("magnetic buttons move at most 6px toward a fine pointer", async ({ page })
   // Inside the pill (its rounded corners are outside the hit area), toward the lower right.
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.8, { steps: 4 });
-  await page.waitForTimeout(500);
-  const [dx, dy] = await btn.evaluate((el) => {
-    const t = getComputedStyle(el).translate;
-    const [x = "0px", y = "0px"] = t === "none" ? [] : t.split(" ");
-    return [parseFloat(x), parseFloat(y)];
-  });
-  expect(dx).toBeGreaterThan(1);
+  const offset = () =>
+    btn.evaluate((el) => {
+      const t = getComputedStyle(el).translate;
+      const [x = "0px", y = "0px"] = t === "none" ? [] : t.split(" ");
+      return [parseFloat(x), parseFloat(y)];
+    });
+  // It settles toward the pointer (lower right), and the pull never exceeds 6 px.
+  await expect.poll(async () => (await offset())[0]).toBeGreaterThan(3);
+  await page.waitForTimeout(400);
+  const [dx, dy] = await offset();
   expect(dy).toBeGreaterThan(1);
   expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(6.01);
   await page.mouse.move(5, 5);

@@ -49,3 +49,7 @@ export function belowFold(els: Element[]): Element[] {
 }
 
 export const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
+
+/** Share of the remaining distance to close after `dt` ms when easing with time constant `tau`: the same feel at any
+ *  frame rate (a slow frame simply closes more of the gap). */
+export const follow = (dt: number, tau: number) => 1 - Math.exp(-Math.max(0, dt) / tau);

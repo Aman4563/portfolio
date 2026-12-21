@@ -516,17 +516,18 @@ main {
 }
 @keyframes drift {
   from {
-    transform: translate3d(0, 0, 0);
+    transform: translate(0, 0);
   }
   to {
-    transform: translate3d(-140px, 90px, 0);
+    transform: translate(-140px, 90px);
   }
 }
 
-/* Reveal: only children of [data-reveal] that were below the fold at init ever get .rv. */
+/* Reveal: only children of [data-reveal] that were below the fold at init ever get .rv. Start states use 2D
+   transforms, so waiting elements do not each become a compositing layer; only the running transition is promoted. */
 .rv {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translateY(18px);
 }
 .rv.rv-in {
   opacity: 1;
@@ -595,10 +596,10 @@ main {
 }
 .trace.is-pending {
   opacity: 0;
-  transform: translate3d(-100%, 0, 0);
+  transform: translateX(-100%);
 }
 .trace.is-pending > .trace-in {
-  transform: translate3d(100%, 0, 0);
+  transform: translateX(100%);
 }
 .trace.is-drawing,
 .trace.is-drawing > .trace-in {

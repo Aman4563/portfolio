@@ -17,9 +17,24 @@ export function initMotion(root: Document): () => void {
   // Ambient CSS loops (the glow) hold still while the tab is hidden.
   const onVisibility = () => html.toggleAttribute("data-motion-paused", root.hidden);
   root.addEventListener("visibilitychange", onVisibility);
-  const cleanups = [reveal, countup, decode, traces, rail, spotlight, magnetic].map((init) => init(root));
-  html.dataset.motion = "on";
+  // One module per task: each start is a few milliseconds, so the layer never holds up a frame (the hero galaxy keeps
+  // animating while it starts). Order matters only in that the start states go on before anything else.
+  const queue = [reveal, countup, decode, traces, rail, spotlight, magnetic];
+  const cleanups: (() => void)[] = [];
+  let timer = 0;
+  const next = () => {
+    const init = queue.shift();
+    if (!init) {
+      html.dataset.motion = "on";
+      return;
+    }
+    cleanups.push(init(root));
+    timer = window.setTimeout(next, 0);
+  };
+  next();
   return () => {
+    clearTimeout(timer);
+    queue.length = 0;
     cleanups.forEach((c) => c());
     root.removeEventListener("visibilitychange", onVisibility);
     stop();

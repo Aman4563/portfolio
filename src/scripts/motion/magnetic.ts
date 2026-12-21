@@ -1,18 +1,21 @@
 // Magnetic primary buttons: while a fine pointer is over one, it leans toward the pointer by at most 6 px, using the
 // individual `translate` property so it composes with any hover transform. It eases back when the pointer leaves.
-import { add } from "./loop.ts";
+import { add, follow } from "./loop.ts";
 import { finePointer } from "./pointer.ts";
 
 const MAX = 6;
-const EASE = 0.2;
+const TAU = 80; // ms
 
 function attract(el: HTMLElement): () => void {
   let x = 0, y = 0, tx = 0, ty = 0;
   let running = false;
+  let last = 0;
   let centre: { x: number; y: number; w: number; h: number } | null = null;
-  const step = () => {
-    x += (tx - x) * EASE;
-    y += (ty - y) * EASE;
+  const step = (now: number) => {
+    const k = last ? follow(now - last, TAU) : 0.2;
+    last = now;
+    x += (tx - x) * k;
+    y += (ty - y) * k;
     const done = Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05;
     if (done) [x, y] = [tx, ty];
     el.style.translate = x === 0 && y === 0 ? "" : `${x.toFixed(2)}px ${y.toFixed(2)}px`;
@@ -22,6 +25,7 @@ function attract(el: HTMLElement): () => void {
   const kick = () => {
     if (!running) {
       running = true;
+      last = 0;
       add(step);
     }
   };
