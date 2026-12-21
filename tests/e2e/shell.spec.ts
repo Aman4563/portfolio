@@ -81,3 +81,28 @@ test("no horizontal scroll at 390px", async ({ page }) => {
   const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(over).toBe(false);
 });
+
+test.describe("header glass", () => {
+  test("the blur survives the build", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.locator(".site-header").evaluate((el) => getComputedStyle(el).backdropFilter)).not.toBe("none");
+  });
+
+  test("is opaque when the visitor asks for less transparency", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    await page.goto("/");
+    expect(await page.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches)).toBe(true);
+    const bg = await page.locator(".site-header").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).toMatch(/^rgb\(/); // no alpha channel
+  });
+});
+
+for (const width of [540, 560, 600, 901, 930, 960, 1001, 1024, 1100, 1120, 1140]) {
+  test(`no horizontal scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.locator("[data-clock-gap]").first()).not.toBeEmpty();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

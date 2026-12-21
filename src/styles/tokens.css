@@ -14,7 +14,7 @@
   --blue-ink: #0a0b0d;
   --pass: #86efac;
   --fail: #fbbf24;
-  --header-bg: rgba(10, 11, 13, 0.72);
+  --header-bg: rgba(10, 11, 13, 0.92);
 }
 
 /* Text tokens on --bg/--panel all meet WCAG AA (>= 4.5:1). */
@@ -32,7 +32,7 @@
   --blue-ink: #ffffff;
   --pass: #137036;
   --fail: #a64b08;
-  --header-bg: rgba(247, 248, 250, 0.78);
+  --header-bg: rgba(247, 248, 250, 0.92);
 }
 
 :root {

@@ -155,14 +155,35 @@ kbd {
   white-space: nowrap;
 }
 
+/* Frosted header. The standard property here, and the -webkit- one in a rule of its own below: written side by side,
+   the CSS minifier kept only whichever came last, and with the prefix last Chromium and Firefox lost the blur. Where
+   neither form is supported, or the visitor asks for less transparency, the header is opaque, so content never shows
+   through it. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 10;
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   background: var(--header-bg);
   border-bottom: 1px solid var(--line);
+}
+/* Safari before 18 knows only the prefixed property. In a rule of its own the minifier leaves it alone; where both
+   exist they name the same property with the same value. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .site-header {
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .site-header {
+    background: var(--bg);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .site-header {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
 }
 
 .bar {
@@ -351,11 +372,13 @@ main {
   padding: 0 32px;
 }
 
-@media (max-width: 900px) {
+/* Up to 1000 px the nav does not fit beside the logo and actions (it overflowed the window from 901 px): it takes a
+   row of its own. */
+@media (max-width: 1000px) {
   .bar {
     flex-wrap: wrap;
     gap: 6px 12px;
-    padding: 8px 20px;
+    padding: 8px 32px;
   }
   .site-header nav {
     order: 3;
@@ -366,6 +389,12 @@ main {
     gap: 20px;
     padding: 4px 0 8px;
   }
+}
+
+@media (max-width: 900px) {
+  .bar {
+    padding: 8px 20px;
+  }
   main {
     padding: 0 20px;
   }
@@ -374,7 +403,9 @@ main {
   }
 }
 
-@media (max-width: 519px) {
+/* The time difference fits beside the clock only when the nav has its own row (600 to 1000 px) or the bar is wide;
+   elsewhere it pushed the bar past the window edge. */
+@media (max-width: 599px), (min-width: 1001px) and (max-width: 1139px) {
   .clock-gap {
     display: none;
   }
