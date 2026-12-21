@@ -18,7 +18,7 @@ test("merged PR rows match the snapshot and link to the PR", async ({ page }) =>
   await expect(row.getByRole("link").first()).toHaveAttribute("rel", "noopener noreferrer");
   await expect(row).toContainText(formatDate(chunk.mergedAt));
   await expect(row.locator(".add")).toHaveText(`+${chunk.additions.toLocaleString("en-US")}`);
-  await expect(row.locator(".del")).toHaveText("−3");
+  await expect(row.locator(".del")).toHaveText(`\u2212${chunk.deletions.toLocaleString("en-US")}`);
   await expect(row).toContainText(`${chunk.additions.toLocaleString("en-US")} additions, ${chunk.deletions.toLocaleString("en-US")} deletions`);
 });
 
