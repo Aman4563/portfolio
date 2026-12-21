@@ -36,7 +36,9 @@
 }
 
 :root {
+  /* Each stack names its metric-matched fallback (global.css) before the generic families. */
   --serif: "Fraunces Variable", "Fraunces", Georgia, serif;
-  --sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --serif-display: "Fraunces Variable", "Fraunces", "Fraunces Display Georgia", "Fraunces Display Times", Georgia, serif;
+  --sans: "Inter Variable", Inter, "Inter Fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
 }
