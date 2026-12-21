@@ -98,3 +98,47 @@ test("no horizontal scroll at 390px with hero", async ({ page }) => {
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
+
+const rawCommit = (sha: string, message: string, date: Date) => ({
+  sha: sha.repeat(40).slice(0, 40),
+  commit: { message, author: { date: date.toISOString() } },
+  html_url: `https://github.com/Aman4563/x/commit/${sha}`,
+});
+
+for (const width of [1280, 390]) {
+  test(`now line causes no layout shift (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const long = "Rework the evaluation harness so graders resist reward hacking across every long-horizon agent task and report ".padEnd(120, "x");
+    await page.route("https://api.github.com/**", (r) =>
+      r.fulfill({ json: [rawCommit("a", long, new Date())] }),
+    );
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const top = async () => (await page.locator(".stats-wrap").boundingBox())!.y;
+    const before = await top();
+    await expect(page.locator(".now-line")).toContainText("Rework the evaluation harness", { timeout: 4000 });
+    await page.waitForTimeout(4000);
+    expect(Math.abs((await top()) - before)).toBeLessThan(0.5);
+  });
+}
+
+test("now line ignores live commits that fail the copy filter", async ({ page }) => {
+  const now = Date.now();
+  await page.route("https://api.github.com/**", (r) =>
+    r.fulfill({
+      json: [
+        rawCommit("b", "Add Claude agent", new Date(now)),
+        rawCommit("c", "Older safe live commit", new Date(now - 1000)),
+      ],
+    }),
+  );
+  await page.goto("/");
+  const line = page.locator(".now-line");
+  await expect(line).toContainText("Older safe live commit");
+  await expect(line).not.toContainText("Claude");
+});
+
+test("page text carries no banned words", async ({ page }) => {
+  await page.goto("/");
+  const text = await page.evaluate(() => document.body.innerText);
+  expect(text).not.toMatch(/\b(GPT|ChatGPT|Gemini|Claude|OpenAI|Anthropic|Grok|xAI|Llama|Mistral|Qwen|DeepSeek)\b/i);
+});

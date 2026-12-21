@@ -1,16 +1,16 @@
-import { isCopySafe, truncate } from "./copy.ts";
-import type { Commit, Policy } from "./schema.ts";
+import { isCopySafeWith, truncate } from "./copy.ts";
+import type { Commit } from "./schema.ts";
 
 const TIMEOUT_MS = 4000;
 const API = "https://api.github.com";
 
 type RawCommit = { sha?: unknown; commit?: { message?: unknown; author?: { date?: unknown } | null; committer?: { date?: unknown } | null }; html_url?: unknown };
 
-function toCommit(repo: string, raw: RawCommit, policy: Policy): Commit | null {
+function toCommit(repo: string, raw: RawCommit, bannedWords: string[]): Commit | null {
   const first = typeof raw.commit?.message === "string" ? raw.commit.message.split("\n")[0].trim() : "";
   const date = raw.commit?.author?.date ?? raw.commit?.committer?.date;
   if (!first || typeof raw.sha !== "string" || typeof date !== "string" || typeof raw.html_url !== "string") return null;
-  if (!isCopySafe(first, policy)) return null;
+  if (!isCopySafeWith(first, bannedWords)) return null;
   return { repo, sha: raw.sha, message: truncate(first, 120), date, url: raw.html_url };
 }
 
@@ -21,7 +21,7 @@ function toCommit(repo: string, raw: RawCommit, policy: Policy): Commit | null {
 export async function fetchLiveCommits(
   repos: string[],
   login: string,
-  policy: Policy,
+  bannedWords: string[],
   signal?: AbortSignal,
 ): Promise<Commit[] | null> {
   const ctl = new AbortController();
@@ -37,7 +37,7 @@ export async function fetchLiveCommits(
         if (!res.ok) throw new Error(`GitHub ${res.status}`);
         const body: unknown = await res.json();
         if (!Array.isArray(body)) throw new Error("unexpected payload");
-        return body.map((r) => toCommit(repo, r as RawCommit, policy)).filter((c): c is Commit => c !== null);
+        return body.map((r) => toCommit(repo, r as RawCommit, bannedWords)).filter((c): c is Commit => c !== null);
       }),
     );
     return pages.flat().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));

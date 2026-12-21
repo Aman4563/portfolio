@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchLiveCommits } from "../../src/lib/live";
 import { loadPolicy } from "../../src/lib/content";
 
-const policy = loadPolicy();
+const policy = loadPolicy().bannedWords;
 
 const raw = (sha: string, message: string, date: string) => ({
   sha,

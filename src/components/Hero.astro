@@ -37,7 +37,6 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
           initial={latest}
           repos={repos}
           login={policy.login}
-          bannedWordsReversed={policy.bannedWords.map((w) => [...w].reverse().join(""))}
           builtAt={Date.parse(gh.fetchedAt)}
         />
       )
@@ -150,10 +149,18 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
   }
   .hero :global(.now-line) {
     margin: 26px 0 0;
-    min-height: 3.2em;
+    /* Reserves room for the longest line (120-char message) so typing and live swaps never move the stats. */
+    min-height: 4.8em;
     color: var(--muted);
     font: 12.5px/1.6 var(--mono);
     overflow-wrap: anywhere;
+    display: grid;
+  }
+  .hero :global(.now-line > *) {
+    grid-area: 1 / 1;
+  }
+  .hero :global(.now-full) {
+    visibility: hidden;
   }
   .hero :global(.now-caret) {
     display: inline-block;
@@ -171,6 +178,9 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     justify-self: center;
   }
   @media (max-width: 900px) {
+    .hero :global(.now-line) {
+      min-height: 8em;
+    }
     .hero {
       grid-template-columns: 1fr;
       padding-top: 44px;
