@@ -146,3 +146,47 @@ export const GithubSnapshotSchema = z.object({
   ),
 });
 export type GithubSnapshot = z.infer<typeof GithubSnapshotSchema>;
+
+export const GALAXY_SOURCES = ["lumen", "finresearch", "project"] as const;
+export const GalaxySourceSchema = z.enum(GALAXY_SOURCES);
+export type GalaxySource = z.infer<typeof GalaxySourceSchema>;
+
+const PerSourceSchema = z.object({
+  lumen: z.number().int().nonnegative(),
+  finresearch: z.number().int().nonnegative(),
+  project: z.number().int().nonnegative(),
+});
+const Coord = z.number().min(-1).max(1);
+
+export const GalaxyItemSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  source: GalaxySourceSchema,
+  topic: z.string().min(1),
+  url: z.string().regex(/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//),
+  p: z.tuple([Coord, Coord, Coord]),
+});
+export type GalaxyItem = z.infer<typeof GalaxyItemSchema>;
+
+export const GalaxySchema = z.object({
+  provenance: z.object({
+    model: z.literal("Xenova/bge-small-en-v1.5"),
+    library: z.string().regex(/^@huggingface\/transformers@\d+\.\d+\.\d+/),
+    embedding: z.object({ dtype: z.string(), pooling: z.literal("mean"), normalize: z.literal(true) }),
+    umap: z.object({
+      nNeighbors: z.literal(15),
+      minDist: z.literal(0.1),
+      nComponents: z.literal(3),
+      seed: z.literal(4563),
+    }),
+    layout: z.literal("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]"),
+    sources: z.array(
+      z.object({ name: GalaxySourceSchema, repo: z.string(), sha: z.string().regex(/^[0-9a-f]{40}$/) }),
+    ),
+    counts: PerSourceSchema,
+    excluded: PerSourceSchema,
+    generatedAt: z.iso.datetime(),
+  }),
+  items: z.array(GalaxyItemSchema).min(1),
+});
+export type Galaxy = z.infer<typeof GalaxySchema>;

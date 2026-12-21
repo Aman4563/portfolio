@@ -1,5 +1,7 @@
 ---
 import NowLine from "../islands/NowLine.tsx";
+import Galaxy from "../islands/Galaxy.tsx";
+import "../styles/galaxy.css";
 import { loadGithub, loadPolicy, loadRepos, loadResume } from "../lib/content.ts";
 import { latestCommits } from "../lib/github.ts";
 
@@ -42,7 +44,9 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
       )
     }
   </div>
-  <div class="hero-galaxy" data-galaxy-slot aria-hidden="true"></div>
+  <div class="hero-galaxy" data-galaxy-slot data-src="galaxy">
+    <Galaxy client:only="react" />
+  </div>
 </section>
 
 <script>
@@ -170,8 +174,9 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     vertical-align: -2px;
     background: var(--blue);
   }
-  /* Reserved for the galaxy (Task 6): fixed shape so mounting causes no layout shift. */
+  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
   .hero-galaxy {
+    position: relative;
     width: 100%;
     max-width: 520px;
     aspect-ratio: 1 / 1;
