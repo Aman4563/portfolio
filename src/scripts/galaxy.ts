@@ -128,7 +128,10 @@ export function initGalaxy(root: HTMLElement) {
 
   afterLoadIdle(() => {
     const points = JSON.parse(q<HTMLScriptElement>("[data-galaxy-points]").textContent ?? "[]") as number[][];
-    if (points.length !== items.length || items.length === 0) return; // no data, no canvas
+    if (points.length !== items.length || items.length === 0) {
+      root.dataset.galaxyMode = "none"; // no data, no canvas (the motion loader waits for this or for ready)
+      return;
+    }
     const xyz = Float32Array.from(points.flat());
     const s = runScene(stage, create2DRenderer(xyz, rgbFor(probe, items, mode)), {
       reducedMotion: prefersReducedMotion(),

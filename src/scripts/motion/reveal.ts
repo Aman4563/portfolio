@@ -1,13 +1,15 @@
 // Staggered fade-and-rise for the children of [data-reveal]. Only children still below the fold at init get the start
 // state (the server HTML never hides anything), and focus or print shows them at once.
-import { belowFold } from "./loop.ts";
+import { belowNow, type Below } from "./loop.ts";
 
 const STEP = 70; // ms between siblings that enter together
 const MAX_STEPS = 6;
 
-export function init(root: Document): () => void {
-  const kids = [...root.querySelectorAll("[data-reveal] > *")];
-  const pending = new Set(belowFold(kids));
+export const FOLD = "[data-reveal] > *";
+
+export function init(root: Document, below: Below = belowNow): () => void {
+  const kids = [...root.querySelectorAll(FOLD)];
+  const pending = new Set(kids.filter(below));
   if (!pending.size) return () => {};
 
   const settle = (el: Element) => {

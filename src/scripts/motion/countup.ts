@@ -1,7 +1,9 @@
 // Count-up for [data-count] values that are still below the fold at init. The rendered text is the truth: it stays in
 // the DOM for assistive tech (visually hidden) while an aria-hidden twin counts from 0, and the last frame restores
 // the original string exactly ("98%", "$100K+", "1,234").
-import { add, belowFold, easeOut } from "./loop.ts";
+import { add, belowNow, easeOut, type Below } from "./loop.ts";
+
+export const FOLD = "[data-count]";
 
 const DURATION = 1200;
 
@@ -31,9 +33,9 @@ function arm(el: HTMLElement): Count | null {
   return { el, text, shown, render };
 }
 
-export function init(root: Document): () => void {
+export function init(root: Document, below: Below = belowNow): () => void {
   const armed = new Map<Element, Count>();
-  for (const el of belowFold([...root.querySelectorAll<HTMLElement>("[data-count]")])) {
+  for (const el of [...root.querySelectorAll<HTMLElement>(FOLD)].filter(below)) {
     const c = arm(el as HTMLElement);
     if (c) armed.set(el, c);
   }

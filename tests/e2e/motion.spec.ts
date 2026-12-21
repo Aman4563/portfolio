@@ -348,3 +348,57 @@ test("the glow pauses while the tab is hidden", async ({ page }) => {
   });
   await expect.poll(state).toBe("running");
 });
+
+/** Records, from the first script on the page, when the galaxy reported ready (performance.now(), 0 if never). */
+const watchGalaxyReady = () => {
+  const w = window as unknown as { __galaxyReady: number };
+  w.__galaxyReady = 0;
+  new MutationObserver(() => {
+    if (!w.__galaxyReady && document.querySelector("[data-galaxy-ready]")) w.__galaxyReady = performance.now();
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready"] });
+};
+const motionChunkStart = (page: Page) =>
+  page.evaluate(() => {
+    const e = performance.getEntriesByType("resource").find((r) => /\/_astro\/motion\.[^/]+\.js$/.test(r.name));
+    return e ? e.startTime : -1;
+  });
+
+test.describe("start", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  const loadEnd = (page: Page) =>
+    page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd);
+
+  test("the motion chunk is fetched only after the galaxy's first seconds", async ({ page }) => {
+    await page.addInitScript(watchGalaxyReady);
+    await page.goto("/");
+    await motionReady(page);
+    const ready = await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady);
+    expect(ready).toBeGreaterThan(0);
+    expect(await motionChunkStart(page)).toBeGreaterThanOrEqual(ready + 1900);
+  });
+
+  test("a galaxy with no data lets motion start straight away", async ({ page }) => {
+    await page.addInitScript(watchGalaxyReady);
+    await page.route("/", async (route) => {
+      const res = await route.fetch();
+      const html = (await res.text()).replace(/(<script type="application\/json" data-galaxy-points[^>]*>)[\s\S]*?(<\/script>)/, "$1[]$2");
+      await route.fulfill({ response: res, body: html });
+    });
+    await page.goto("/");
+    await expect(page.locator('.hero-galaxy [data-galaxy-mode="none"]')).toHaveCount(1, { timeout: 15_000 });
+    await motionReady(page);
+    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(await motionChunkStart(page)).toBeLessThan((await loadEnd(page)) + 8000);
+  });
+
+  test("motion still starts when the galaxy script never runs", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(watchGalaxyReady);
+    await page.route(/\/_astro\/Galaxy\.astro_astro_type_script[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 40_000 });
+    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(await motionChunkStart(page)).toBeGreaterThanOrEqual((await loadEnd(page)) + 11_000);
+  });
+});

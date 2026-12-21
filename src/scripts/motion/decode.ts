@@ -1,7 +1,7 @@
 // Section h2s decode from glyphs into their text when they first enter view. The heading's own text never changes: it
 // turns transparent while an aria-hidden overlay, one absolutely placed box per word, cycles glyphs and settles on the
 // real letters. Each word box sits exactly over its word, so nothing reflows and nothing shifts.
-import { add, belowFold } from "./loop.ts";
+import { add, belowNow, type Below } from "./loop.ts";
 
 const DURATION = 600;
 const GLYPHS = "0123456789<>/+=*"; // no letters: a passing frame can never spell a word
@@ -81,8 +81,10 @@ function decode(h2: HTMLElement, done: () => void) {
   });
 }
 
-export function init(root: Document): () => void {
-  const heads = belowFold([...root.querySelectorAll<HTMLElement>(".section > h2")]) as HTMLElement[];
+export const FOLD = ".section > h2";
+
+export function init(root: Document, below: Below = belowNow): () => void {
+  const heads = [...root.querySelectorAll<HTMLElement>(FOLD)].filter(below);
   if (!heads.length) return () => {};
   const running = new Set<HTMLElement>();
   const io = new IntersectionObserver(

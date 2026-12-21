@@ -36,17 +36,42 @@ const canonical = new URL(path, Astro.site).href;
     <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>
     <slot />
     <script>
-      // The motion layer is an enhancement: fetched and started only after load, when the main thread is idle, and
-      // never under reduced motion.
+      // The motion layer is an enhancement, never fetched under reduced motion. Its chunk is not even requested until
+      // the hero galaxy has had its first seconds on screen: on a busy CPU, fetching and starting it alongside the
+      // galaxy's first frames starves them. Then it waits for idle. A galaxy with no data says so (mode "none") and
+      // motion starts at once; a page without a galaxy starts at idle after load; a timer covers a galaxy script that
+      // never ran. The grace outlasts the first second as an observer sees it (up to about 1.5 s after ready, measured
+      // under load), and the timer outlasts the slowest ready seen under heavy load (about 9.6 s after load).
       import { prefersReducedMotion } from "../lib/motion-pref.ts";
-      const start = () => void import("../scripts/motion/index.ts").then((m) => m.initMotion(document));
-      const idle = () => {
-        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 3000 });
-        else setTimeout(start, 300); // Safari before 18 has no requestIdleCallback
+      const GALAXY_GRACE = 2000; // ms after the galaxy reports ready
+      const FALLBACK = 12000; // ms after load
+      let begun = false;
+      const begin = () => {
+        if (begun) return;
+        begun = true;
+        const go = () => void import("../scripts/motion/index.ts").then((m) => m.initMotion(document));
+        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(go, { timeout: 3000 });
+        else setTimeout(go, 300); // Safari before 18 has no requestIdleCallback
+      };
+      const afterLoad = () => {
+        if (!document.querySelector("[data-galaxy]")) return begin();
+        const state = () =>
+          document.querySelector("[data-galaxy-ready]") ? "ready" : document.querySelector('[data-galaxy-mode="none"]') ? "none" : "";
+        const fallback = setTimeout(begin, FALLBACK);
+        const settle = (s: string) => {
+          if (!s) return;
+          watch.disconnect();
+          clearTimeout(fallback);
+          if (s === "ready") setTimeout(begin, GALAXY_GRACE);
+          else begin();
+        };
+        const watch = new MutationObserver(() => settle(state()));
+        watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready", "data-galaxy-mode"] });
+        settle(state());
       };
       if (!prefersReducedMotion()) {
-        if (document.readyState === "complete") idle();
-        else addEventListener("load", idle, { once: true });
+        if (document.readyState === "complete") afterLoad();
+        else addEventListener("load", afterLoad, { once: true });
       }
     </script>
   </body>

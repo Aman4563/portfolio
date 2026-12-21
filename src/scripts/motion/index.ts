@@ -1,11 +1,12 @@
 // The motion layer. Everything here is an enhancement over complete server HTML: nothing starts hidden, and with
-// reduced motion this returns before touching the page. Loaded after load, at idle (src/layouts/Base.astro).
+// reduced motion this returns before touching the page. Fetched after the hero galaxy's first seconds, at idle
+// (src/layouts/Base.astro).
 import { prefersReducedMotion } from "../../lib/motion-pref.ts";
-import { start } from "./loop.ts";
-import { init as reveal } from "./reveal.ts";
-import { init as countup } from "./countup.ts";
-import { init as decode } from "./decode.ts";
-import { init as traces } from "./traces.ts";
+import { measureFold, start, type Below } from "./loop.ts";
+import { FOLD as REVEAL, init as reveal } from "./reveal.ts";
+import { FOLD as COUNT, init as countup } from "./countup.ts";
+import { FOLD as DECODE, init as decode } from "./decode.ts";
+import { FOLD as TRACE, init as traces } from "./traces.ts";
 import { init as rail } from "./rail.ts";
 import { init as spotlight } from "./spotlight.ts";
 import { init as magnetic } from "./magnetic.ts";
@@ -13,28 +14,16 @@ import { init as magnetic } from "./magnetic.ts";
 export function initMotion(root: Document): () => void {
   if (prefersReducedMotion()) return () => {};
   const html = root.documentElement;
+  // Every read first, in one pass, then the modules only write.
+  const below = measureFold(root, [REVEAL, COUNT, DECODE, TRACE]);
   const stop = start();
   // Ambient CSS loops (the glow) hold still while the tab is hidden.
   const onVisibility = () => html.toggleAttribute("data-motion-paused", root.hidden);
   root.addEventListener("visibilitychange", onVisibility);
-  // One module per task, so no single task holds the main thread for the whole start. Reveal goes first so the
-  // start states are on before anything else runs.
-  const queue = [reveal, countup, decode, traces, rail, spotlight, magnetic];
-  const cleanups: (() => void)[] = [];
-  let timer = 0;
-  const next = () => {
-    const init = queue.shift();
-    if (!init) {
-      html.dataset.motion = "on";
-      return;
-    }
-    cleanups.push(init(root));
-    timer = window.setTimeout(next, 0);
-  };
-  next();
+  const inits: ((root: Document, below: Below) => () => void)[] = [reveal, countup, decode, traces, rail, spotlight, magnetic];
+  const cleanups = inits.map((init) => init(root, below));
+  html.dataset.motion = "on";
   return () => {
-    clearTimeout(timer);
-    queue.length = 0;
     cleanups.forEach((c) => c());
     root.removeEventListener("visibilitychange", onVisibility);
     stop();

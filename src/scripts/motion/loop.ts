@@ -42,10 +42,21 @@ export function start(): () => void {
   };
 }
 
-/** Elements whose top edge is below the viewport right now: only these may be given a start state. */
-export function belowFold(els: Element[]): Element[] {
+/** Whether an element's top edge was below the viewport at start: only those may be given a start state. */
+export type Below = (el: Element) => boolean;
+
+/** Measured on the spot, for a module started on its own. */
+export const belowNow: Below = (el) => el.getBoundingClientRect().top >= window.innerHeight;
+
+/**
+ * One read pass over every element matching `selectors`, done before any module writes to the page, so starting the
+ * layer costs a single layout instead of one forced layout per module.
+ */
+export function measureFold(root: Document, selectors: string[]): Below {
   const h = window.innerHeight;
-  return els.filter((el) => el.getBoundingClientRect().top >= h);
+  const below = new Set<Element>();
+  for (const el of root.querySelectorAll(selectors.join(","))) if (el.getBoundingClientRect().top >= h) below.add(el);
+  return (el) => below.has(el);
 }
 
 export const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
