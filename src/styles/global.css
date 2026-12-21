@@ -281,3 +281,83 @@ main {
     justify-content: flex-end;
   }
 }
+
+/* Runs: repository index (rendered by the RepoIndex island, so global rather than scoped). */
+.repo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 10px;
+}
+.repo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.repo-tabs [role="tab"] {
+  padding: 5px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 12px var(--mono);
+  cursor: pointer;
+}
+.repo-tabs [role="tab"]:hover {
+  color: var(--text);
+}
+.repo-tabs [role="tab"][aria-selected="true"] {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+}
+.repo-count {
+  margin: 0;
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+.repo-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.repo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.repo-table th,
+.repo-table td {
+  padding: 11px 14px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.repo-table thead th {
+  color: var(--muted);
+  font: 500 11.5px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.repo-table tbody th {
+  font-weight: 500;
+}
+.repo-table tbody th a {
+  color: var(--text);
+  text-decoration: none;
+}
+.repo-table tbody th a:hover {
+  color: var(--blue);
+}
+.repo-table td {
+  color: var(--muted);
+}
+.repo-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.repo-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

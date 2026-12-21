@@ -1,0 +1,47 @@
+---
+import Section from "./Section.astro";
+import RunTile from "./RunTile.astro";
+import RepoIndex from "../islands/RepoIndex.tsx";
+import { loadGithub, loadRepos } from "../lib/content.ts";
+import { repoRows } from "../lib/runs.ts";
+
+const repos = loadRepos();
+const gh = loadGithub();
+const rows = repoRows(repos, gh);
+---
+
+<Section
+  id="runs"
+  index={1}
+  kicker="Runs"
+  title={[{ t: "Shipped and " }, { t: "measured.", em: true }]}
+  intro="Real applications with a system design and an evaluation behind them. A live demo appears only where the project truly runs in your browser."
+  src="repos"
+>
+  <div class="tiles">
+    {repos.map((r) => <RunTile repo={r} stats={gh.repos[r.name]} login={gh.login} />)}
+  </div>
+  <h3 class="index-title" data-src="ui">Repository index</h3>
+  <RepoIndex client:visible rows={rows} />
+</Section>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .index-title {
+    margin: 44px 0 14px;
+    font: 500 12px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  @media (max-width: 900px) {
+    .tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

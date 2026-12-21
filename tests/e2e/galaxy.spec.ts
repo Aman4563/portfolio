@@ -181,13 +181,13 @@ test("controls stay hidden until the script wires them, with no layout shift", a
     });
   await expect(bar).toBeHidden();
   await expect(bar).toHaveCSS("visibility", "hidden");
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.locator("[data-galaxy]").getByRole("tab")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "List view" })).toHaveCount(0);
   const before = await panelBox();
   release();
   await expect(root(page)).toHaveAttribute("data-galaxy-wired", "");
   await expect(bar).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.locator("[data-galaxy]").getByRole("tab")).toHaveCount(2);
   expect(await panelBox()).toEqual(before);
 });
 
@@ -229,7 +229,7 @@ test("keyboard use of the controls and the list never requests three.js; focusin
   await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("tabpanel").focus();
+  await page.locator("[data-galaxy]").getByRole("tabpanel").focus();
   await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
   expect(threeRequests(requested).length).toBeGreaterThan(0);
 });
@@ -249,7 +249,7 @@ test("tabs switch the colouring and follow the tablist pattern", async ({ page }
   await expect(bySource).toBeFocused();
   await expect(bySource).toHaveAttribute("aria-selected", "true");
   await expect(root(page)).toHaveAttribute("data-galaxy-color", "source");
-  const panel = page.getByRole("tabpanel");
+  const panel = page.locator("[data-galaxy]").getByRole("tabpanel");
   await expect(panel).toHaveAttribute("aria-labelledby", (await bySource.getAttribute("id"))!);
 });
 
