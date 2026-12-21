@@ -1,0 +1,100 @@
+---
+import Section from "./Section.astro";
+import { loadResume } from "../lib/content.ts";
+
+const r = loadResume();
+---
+
+<Section
+  id="contact"
+  index={5}
+  kicker="Contact"
+  title={[{ t: "Let's " }, { t: "talk.", em: true }]}
+  intro="Open to new roles."
+  src="resume"
+>
+  <div class="ct" data-src="resume">
+    <p class="ct-row">
+      <a class="ct-email" href={`mailto:${r.email}`}>{r.email}</a>
+      <button class="ct-copy" type="button" data-copy={r.email}>Copy</button>
+      <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+    </p>
+    <ul class="ct-links">
+      <li><a class="pill" href={r.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
+      <li><a class="pill" href={r.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+      <li><a class="pill" href={r.resumePdf} target="_blank" rel="noopener noreferrer">Resume PDF ↗</a></li>
+    </ul>
+    <p class="ct-clock" data-src="clock">
+      <span class="dot" aria-hidden="true"></span>
+      {r.location.split(",")[0]} <b data-clock></b> · <span data-clock-gap></span>
+    </p>
+  </div>
+</Section>
+
+<script>
+  import { initCopyEmail } from "../scripts/copy-email.ts";
+  import { initClocks } from "../scripts/clock.ts";
+  const root = document.getElementById("contact");
+  if (root) {
+    initCopyEmail(root);
+    initClocks(root);
+  }
+</script>
+
+<style>
+  .ct-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 14px;
+  }
+  .ct-email {
+    color: var(--text);
+    font: 400 clamp(20px, 3.4vw, 32px) var(--serif);
+    overflow-wrap: anywhere;
+  }
+  .ct-copy {
+    min-height: 36px;
+    padding: 0 14px;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line2);
+    border-radius: 999px;
+    font: 12px var(--mono);
+    cursor: pointer;
+  }
+  .ct-copy:hover {
+    border-color: var(--blue);
+  }
+  .ct-copy:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .ct-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ct-clock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 0;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  .ct-clock b {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .ct-clock .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pass);
+  }
+</style>

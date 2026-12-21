@@ -1,0 +1,189 @@
+---
+import { loadGithub, loadRepos, loadResume } from "../lib/content.ts";
+import { durationLabel, metricFigure, monthLabel, summaryText } from "../lib/summary.ts";
+
+const r = loadResume();
+const repos = loadRepos();
+const now = new Date();
+const origin = Astro.site ? Astro.site.origin : "";
+const duration = durationLabel(r.company.start, now);
+const text = summaryText(r, repos, loadGithub(), now, origin);
+const oneLine = (s: string) => s.split(/(?<=\.)\s/)[0];
+---
+
+<dialog class="summary" id="summary-dialog" aria-labelledby="summary-title">
+  <div class="sum-body" data-src="resume">
+    <header class="sum-head">
+      <h2 id="summary-title">{r.name}</h2>
+      <p class="sum-sub">{r.title}, {r.company.name} · {r.location}</p>
+      <p class="sum-sub">
+        Experience: since {monthLabel(r.company.start)} (<span data-duration data-since={r.company.start}>{duration}</span>)
+      </p>
+    </header>
+    <p class="sum-text">{r.brief.summary}</p>
+    <div class="sum-cols">
+      <section>
+        <h3>Core skills</h3>
+        <ul>{r.brief.coreSkills.map((s) => <li>{s}</li>)}</ul>
+      </section>
+      <section>
+        <h3>Results at {r.company.name}</h3>
+        <ul>
+          {r.metrics.map((m) => <li><strong>{metricFigure(m)}</strong> {m.label}</li>)}
+        </ul>
+        <h3>Projects</h3>
+        <ul data-src="repos">
+          {repos.map((p) => <li><strong>{p.title}</strong>: {oneLine(p.summary)}</li>)}
+        </ul>
+      </section>
+    </div>
+    <p class="sum-links">
+      <a href={`mailto:${r.email}`}>{r.email}</a>
+      <a href={r.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href={r.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={r.resumePdf} target="_blank" rel="noopener noreferrer">Resume PDF</a>
+    </p>
+  </div>
+  <div class="sum-actions">
+    <button type="button" class="pill" data-summary-copy>Copy as text</button>
+    <button type="button" class="pill" data-summary-print>Print</button>
+    <button type="button" class="pill" data-summary-close>Close</button>
+    <span class="sr-only" role="status" aria-live="polite" data-summary-status></span>
+    <span class="sum-status" aria-hidden="true" data-summary-visual></span>
+  </div>
+  <pre hidden data-summary-text data-duration-was={duration}>{text}</pre>
+</dialog>
+
+<script>
+  import { initSummary } from "../scripts/summary.ts";
+  initSummary(document);
+</script>
+
+<style is:global>
+  dialog.summary {
+    width: min(860px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line2);
+    border-radius: 14px;
+    overflow: auto;
+  }
+  dialog.summary::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .sum-body {
+    padding: 24px 28px 8px;
+    font: 14px/1.5 var(--sans);
+  }
+  .sum-head h2 {
+    margin: 0;
+    font: 300 30px/1.1 var(--serif);
+  }
+  .sum-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  .sum-text {
+    margin: 14px 0;
+  }
+  .sum-cols {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 8px 28px;
+  }
+  .sum-body h3 {
+    margin: 10px 0 4px;
+    color: var(--muted);
+    font: 500 11px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .sum-body ul {
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+  .sum-body li {
+    margin: 2px 0;
+  }
+  .sum-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 14px 0 0;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  .sum-links a {
+    color: var(--blue);
+  }
+  .sum-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px 20px;
+  }
+  .sum-status {
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  @media (max-width: 640px) {
+    .sum-body {
+      padding: 20px 18px 4px;
+    }
+    .sum-actions {
+      padding: 12px 18px 18px;
+    }
+    .sum-cols {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    @page {
+      margin: 14mm;
+      background: #fff;
+    }
+    :root:has(dialog.summary[open]),
+    :root[data-theme]:has(dialog.summary[open]) body {
+      background: #fff !important;
+    }
+    body:has(dialog.summary[open]) > :not(dialog.summary) {
+      display: none !important;
+    }
+    dialog.summary[open] {
+      position: static;
+      margin: 0;
+      border-radius: 0;
+      width: auto;
+      max-height: none;
+      overflow: visible;
+      border: 0;
+      color: #111;
+      background: #fff;
+    }
+    dialog.summary::backdrop {
+      background: transparent;
+    }
+    dialog.summary .sum-actions {
+      display: none;
+    }
+    dialog.summary .sum-body {
+      padding: 0;
+      font-size: 11pt;
+      color: #111;
+    }
+    dialog.summary .sum-sub,
+    dialog.summary .sum-links,
+    dialog.summary .sum-body h3 {
+      color: #444;
+    }
+    dialog.summary .sum-links a {
+      color: #111;
+    }
+  }
+</style>

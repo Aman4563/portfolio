@@ -52,12 +52,12 @@ test("now line swaps in newer live data", async ({ page }) => {
 test("copy button writes the email to the clipboard", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
-  const btn = page.locator("button[data-copy]");
+  const btn = page.locator(".hero button[data-copy]");
   await expect(btn).toHaveText("Copy");
   await btn.click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("amanyadavmhow2@gmail.com");
   await expect(btn).toHaveText("Copied");
-  await expect(page.locator("[data-copy-status]")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".hero [data-copy-status]")).toHaveAttribute("aria-live", "polite");
   await expect(btn).toHaveText("Copy", { timeout: 4000 });
 });
 
