@@ -1,4 +1,4 @@
-import type { Policy } from "./schema";
+import type { Policy } from "./schema.ts";
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

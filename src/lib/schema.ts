@@ -92,3 +92,57 @@ export const PolicySchema = z.object({
   bannedWords: z.array(z.string()),
 });
 export type Policy = z.infer<typeof PolicySchema>;
+
+export const CommitSchema = z.object({
+  repo: z.string(),
+  sha: z.string(),
+  message: z.string().nullable(),
+  date: z.string(),
+  url: z.url(),
+});
+export type Commit = z.infer<typeof CommitSchema>;
+
+const RepoStatsSchema = z.object({
+  commitsTotal: z.number().int().nonnegative(),
+  commitsLastYear: z.number().int().nonnegative(),
+  mergedPrs: z.number().int().nonnegative(),
+  stars: z.number().int().nonnegative(),
+  pushedAt: z.string(),
+  releases: z.object({
+    count: z.number().int().nonnegative(),
+    latest: z.object({ tag: z.string(), publishedAt: z.string(), url: z.url() }).optional(),
+  }),
+  ci: z.object({ conclusion: z.string(), url: z.url(), updatedAt: z.string() }).optional(),
+  languages: z.record(z.string(), z.number()),
+});
+
+export const GithubSnapshotSchema = z.object({
+  fetchedAt: z.string(),
+  login: z.string(),
+  repos: z.record(z.string(), RepoStatsSchema),
+  commits: z.array(CommitSchema),
+  externalPrs: z.array(
+    z.object({
+      repo: z.string(),
+      number: z.number().int(),
+      title: z.string(),
+      url: z.url(),
+      mergedAt: z.string(),
+      additions: z.number().int().nonnegative(),
+      deletions: z.number().int().nonnegative(),
+    }),
+  ),
+  openExternalPrs: z.array(
+    z.object({
+      repo: z.string(),
+      number: z.number().int(),
+      title: z.string(),
+      url: z.url(),
+      createdAt: z.string(),
+    }),
+  ),
+  skillEvidence: z.array(
+    z.object({ skill: z.string(), repo: z.string(), path: z.string(), verified: z.boolean() }),
+  ),
+});
+export type GithubSnapshot = z.infer<typeof GithubSnapshotSchema>;

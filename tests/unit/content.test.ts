@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadPolicy, loadRepos, loadResume, loadSkills } from "../../src/lib/content";
 import { isCopySafe } from "../../src/lib/copy";
+import { isShownRepo } from "../../src/lib/github";
 import { readFileSync } from "node:fs";
-
-const globToRegex = (g: string) =>
-  new RegExp("^" + g.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
 
 function strings(v: unknown, out: string[] = []): string[] {
   if (typeof v === "string") out.push(v);
@@ -56,8 +54,7 @@ describe("content files", () => {
   });
 
   it("shows no repo matching a neverShow glob", () => {
-    for (const r of repos)
-      for (const g of policy.neverShow) expect(globToRegex(g).test(r.name), `${r.name} vs ${g}`).toBe(false);
+    for (const r of repos) expect(isShownRepo(`${policy.login}/${r.name}`, policy), r.name).toBe(true);
   });
 
   it("only lumen-ai-notes and portfolio are live-demo", () => {

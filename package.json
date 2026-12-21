@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "data": "node scripts/not-implemented.mjs data",
+    "data": "node scripts/fetch-github.ts",
     "galaxy": "node scripts/not-implemented.mjs galaxy",
     "build": "astro build",
     "preview": "astro preview",
