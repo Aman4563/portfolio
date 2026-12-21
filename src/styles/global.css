@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/* Self-hosted variable fonts (no third-party requests). */
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 144;
+}
+
+h1 {
+  font-size: clamp(44px, 5.6vw, 76px);
+  line-height: 1.02;
+  margin: 18px 0 20px;
+}
+
+h2 {
+  font-size: 44px;
+  line-height: 1.05;
+}
+
+h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 32px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--line);
+  font: 500 14px var(--mono);
+}
+
+.theme-toggle {
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  font: 12px var(--mono);
+  cursor: pointer;
+}
+
+.theme-toggle:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+@media (max-width: 900px) {
+  .site-header {
+    padding: 0 20px;
+  }
+  main {
+    padding: 0 20px;
+  }
+}

@@ -1,0 +1,48 @@
+---
+import "../styles/global.css";
+import frauncesLight from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+
+const { title, description, path } = Astro.props;
+const canonical = new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" as="font" type="font/woff2" href={frauncesLight} crossorigin />
+    <script is:inline>
+      (function () {
+        var t = "dark";
+        try {
+          if (localStorage.getItem("theme") === "light") t = "light";
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <span>aman-yadav</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <script>
+      import { initThemeToggle } from "../scripts/theme";
+      const button = document.getElementById("theme-toggle");
+      if (button instanceof HTMLButtonElement) initThemeToggle(button);
+    </script>
+  </body>
+</html>
