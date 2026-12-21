@@ -40,7 +40,9 @@ const nav = [
 <script>
   import { initThemeToggle } from "../scripts/theme.ts";
   import { initClocks } from "../scripts/clock.ts";
+  import { initHeaderGlass } from "../scripts/header-glass.ts";
   const button = document.getElementById("theme-toggle");
   if (button instanceof HTMLButtonElement) initThemeToggle(button);
   initClocks(document);
+  initHeaderGlass(document);
 </script>

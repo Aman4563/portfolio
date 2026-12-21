@@ -32,6 +32,7 @@ const canonical = new URL(path, Astro.site).href;
     </script>
   </head>
   <body>
+    <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
     <!-- Decoration only: dot grid and a slow blue glow, behind everything (src/styles/global.css). -->
     <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>
     <slot />

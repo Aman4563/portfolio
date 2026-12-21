@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 test.describe("clock", () => {
   test.describe("Los Angeles visitor", () => {
@@ -83,9 +83,28 @@ test("no horizontal scroll at 390px", async ({ page }) => {
 });
 
 test.describe("header glass", () => {
-  test("the blur survives the build", async ({ page }) => {
+  const glass = (page: Page) =>
+    page.locator(".site-header").evaluate((el) => ({
+      blur: getComputedStyle(el).backdropFilter,
+      bg: getComputedStyle(el).backgroundColor,
+      scrolled: el.hasAttribute("data-scrolled"),
+    }));
+
+  // At the top only the page background sits under the header, so the blur waits until content scrolls beneath it.
+  // The blur after scrolling is read from the built site, so it also proves the minifier kept the declaration.
+  test("blurs only once the page has scrolled, and the blur survives the build", async ({ page }) => {
     await page.goto("/");
-    expect(await page.locator(".site-header").evaluate((el) => getComputedStyle(el).backdropFilter)).not.toBe("none");
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(300); // the sentinel's first observation
+    const top = await glass(page);
+    expect(top.scrolled).toBe(false);
+    expect(top.blur).toBe("none");
+    expect(top.bg).toMatch(/^rgba\(.*0\.92\)$/);
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(async () => (await glass(page)).blur).not.toBe("none");
+    expect((await glass(page)).blur).toBe("blur(14px)");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => (await glass(page)).blur).toBe("none");
   });
 
   test("is opaque when the visitor asks for less transparency", async ({ page }) => {
@@ -93,8 +112,12 @@ test.describe("header glass", () => {
     await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
     await page.goto("/");
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches)).toBe(true);
-    const bg = await page.locator(".site-header").evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(bg).toMatch(/^rgb\(/); // no alpha channel
+    expect((await glass(page)).bg).toMatch(/^rgb\(/); // no alpha channel
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(async () => (await glass(page)).scrolled).toBe(true);
+    const scrolled = await glass(page);
+    expect(scrolled.bg).toMatch(/^rgb\(/);
+    expect(scrolled.blur).toBe("none");
   });
 });
 

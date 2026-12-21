@@ -155,22 +155,27 @@ kbd {
   white-space: nowrap;
 }
 
-/* Frosted header. The standard property here, and the -webkit- one in a rule of its own below: written side by side,
-   the CSS minifier kept only whichever came last, and with the prefix last Chromium and Firefox lost the blur. Where
-   neither form is supported, or the visitor asks for less transparency, the header is opaque, so content never shows
-   through it. */
+/* Frosted header. It is near-opaque throughout, and blurs only once content has scrolled under it
+   ([data-scrolled], set by src/scripts/header-glass.ts): at the top only the page background is beneath, so a blur
+   would look the same and still cost a filter pass on every frame (measured: it starved the hero galaxy's first
+   frames under software rendering). Without JavaScript the header stays near-opaque, unblurred.
+   The standard property and the -webkit- one live in separate rules: written side by side, the CSS minifier kept only
+   whichever came last, and with the prefix last Chromium and Firefox lost the blur. Where neither form is supported,
+   or the visitor asks for less transparency, the header is opaque, so content never shows through it. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  backdrop-filter: blur(14px);
   background: var(--header-bg);
   border-bottom: 1px solid var(--line);
+}
+.site-header[data-scrolled] {
+  backdrop-filter: blur(14px);
 }
 /* Safari before 18 knows only the prefixed property. In a rule of its own the minifier leaves it alone; where both
    exist they name the same property with the same value. */
 @supports (-webkit-backdrop-filter: blur(1px)) {
-  .site-header {
+  .site-header[data-scrolled] {
     -webkit-backdrop-filter: blur(14px);
   }
 }
@@ -180,10 +185,20 @@ kbd {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .site-header {
+  .site-header,
+  .site-header[data-scrolled] {
     background: var(--bg);
     backdrop-filter: none;
   }
+}
+/* Marks the top of the page for the header's observer; out of flow, so it moves nothing. */
+.scroll-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
 .bar {
