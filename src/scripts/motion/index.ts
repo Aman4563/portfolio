@@ -1,6 +1,6 @@
 // The motion layer. Everything here is an enhancement over complete server HTML: nothing starts hidden, and with
-// reduced motion this returns before touching the page. Fetched after the hero galaxy's first seconds, at idle
-// (src/layouts/Base.astro).
+// reduced motion this returns before touching the page (and undoes itself if the visitor turns it on later). Fetched
+// after the hero galaxy's first second, at idle (src/layouts/Base.astro).
 import { prefersReducedMotion } from "../../lib/motion-pref.ts";
 import { measureFold, start, type Below } from "./loop.ts";
 import { FOLD as REVEAL, init as reveal } from "./reveal.ts";
@@ -23,11 +23,20 @@ export function initMotion(root: Document): () => void {
   const inits: ((root: Document, below: Below) => () => void)[] = [reveal, countup, decode, traces, rail, spotlight, magnetic];
   const cleanups = inits.map((init) => init(root, below));
   html.dataset.motion = "on";
-  return () => {
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const onReduce = () => reduce.matches && cleanup();
+  reduce.addEventListener("change", onReduce);
+  let done = false;
+  const cleanup = () => {
+    if (done) return;
+    done = true;
+    reduce.removeEventListener("change", onReduce);
     cleanups.forEach((c) => c());
     root.removeEventListener("visibilitychange", onVisibility);
     stop();
     delete html.dataset.motion;
     html.removeAttribute("data-motion-paused");
   };
+  return cleanup;
 }

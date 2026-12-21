@@ -32,8 +32,9 @@ const steps = [
 </nav>
 
 <style>
-  /* Hidden below 1024 px. From 1024 the gutter left of the content is only 32 px, so the rail is ticks whose labels
-     appear on hover or focus; from 1440 the gutter fits the labels, which then stay. */
+  /* Hidden below 1024 px. From 1024 the gutter left of the content is only 32 px, so the rail is a column of ticks
+     16 px wide against the window edge (16 px clear of the content), whose labels appear on hover or focus; from
+     1440 the gutter fits the labels, which then stay. */
   .rail {
     display: none;
   }
@@ -80,6 +81,18 @@ const steps = [
     outline: 2px solid var(--blue);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+  @media (max-width: 1439px) {
+    .rail {
+      --x: 8px;
+      left: 0;
+    }
+    .rail a {
+      min-width: 16px;
+    }
+    .rail a:focus-visible {
+      outline-offset: -2px; /* inside the link: the window edge would clip an outline outside it */
+    }
   }
   .rail-dot {
     flex: none;

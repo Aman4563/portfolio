@@ -85,7 +85,9 @@ const tag = stats?.releases.latest?.tag;
     border-radius: 50%;
     pointer-events: none;
     opacity: 0;
-    transform: translate(var(--mx, 0px), var(--my, 0px));
+    --mx: inherit;
+    --my: inherit;
+    transform: translate(var(--mx), var(--my));
     transition: opacity 0.3s;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--blue) 13%, transparent), transparent);
   }

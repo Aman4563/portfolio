@@ -451,3 +451,46 @@ test.describe("landmarks", () => {
     expect(violations.map((v) => v.nodes.map((n) => n.target.join(" ")))).toEqual([]);
   });
 });
+
+test("turning on reduced motion mid-session stops the layer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await motionReady(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("html")).not.toHaveAttribute("data-motion", /.*/);
+  await scrollThrough(page);
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await page.locator(".rv, .decode, .trace.is-pending, .trace.is-drawing").count()).toBe(0);
+  await expect(page.locator('.stats [data-count="98"]')).toHaveText("98%");
+});
+
+test.describe("forced colors decode", () => {
+  test.use({ forcedColors: "active", viewport: { width: 1280, height: 720 } });
+  test("headings never decode in high-contrast mode", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const stop = await startSampler(page, "#experience-title", `(el) => !!el.querySelector(".decode") || el.classList.contains("decoding")`);
+    await page.locator("#experience-title").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    expect((await stop<boolean>()).some(Boolean)).toBe(false);
+  });
+});
+
+for (const width of [1024, 1100]) {
+  test(`the rail keeps clear of the content (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const gap = await page.evaluate(() => {
+      const main = document.querySelector("main")!;
+      const left = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
+      let right = 0;
+      for (const el of document.querySelectorAll("nav.rail a, nav.rail .rail-dot, nav.rail .rail-text, nav.rail .rail-track")) {
+        if (getComputedStyle(el).opacity === "0" && el.tagName !== "A") continue;
+        right = Math.max(right, el.getBoundingClientRect().right);
+      }
+      return left - right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(16);
+  });
+}

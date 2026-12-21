@@ -585,6 +585,19 @@ main {
   content: attr(data-shown);
 }
 
+/* Spotlight position (src/scripts/motion/spotlight.ts). Registered and not inherited, so moving it restyles only the
+   tile's own blob, which takes it with an explicit inherit, rather than every element inside the tile. */
+@property --mx {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --my {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* Decode: the heading's own text turns transparent under an aria-hidden overlay of per-word boxes. */
 .section > h2 {
   position: relative;
@@ -679,6 +692,17 @@ main {
   .trace {
     animation: none !important;
     transition: none !important;
+  }
+  .rv,
+  .rv.rv-in,
+  .trace.is-pending,
+  .trace.is-pending > .trace-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .trace.is-pending {
+    opacity: 0.55;
   }
 }
 @media (forced-colors: active) {

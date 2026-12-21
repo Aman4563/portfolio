@@ -84,6 +84,9 @@ function decode(h2: HTMLElement, done: () => void) {
 export const FOLD = ".section > h2";
 
 export function init(root: Document, below: Below = belowNow): () => void {
+  // In high-contrast mode the forced palette would paint the transparent heading text, so the glyphs would sit on
+  // top of the real words: no decode there.
+  if (matchMedia("(forced-colors: active)").matches) return () => {};
   const heads = [...root.querySelectorAll<HTMLElement>(FOLD)].filter(below);
   if (!heads.length) return () => {};
   const running = new Set<HTMLElement>();
