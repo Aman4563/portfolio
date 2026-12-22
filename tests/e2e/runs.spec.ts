@@ -33,7 +33,8 @@ test("finresearch tile shows its real merged-PR count", async ({ page }) => {
   await page.goto("/");
   const tile = page.locator("#runs .tile", { hasText: "finresearch" }).first();
   const text = (await tile.locator(".m-prs").innerText()).replace(/,/g, "");
-  expect(Number(text.match(/\d+/)![0])).toBeGreaterThanOrEqual(255);
+  // The owner's own merged PRs (search author:Aman4563): 252 when this was written, and it only grows.
+  expect(Number(text.match(/\d+/)![0])).toBeGreaterThanOrEqual(252);
   expect(Number(text.match(/\d+/)![0])).toBe(snapshot.repos.finresearch.mergedPrs);
 });
 

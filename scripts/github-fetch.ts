@@ -48,10 +48,10 @@ class Client {
     return res;
   }
 
-  /** GET one JSON document. Returns undefined on 404 when `allow404`. */
-  async get(url: string, allow404 = false): Promise<{ body: Json; link: string | null } | undefined> {
+  /** GET one JSON document. Returns undefined when the status is one of `allow` (e.g. 404, 409). */
+  async get(url: string, allow: readonly number[] = []): Promise<{ body: Json; link: string | null } | undefined> {
     const res = await this.raw(url);
-    if (res.status === 404 && allow404) return undefined;
+    if (allow.includes(res.status)) return undefined;
     if (!res.ok) throw new Error(`GitHub API ${res.status} for ${url.replace(API, "")}`);
     return { body: await res.json(), link: res.headers.get("link") };
   }
@@ -96,14 +96,16 @@ export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnap
 
   for (const entry of content.repos) {
     const r = entry.name;
-    const meta = (await client.get(`/repos/${me}/${r}`, true))?.body;
+    const meta = (await client.get(`/repos/${me}/${r}`, [404]))?.body;
     if (!meta) throw new Error(`allowlisted repo not found: ${r}`);
+    if (meta.private) throw new Error(`allowlisted repo is private: ${r}`);
     if (meta.fork || !isShownRepo(`${me}/${r}`, policy)) continue;
 
-    const one = (await client.get(`/repos/${me}/${r}/commits?author=${me}&per_page=1`))!;
-    const commitsTotal = lastPage(one.link) ?? (Array.isArray(one.body) ? one.body.length : 0);
+    // An empty repo answers 409 ("Git Repository is empty"): it has no commits, which is not a failure.
+    const one = await client.get(`/repos/${me}/${r}/commits?author=${me}&per_page=1`, [409]);
+    const commitsTotal = one ? (lastPage(one.link) ?? (Array.isArray(one.body) ? one.body.length : 0)) : 0;
 
-    const rawCommits = await client.all(`/repos/${me}/${r}/commits?author=${me}&since=${since}&per_page=100`);
+    const rawCommits = one ? await client.all(`/repos/${me}/${r}/commits?author=${me}&since=${since}&per_page=100`) : [];
     const repoCommits = commitsInWindow(
       rawCommits.map((c) => toCommit(r, c, policy)),
       now,
@@ -111,11 +113,17 @@ export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnap
     );
     commits.push(...repoCommits);
 
-    const merged = (await client.get(`/search/issues?q=repo:${me}/${r}+is:pr+is:merged`))!.body;
+    // The owner's own merged PRs only (not Dependabot's or other contributors').
+    const merged = (await client.get(`/search/issues?q=repo:${me}/${r}+is:pr+is:merged+author:${me}`))!.body;
     const releases = (await client.all(`/repos/${me}/${r}/releases?per_page=100`)).filter((x) => !x.draft);
     const latest = [...releases].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
-    const run = (await client.get(`/repos/${me}/${r}/actions/runs?branch=${meta.default_branch}&per_page=1`))!.body
-      .workflow_runs?.[0];
+    // The CI chip reads the ci.yml workflow only: its newest completed run on the default branch. Other workflows
+    // (CodeQL, Dependabot, scheduled jobs) never set it. No ci.yml (404) or no completed run means no chip.
+    const ciRuns = await client.get(
+      `/repos/${me}/${r}/actions/workflows/ci.yml/runs?branch=${meta.default_branch}&status=completed&exclude_pull_requests=true&per_page=1`,
+      [404],
+    );
+    const run = ciRuns?.body.workflow_runs?.[0];
     const languages = (await client.get(`/repos/${me}/${r}/languages`))!.body;
 
     repos[r] = {
@@ -135,19 +143,23 @@ export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnap
     };
   }
 
-  // External PRs: skip excluded owners and anything in a private repo.
+  // External PRs: skip excluded owners and anything in a private repo. The repo name and the title are both written by
+  // other people and both shown, so both go through the copy filter.
   const externalSearch = async (state: "merged" | "open") =>
     (await client.all(`/search/issues?q=author:${me}+is:pr+is:${state}+-user:${me}&per_page=100`, (b) => b.items)).filter(
       (i) => {
-        const [owner] = splitRepoUrl(i.repository_url).split("/");
-        return !policy.excludeOwners.some((o) => o.toLowerCase() === owner.toLowerCase()) && isCopySafe(i.title, policy);
+        const repo = splitRepoUrl(i.repository_url);
+        const [owner] = repo.split("/");
+        return (
+          !policy.excludeOwners.some((o) => o.toLowerCase() === owner.toLowerCase()) && isCopySafe(`${repo} ${i.title}`, policy)
+        );
       },
     );
 
   const externalPrs: GithubSnapshot["externalPrs"] = [];
   for (const i of await externalSearch("merged")) {
     const repo = splitRepoUrl(i.repository_url);
-    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, true))?.body;
+    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, [404]))?.body;
     if (!pr || pr.base?.repo?.private || !pr.merged_at) continue;
     externalPrs.push({
       repo,
@@ -164,7 +176,7 @@ export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnap
   const openExternalPrs: GithubSnapshot["openExternalPrs"] = [];
   for (const i of await externalSearch("open")) {
     const repo = splitRepoUrl(i.repository_url);
-    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, true))?.body;
+    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, [404]))?.body;
     if (!pr || pr.base?.repo?.private) continue;
     openExternalPrs.push({ repo, number: i.number, title: i.title, url: i.html_url, createdAt: i.created_at });
   }
@@ -173,7 +185,7 @@ export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnap
   for (const group of content.skills.groups)
     for (const item of group.items)
       for (const ev of item.evidence ?? []) {
-        const file = (await client.get(`/repos/${me}/${ev.repo}/contents/${ev.path}`, true))?.body;
+        const file = (await client.get(`/repos/${me}/${ev.repo}/contents/${ev.path}`, [404]))?.body;
         const text =
           file && typeof file.content === "string" ? Buffer.from(file.content, "base64").toString("utf8") : "";
         skillEvidence.push({

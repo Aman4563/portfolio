@@ -1040,226 +1040,6 @@
    ]
   },
   {
-   "url": "https://api.github.com/search/issues?q=repo:Aman4563/finresearch+is:pr+is:merged",
-   "status": 200,
-   "link": null,
-   "body": {
-    "total_count": 255,
-    "items": [
-     {
-      "number": 526,
-      "title": "Identity gate: six warn-level statement checks (equity roll-forward, D&A tie, tax band, margin order, capex, growth outliers)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/526",
-      "created_at": "2026-11-23T13:07:52Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 525,
-      "title": "Make every fincalc name in a prompt callable, add fund_sip_outcome, cap handed-on text (#505)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/525",
-      "created_at": "2026-11-23T12:37:58Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 524,
-      "title": "Give the web LaunchAgent a log file of its own (#523)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/524",
-      "created_at": "2026-11-23T12:28:49Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 517,
-      "title": "Check the bound-run refusal for figures, not for a run id's last digit (#516)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/517",
-      "created_at": "2026-11-23T11:14:16Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 515,
-      "title": "Stock signal: pre-registered factor diagnostics (rank IC, decay, quintiles, turnover, break-even cost)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/515",
-      "created_at": "2026-11-23T11:05:11Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 514,
-      "title": "Survive a restart: start at login, health check, catch-up, truthful backup and usage messages (#507)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/514",
-      "created_at": "2026-11-23T11:01:50Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 513,
-      "title": "Publish gate: compare the figure printed beside a citation with the cited claim (#502)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/513",
-      "created_at": "2026-11-23T11:01:42Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 512,
-      "title": "Valuation toolkit part A: cost of equity, WACC, explicit DCF with checks, lender methods, beta and rate tools (#504)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/512",
-      "created_at": "2026-11-23T11:01:33Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 511,
-      "title": "Oracle tests: cross-check the in-house maths against QuantLib, arch, scipy and statsmodels (first slice)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/511",
-      "created_at": "2026-11-23T10:45:47Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 510,
-      "title": "Read the text figures in NSE's real FII statistics workbook (#509)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/510",
-      "created_at": "2026-11-23T10:41:05Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 501,
-      "title": "Stamp the rates backfill's manifest with its own clock; unbreak CI (#500)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/501",
-      "created_at": "2026-11-23T09:40:33Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 498,
-      "title": "Bump opentelemetry-api from 1.45.1 to 1.45.2",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/498",
-      "created_at": "2026-11-14T05:31:01Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 497,
-      "title": "Bump pypdf from 6.21.2 to 6.21.4",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/497",
-      "created_at": "2026-11-04T17:58:33Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 496,
-      "title": "feat(dq): option-price screens, control charts and a read-only Groww reconciliation (#368, P1.6, next slice)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/496",
-      "created_at": "2026-10-26T11:12:49Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 495,
-      "title": "Replay the four registered sellers on one book with and without P4.2's limits on 2022-26 (#395 Stage 2, seen)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/495",
-      "created_at": "2026-10-26T10:56:01Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 494,
-      "title": "RBI policy rates from the MPC resolutions in RBI's RSS feed, without hand curation (#492)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/494",
-      "created_at": "2026-10-26T10:53:10Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 493,
-      "title": "Live skill monitoring v2: input drift, the IPO ranges' coverage with acceptance (d), and the Kupiec 'not for limits' mark (#378, second slice)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/493",
-      "created_at": "2026-10-26T10:41:37Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 491,
-      "title": "Pin the vault backtest engine (PREREG §2.7)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/491",
-      "created_at": "2026-10-26T10:03:33Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 490,
-      "title": "Read RBI's RSS feed four times a day",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/490",
-      "created_at": "2026-10-26T08:17:16Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 487,
-      "title": "Upgrade Next.js to 16.4.1 (critical RCE advisories)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/487",
-      "created_at": "2026-10-26T06:28:20Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 486,
-      "title": "Record the owner's 23-Oct-2026 data decisions (second set); event calendar from RBI's RSS feed and published rules (#481)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/486",
-      "created_at": "2026-10-26T05:30:54Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 485,
-      "title": "Risk-free rates without FBIL: RBI repo-rate proxy, owner-entered rates, monthly fund rates (#479)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/485",
-      "created_at": "2026-10-26T05:22:50Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 483,
-      "title": "Bump opentelemetry-api from 1.45.0 to 1.45.1",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/483",
-      "created_at": "2026-10-23T15:51:55Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 482,
-      "title": "Roll scenario forwards at each expiry's own carry and discount each expiry at its own rate (#480)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/482",
-      "created_at": "2026-10-23T15:12:39Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 478,
-      "title": "Nightly refresh of the event calendar from official sources (#367, second slice)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/478",
-      "created_at": "2026-10-23T10:58:42Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 477,
-      "title": "Pause FBIL access under FBIL's Terms of Use of 13-Oct-2026",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/477",
-      "created_at": "2026-10-23T10:38:24Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 475,
-      "title": "Store a per-stock corporate-action factor history; adjust lot-less F&O days from it (#369, second slice)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/475",
-      "created_at": "2026-10-23T09:46:27Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 474,
-      "title": "Use FBIL's dated rate in the non-registered 6.5 % callers, labelled (#366, #385)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/474",
-      "created_at": "2026-10-23T09:25:21Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 473,
-      "title": "FII derivative statistics: fii_stats .xls parser, store, polite backfill and dq (#371, data rights pending)",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/473",
-      "created_at": "2026-10-23T08:28:12Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     },
-     {
-      "number": 472,
-      "title": "Record owner data-rights and vault-charge decisions, 23-Oct-2026",
-      "html_url": "https://github.com/Aman4563/finresearch/pull/472",
-      "created_at": "2026-10-23T07:48:02Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
-     }
-    ]
-   }
-  },
-  {
    "url": "https://api.github.com/repos/Aman4563/finresearch/releases?per_page=100",
    "status": 200,
    "link": null,
@@ -1391,20 +1171,6 @@
      "prerelease": false
     }
    ]
-  },
-  {
-   "url": "https://api.github.com/repos/Aman4563/finresearch/actions/runs?branch=main&per_page=1",
-   "status": 200,
-   "link": "<https://api.github.com/repositories/1392567461/actions/runs?branch=main&per_page=1&page=2>; rel=\"next\", <https://api.github.com/repositories/1392567461/actions/runs?branch=main&per_page=1&page=471>; rel=\"last\"",
-   "body": {
-    "workflow_runs": [
-     {
-      "conclusion": "success",
-      "html_url": "https://github.com/Aman4563/finresearch/actions/runs/50641162168",
-      "updated_at": "2026-12-20T15:05:34Z"
-     }
-    ]
-   }
   },
   {
    "url": "https://api.github.com/repos/Aman4563/finresearch/languages",
@@ -2459,226 +2225,6 @@
    ]
   },
   {
-   "url": "https://api.github.com/search/issues?q=repo:Aman4563/lumen-ai-notes+is:pr+is:merged",
-   "status": 200,
-   "link": null,
-   "body": {
-    "total_count": 82,
-    "items": [
-     {
-      "number": 214,
-      "title": "Deploy the app to Vercel and link the live demo",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/214",
-      "created_at": "2026-12-21T13:14:45Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 211,
-      "title": "Count only scheduled reviews in recall figures",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/211",
-      "created_at": "2026-10-26T14:29:08Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 209,
-      "title": "Click Library search results in the task that finds them",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/209",
-      "created_at": "2026-10-26T08:34:56Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 205,
-      "title": "Ask a failed review card again in the same sitting",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/205",
-      "created_at": "2026-10-26T06:56:01Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 203,
-      "title": "Explain blocked storage in Storage health in plain words",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/203",
-      "created_at": "2026-10-26T05:33:58Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 202,
-      "title": "Remove the server tests' temp fixture when the suite ends",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/202",
-      "created_at": "2026-10-23T09:41:20Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 199,
-      "title": "Land lecture links on their heading and keep them in the app",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/199",
-      "created_at": "2026-10-23T07:45:07Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 194,
-      "title": "Grade early Classic reviews from the time actually waited",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/194",
-      "created_at": "2026-10-23T00:09:14Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 191,
-      "title": "Record the learning-platform research behind the roadmap",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/191",
-      "created_at": "2026-10-22T18:44:46Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 146,
-      "title": "Make the flaky browser audits wait for real state",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/146",
-      "created_at": "2026-10-22T18:13:33Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 145,
-      "title": "Keep the app working when browser storage is blocked",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/145",
-      "created_at": "2026-10-22T17:57:07Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 144,
-      "title": "Read-aloud: fix panel, player and theme bugs",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/144",
-      "created_at": "2026-09-29T03:15:29Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 143,
-      "title": "Reclaim startup and offline budget headroom with a warm tier",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/143",
-      "created_at": "2026-09-28T22:38:39Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 142,
-      "title": "Fit both AI tutors' chat windows to the screen",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/142",
-      "created_at": "2026-09-28T21:00:49Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 140,
-      "title": "Read-aloud: fix narration state, queue and storage bugs",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/140",
-      "created_at": "2026-09-28T16:56:34Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 137,
-      "title": "Replace the default dropdowns with one themed select control",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/137",
-      "created_at": "2026-09-28T13:28:32Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 136,
-      "title": "Move community and licence documents out of the repository root",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/136",
-      "created_at": "2026-09-28T12:39:36Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 134,
-      "title": "Tidy the repository root and rewrite the README around the app",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/134",
-      "created_at": "2026-09-28T12:18:47Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 91,
-      "title": "Add a license and community health files",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/91",
-      "created_at": "2026-09-25T16:37:27Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 89,
-      "title": "Set the package version to 1.2.0",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/89",
-      "created_at": "2026-09-25T15:36:56Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 88,
-      "title": "Frame tutor session turns correctly in server prompts",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/88",
-      "created_at": "2026-09-25T15:26:31Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 87,
-      "title": "Check the deck import's keyboard path without the native file chooser",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/87",
-      "created_at": "2026-09-25T13:29:46Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 86,
-      "title": "Settle focus on the deck Import button before pressing Enter",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/86",
-      "created_at": "2026-09-25T13:14:31Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 84,
-      "title": "Make the AI tutor phone-first and deepen its study features",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/84",
-      "created_at": "2026-09-25T12:42:45Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 83,
-      "title": "Treat saved AI output as untrusted outside the tutor",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/83",
-      "created_at": "2026-09-25T11:31:06Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 80,
-      "title": "Stop model-authored HTML from forging tutor citation controls",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/80",
-      "created_at": "2026-09-25T09:55:53Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 79,
-      "title": "Restore focus after an app dialog closes only if focus was lost",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/79",
-      "created_at": "2026-09-25T09:22:13Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 78,
-      "title": "Remove the last accessibility audit exemptions",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/78",
-      "created_at": "2026-09-25T08:48:23Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 77,
-      "title": "Keep primary screens working offline after the first visit",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/77",
-      "created_at": "2026-09-25T08:27:44Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     },
-     {
-      "number": 76,
-      "title": "Fix card import crash and Review/Notebook usability defects",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/76",
-      "created_at": "2026-09-25T08:27:26Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
-     }
-    ]
-   }
-  },
-  {
    "url": "https://api.github.com/repos/Aman4563/lumen-ai-notes/releases?per_page=100",
    "status": 200,
    "link": null,
@@ -2698,20 +2244,6 @@
      "prerelease": false
     }
    ]
-  },
-  {
-   "url": "https://api.github.com/repos/Aman4563/lumen-ai-notes/actions/runs?branch=main&per_page=1",
-   "status": 200,
-   "link": "<https://api.github.com/repositories/1353592418/actions/runs?branch=main&per_page=1&page=2>; rel=\"next\", <https://api.github.com/repositories/1353592418/actions/runs?branch=main&per_page=1&page=81>; rel=\"last\"",
-   "body": {
-    "workflow_runs": [
-     {
-      "conclusion": "failure",
-      "html_url": "https://github.com/Aman4563/lumen-ai-notes/actions/runs/50817989285",
-      "updated_at": "2026-12-21T14:24:37Z"
-     }
-    ]
-   }
   },
   {
    "url": "https://api.github.com/repos/Aman4563/lumen-ai-notes/languages",
@@ -2764,35 +2296,10 @@
    "body": []
   },
   {
-   "url": "https://api.github.com/search/issues?q=repo:Aman4563/chatbot+is:pr+is:merged",
-   "status": 200,
-   "link": null,
-   "body": {
-    "total_count": 1,
-    "items": [
-     {
-      "number": 5,
-      "title": "Create codeql.yml",
-      "html_url": "https://github.com/Aman4563/chatbot/pull/5",
-      "created_at": "2025-08-19T18:12:58Z",
-      "repository_url": "https://api.github.com/repos/Aman4563/chatbot"
-     }
-    ]
-   }
-  },
-  {
    "url": "https://api.github.com/repos/Aman4563/chatbot/releases?per_page=100",
    "status": 200,
    "link": null,
    "body": []
-  },
-  {
-   "url": "https://api.github.com/repos/Aman4563/chatbot/actions/runs?branch=main&per_page=1",
-   "status": 200,
-   "link": null,
-   "body": {
-    "workflow_runs": []
-   }
   },
   {
    "url": "https://api.github.com/repos/Aman4563/chatbot/languages",
@@ -2854,27 +2361,10 @@
    ]
   },
   {
-   "url": "https://api.github.com/search/issues?q=repo:Aman4563/portfolio+is:pr+is:merged",
-   "status": 200,
-   "link": null,
-   "body": {
-    "total_count": 0,
-    "items": []
-   }
-  },
-  {
    "url": "https://api.github.com/repos/Aman4563/portfolio/releases?per_page=100",
    "status": 200,
    "link": null,
    "body": []
-  },
-  {
-   "url": "https://api.github.com/repos/Aman4563/portfolio/actions/runs?branch=main&per_page=1",
-   "status": 200,
-   "link": null,
-   "body": {
-    "workflow_runs": []
-   }
   },
   {
    "url": "https://api.github.com/repos/Aman4563/portfolio/languages",
@@ -3046,6 +2536,153 @@
    "body": {
     "content": "ICAgICJyZWFjdCI6ICIxOS4yLjgiLA==",
     "encoding": "base64"
+   }
+  },
+  {
+   "url": "https://api.github.com/repos/Aman4563/finresearch/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1",
+   "status": 200,
+   "link": "<https://api.github.com/repositories/1392567461/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1&page=2>; rel=\"next\", <https://api.github.com/repositories/1392567461/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1&page=251>; rel=\"last\"",
+   "body": {
+    "total_count": 251,
+    "workflow_runs": [
+     {
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Aman4563/finresearch/actions/runs/45187253777",
+      "updated_at": "2026-11-23T14:01:03Z"
+     }
+    ]
+   }
+  },
+  {
+   "url": "https://api.github.com/search/issues?q=repo:Aman4563/finresearch+is:pr+is:merged+author:Aman4563",
+   "status": 200,
+   "link": "<https://api.github.com/search/issues?q=repo%3AAman4563%2Ffinresearch+is%3Apr+is%3Amerged+author%3AAman4563&page=2>; rel=\"next\", <https://api.github.com/search/issues?q=repo%3AAman4563%2Ffinresearch+is%3Apr+is%3Amerged+author%3AAman4563&page=9>; rel=\"last\"",
+   "body": {
+    "total_count": 252,
+    "items": [
+     {
+      "number": 526,
+      "title": "Identity gate: six warn-level statement checks (equity roll-forward, D&A tie, tax band, margin order, capex, growth outliers)",
+      "html_url": "https://github.com/Aman4563/finresearch/pull/526",
+      "created_at": "2026-11-23T13:07:52Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
+     },
+     {
+      "number": 525,
+      "title": "Make every fincalc name in a prompt callable, add fund_sip_outcome, cap handed-on text (#505)",
+      "html_url": "https://github.com/Aman4563/finresearch/pull/525",
+      "created_at": "2026-11-23T12:37:58Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
+     },
+     {
+      "number": 524,
+      "title": "Give the web LaunchAgent a log file of its own (#523)",
+      "html_url": "https://github.com/Aman4563/finresearch/pull/524",
+      "created_at": "2026-11-23T12:28:49Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/finresearch"
+     }
+    ]
+   }
+  },
+  {
+   "url": "https://api.github.com/repos/Aman4563/lumen-ai-notes/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1",
+   "status": 200,
+   "link": "<https://api.github.com/repositories/1353592418/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1&page=2>; rel=\"next\", <https://api.github.com/repositories/1353592418/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1&page=82>; rel=\"last\"",
+   "body": {
+    "total_count": 82,
+    "workflow_runs": [
+     {
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Aman4563/lumen-ai-notes/actions/runs/50835481796",
+      "updated_at": "2026-12-21T15:49:56Z"
+     }
+    ]
+   }
+  },
+  {
+   "url": "https://api.github.com/search/issues?q=repo:Aman4563/lumen-ai-notes+is:pr+is:merged+author:Aman4563",
+   "status": 200,
+   "link": "<https://api.github.com/search/issues?q=repo%3AAman4563%2Flumen-ai-notes+is%3Apr+is%3Amerged+author%3AAman4563&page=2>; rel=\"next\", <https://api.github.com/search/issues?q=repo%3AAman4563%2Flumen-ai-notes+is%3Apr+is%3Amerged+author%3AAman4563&page=3>; rel=\"last\"",
+   "body": {
+    "total_count": 83,
+    "items": [
+     {
+      "number": 215,
+      "title": "Wait for transitions before the responsive audit hit-tests a control",
+      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/215",
+      "created_at": "2026-12-21T14:48:43Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
+     },
+     {
+      "number": 214,
+      "title": "Deploy the app to Vercel and link the live demo",
+      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/214",
+      "created_at": "2026-12-21T13:14:45Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
+     },
+     {
+      "number": 211,
+      "title": "Count only scheduled reviews in recall figures",
+      "html_url": "https://github.com/Aman4563/lumen-ai-notes/pull/211",
+      "created_at": "2026-10-26T14:29:08Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/lumen-ai-notes"
+     }
+    ]
+   }
+  },
+  {
+   "url": "https://api.github.com/repos/Aman4563/chatbot/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1",
+   "status": 404,
+   "link": null,
+   "body": {
+    "message": "Not Found",
+    "documentation_url": "https://docs.github.com/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow",
+    "status": "404"
+   }
+  },
+  {
+   "url": "https://api.github.com/search/issues?q=repo:Aman4563/chatbot+is:pr+is:merged+author:Aman4563",
+   "status": 200,
+   "link": null,
+   "body": {
+    "total_count": 1,
+    "items": [
+     {
+      "number": 5,
+      "title": "Create codeql.yml",
+      "html_url": "https://github.com/Aman4563/chatbot/pull/5",
+      "created_at": "2025-08-19T18:12:58Z",
+      "repository_url": "https://api.github.com/repos/Aman4563/chatbot"
+     }
+    ]
+   }
+  },
+  {
+   "url": "https://api.github.com/repos/Aman4563/portfolio/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1",
+   "status": 200,
+   "link": null,
+   "body": {
+    "total_count": 0,
+    "workflow_runs": []
+   }
+  },
+  {
+   "url": "https://api.github.com/search/issues?q=repo:Aman4563/portfolio+is:pr+is:merged+author:Aman4563",
+   "status": 200,
+   "link": null,
+   "body": {
+    "total_count": 0,
+    "items": []
    }
   }
  ]

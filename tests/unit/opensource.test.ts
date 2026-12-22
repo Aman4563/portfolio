@@ -16,3 +16,17 @@ describe("safeOpenSource", () => {
     expect(r.open.map((p) => p.number)).toEqual([4]);
   });
 });
+
+describe("safeOpenSource repo names", () => {
+  it("drops PRs whose repo name (owner or project) has a banned word", () => {
+    const r = safeOpenSource(
+      {
+        externalPrs: [{ ...merged("fix parser", 5), repo: "openai/x" }, merged("add retries", 6)],
+        openExternalPrs: [{ ...open("docs", 7), repo: "acme/claude-tools" }, open("tests", 8)],
+      },
+      { ...policy, bannedWords: ["Claude", "GPT", "OpenAI"] },
+    );
+    expect(r.merged.map((p) => p.number)).toEqual([6]);
+    expect(r.open.map((p) => p.number)).toEqual([8]);
+  });
+});

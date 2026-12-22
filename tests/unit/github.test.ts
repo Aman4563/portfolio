@@ -141,6 +141,68 @@ describe("fetchSnapshot", () => {
   });
 });
 
+describe("fetchSnapshot: CI chip, PR counts and repo checks", () => {
+  const ciUrl = (r: string) =>
+    `https://api.github.com/repos/Aman4563/${r}/actions/workflows/ci.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1`;
+  const recorded = (url: string) => fixture.responses.find((e) => e.url === url)!;
+  const urlsOf = async (patch?: (e: Entry) => Entry | Response | void) => {
+    const urls: string[] = [];
+    const inner = fakeFetch(patch);
+    const s = await run(((u: string, i: any) => (urls.push(String(u)), inner(u, i))) as typeof fetch);
+    return { s, urls };
+  };
+
+  it("takes the CI chip from the newest completed ci.yml run on the default branch, not from any workflow", async () => {
+    const { s, urls } = await urlsOf();
+    expect(urls).toContain(ciUrl("finresearch"));
+    expect(urls.some((u) => /\/actions\/runs\?/.test(u))).toBe(false);
+    const run = recorded(ciUrl("finresearch")).body.workflow_runs[0];
+    expect(run.path).toBe(".github/workflows/ci.yml");
+    expect(s.repos.finresearch.ci).toEqual({ conclusion: run.conclusion, url: run.html_url, updatedAt: run.updated_at });
+  });
+
+  it("omits the chip when the repo has no ci.yml (404) or no completed run on the default branch", async () => {
+    const { s } = await urlsOf();
+    expect(recorded(ciUrl("chatbot")).status).toBe(404);
+    expect("ci" in s.repos.chatbot).toBe(false);
+    expect(recorded(ciUrl("portfolio")).body.total_count).toBe(0);
+    expect("ci" in s.repos.portfolio).toBe(false);
+  });
+
+  it("counts only the owner's merged PRs", async () => {
+    const { s, urls } = await urlsOf();
+    const q = "https://api.github.com/search/issues?q=repo:Aman4563/finresearch+is:pr+is:merged+author:Aman4563";
+    expect(urls).toContain(q);
+    expect(s.repos.finresearch.mergedPrs).toBe(recorded(q).body.total_count);
+  });
+
+  it("fails when an allowlisted repo is private", async () => {
+    const f = fakeFetch((e) => {
+      if (e.url.endsWith("/repos/Aman4563/chatbot")) e.body.private = true;
+    });
+    await expect(run(f)).rejects.toThrow("allowlisted repo is private: chatbot");
+  });
+
+  it("treats an empty repo (409) as no commits, not a failure", async () => {
+    const empty = () => new Response(JSON.stringify({ message: "Git Repository is empty." }), { status: 409 });
+    const s = await run(fakeFetch((e) => (/\/repos\/Aman4563\/portfolio\/commits\?/.test(e.url) ? empty() : undefined)));
+    expect(s.repos.portfolio.commitsTotal).toBe(0);
+    expect(s.repos.portfolio.commitsLastYear).toBe(0);
+    expect(s.commits.some((c) => c.repo === "portfolio")).toBe(false);
+  });
+
+  it("drops external PRs whose repo name fails the copy filter, before fetching them", async () => {
+    // Synthetic owner in a test only: one recorded merged and one open search hit moved to a banned-name repo.
+    const f = fakeFetch((e) => {
+      if (/is:merged\+-user:/.test(e.url)) e.body.items[0].repository_url = "https://api.github.com/repos/openai/x";
+      if (/is:open\+-user:/.test(e.url)) e.body.items[0].repository_url = "https://api.github.com/repos/openai/y";
+    });
+    const s = await run(f);
+    expect([...s.externalPrs, ...s.openExternalPrs].map((p) => p.repo).filter((r) => r.startsWith("openai/"))).toEqual([]);
+    expect(s.externalPrs.length).toBeGreaterThan(0);
+  });
+});
+
 describe("fetch-github CLI", () => {
   const dirs: string[] = [];
   afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
