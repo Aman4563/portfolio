@@ -185,6 +185,7 @@ test("reads in full without JavaScript", async ({ browser }) => {
   await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
   await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
   await expect(page.locator(".js:visible")).toHaveCount(0);
+  await expect(page.locator("header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await context.close();
 });
@@ -209,4 +210,11 @@ test("an unknown address gets the 404 page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
   await page.getByRole("link", { name: "Go to the portfolio" }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("the opening figures count up to exactly what the resume says", async ({ page }) => {
+  await open(page, "");
+  await page.locator("#results").scrollIntoViewIfNeeded();
+  await walk(page);
+  await expect.poll(() => page.locator("#results .nm").allInnerTexts(), { timeout: 8000 }).toEqual(["98%", "50%+", "30%", "$100K+"]);
 });

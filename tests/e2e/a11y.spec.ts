@@ -54,3 +54,25 @@ test("the first Tab offers to skip to the projects", async ({ page }) => {
   await expect(page.locator(".skip")).toBeFocused();
   await expect(page.locator(".skip")).toBeInViewport();
 });
+
+test("the keyboard's place is always visible", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await tab(page, "fin", 2);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.evaluate(() => scrollTo(0, 0));
+  const seen = new Set<string>();
+  const bare: string[] = [];
+  for (let i = 0; i < 160; i++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement;
+      const ring = (s: CSSStyleDeclaration) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
+      return { name: `${e.tagName}.${e.className?.toString()} ${(e.textContent ?? "").trim().slice(0, 30)}`, ok: e === document.body || ring(getComputedStyle(e)) || ring(getComputedStyle(e, "::after")) };
+    });
+    seen.add(at.name);
+    if (!at.ok) bare.push(at.name);
+  }
+  expect(seen.size).toBeGreaterThan(80);
+  expect(bare).toEqual([]);
+});

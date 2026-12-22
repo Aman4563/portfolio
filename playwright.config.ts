@@ -23,6 +23,9 @@ export default defineConfig({
         launchOptions: { args: ["--use-angle=swiftshader"] },
       },
     },
+    // The other two engines walk the main path.
+    { name: "webkit", testMatch: "main.spec.ts", use: { ...devices["Desktop Safari"] } },
+    { name: "firefox", testMatch: "main.spec.ts", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: siteUrl
     ? undefined

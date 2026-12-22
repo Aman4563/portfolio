@@ -51,6 +51,19 @@ test("a demo that cannot be loaded says so, and loads on the next try", async ({
   expect(problems.splice(0).join()).toContain("dynamically imported module");
 });
 
+test("How it works says when it cannot be loaded, and loads on the next try", async ({ page }) => {
+  await open(page);
+  await page.route(/\/systems\.[^/]+\.js/, (r) => r.abort());
+  await page.locator("#t-fin-1").click();
+  await expect(page.locator("#v-fin-1 [role=status]")).toContainText("could not be loaded");
+  await expect(page.locator("#v-fin-1 [data-f]").first()).toBeHidden();
+  await page.unroute(/\/systems\.[^/]+\.js/);
+  await page.locator("#t-fin-0").click();
+  await page.locator("#t-fin-1").click();
+  await expect(page.locator("#v-fin-1 .nd").first()).toBeVisible();
+  await expect(page.locator("#v-fin-1 [role=status]")).toHaveCount(0);
+});
+
 test("tabs answer to the arrow keys", async ({ page }) => {
   await open(page);
   await page.locator("#t-try-0").focus();
