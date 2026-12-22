@@ -1,96 +1,49 @@
-/* Embedding galaxy (src/components/Galaxy.astro, src/scripts/galaxy.ts). Everything sits inside the hero's fixed square. */
+/* The hero's neural field (src/components/Galaxy.astro, src/scripts/galaxy.ts, src/visual/field.ts). No box: the
+   canvas bleeds from the copy column to the window's right edge and fades into the page; the focus square under it
+   is where the cloud sits and the keyboard stop. On phones the field moves behind the headline, quieter. */
 .galaxy {
-  /* Saturation and lightness of topic hues; the canvas resolves the same hsl() through the probe. */
-  --topic-sl: 78% 68%;
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  font: 12px/1.4 var(--mono);
+  font: 12px/1.5 var(--mono);
   color: var(--muted);
-  background:
-    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--blue) 5%, transparent), transparent 62%),
-    color-mix(in srgb, var(--panel) 70%, transparent);
 }
-:root[data-theme="light"] .galaxy {
-  --topic-sl: 70% 36%;
-}
-.galaxy-probe {
+
+/* A still glow where the cloud will be, painted with the page: the first frame is never an empty column. */
+.galaxy-aura {
   position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
+  z-index: 0;
+  top: -14%;
+  left: -16%;
+  width: 132%;
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    var(--field-aura) 0%,
+    color-mix(in srgb, var(--field-aura) 55%, transparent) 42%,
+    color-mix(in srgb, var(--field-aura) 18%, transparent) 72%,
+    transparent 100%
+  );
 }
-.galaxy-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 10px 0;
-}
-.galaxy-tabs {
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-.galaxy-tabs button,
-.galaxy-toggle {
-  min-height: 28px;
-  padding: 4px 11px;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  cursor: pointer;
-}
-.galaxy-tabs button[aria-selected="true"] {
-  color: var(--text);
-  background: var(--panel2);
-  box-shadow: inset 0 0 0 1px var(--line2);
-}
-.galaxy-toggle {
-  border: 1px solid var(--line);
-}
-.galaxy-toggle[aria-pressed="true"] {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 45%, transparent);
-}
-.galaxy-tabs button:hover,
-.galaxy-toggle:hover {
-  color: var(--text);
-}
-.galaxy button:focus-visible,
-.galaxy a:focus-visible,
-.galaxy-panel:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-.galaxy-panel {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: 0 0 16px 16px;
-}
+
+/* The canvas host: from well inside the copy column to the window's right edge (body clips the scrollbar's width). */
 .galaxy-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  z-index: 0;
+  top: -96px;
+  bottom: -84px;
+  left: -46%;
+  right: calc(-1 * max(32px, (100vw - 1200px) / 2 + 32px));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s cubic-bezier(0.2, 0.65, 0.3, 1);
 }
-.galaxy-stage[hidden] {
-  display: none;
+.galaxy-stage.is-on {
+  opacity: 1;
 }
-.galaxy-stage {
-  cursor: grab;
-  touch-action: pan-y;
-}
-.galaxy-stage.dragging {
-  cursor: grabbing;
+.galaxy-stage.is-still {
+  transition: none;
 }
 .galaxy-canvas {
   position: absolute;
@@ -98,85 +51,145 @@
   width: 100%;
   height: 100%;
 }
-.galaxy-tip {
+
+.galaxy-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.galaxy-focus {
   position: absolute;
-  z-index: 2;
+  inset: 7%;
+  border-radius: 32px;
+}
+.galaxy-focus:focus {
+  outline: none;
+}
+.galaxy-focus:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--blue) 60%, transparent);
+  outline-offset: 6px;
+}
+
+/* Caption: the real counts, each in its point colour, and how the map was made. */
+.galaxy-meta {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 4px;
-  max-width: min(260px, 70%);
-  padding: 8px 10px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--panel2) 94%, transparent);
-  border: 1px solid var(--line2);
-  border-radius: 8px;
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  gap: 6px;
+  justify-items: start;
+  padding: 0 7%;
 }
-.galaxy-tip[hidden] {
-  display: none;
+.galaxy-meta p {
+  margin: 0;
 }
-.galaxy-tip-title {
-  font: 13px/1.35 var(--sans);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.galaxy-tip-meta {
-  color: var(--muted);
-  font-size: 11px;
-}
-.galaxy i {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: 0;
-}
-.galaxy-legend {
-  padding: 0 14px 12px;
-}
-.galaxy[data-galaxy-color="topic"] .galaxy-legend-source,
-.galaxy[data-galaxy-color="source"] .galaxy-legend-topic {
-  display: none;
-}
-.galaxy-legend ul {
+.galaxy-caption {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 2px 16px;
+  color: var(--muted);
 }
-.galaxy-legend b,
-.galaxy-group-title b {
+.galaxy-key {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.galaxy-key::before,
+.galaxy-list li i {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  align-self: center;
+  background: var(--k);
+  box-shadow: 0 0 8px var(--k);
+}
+.galaxy-key b {
   color: var(--text);
   font-weight: 500;
 }
-.galaxy-legend p {
-  margin: 0;
+[data-source="lumen"] {
+  --k: var(--blue);
 }
-.galaxy-hues {
-  display: inline-block;
-  width: 44px;
-  height: 6px;
-  margin-right: 8px;
-  border-radius: 3px;
-  vertical-align: 1px;
+[data-source="finresearch"] {
+  --k: var(--pass);
 }
-.galaxy-legend .galaxy-caption {
-  margin-top: 6px;
+[data-source="project"] {
+  --k: var(--fail);
+}
+.galaxy-how {
   color: var(--muted);
   font-size: 11px;
+  opacity: 1;
 }
+
+/* "Browse all 183 as a list": a text link in look, a disclosure button in fact. */
+.galaxy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 0;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  font: 500 12.5px var(--mono);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--blue) 35%, transparent);
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.galaxy-toggle:hover {
+  text-decoration-color: currentColor;
+}
+.galaxy-toggle:focus-visible,
+.galaxy a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.galaxy-arrow::before {
+  content: "→";
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+.galaxy-toggle[aria-expanded="true"] .galaxy-arrow::before {
+  content: "×";
+}
+.galaxy-toggle:hover .galaxy-arrow::before {
+  transform: translateX(2px);
+}
+/* Until src/scripts/galaxy.ts has wired it the toggle would do nothing: it keeps its space but stays hidden. */
+.galaxy:not([data-galaxy-wired]) .galaxy-toggle {
+  visibility: hidden;
+}
+
+/* The list: over the field's square on desktop, in the flow on phones. */
 .galaxy-list {
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 1 / 1;
   overflow-y: auto;
-  padding: 6px 14px 14px;
+  padding: 4px 16px 16px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.5);
   overscroll-behavior: contain;
+}
+.galaxy-list[hidden] {
+  display: none;
+}
+.galaxy[data-galaxy-open] .galaxy-stage {
+  opacity: 0.12;
+}
+.galaxy[data-galaxy-open] .galaxy-focus {
+  visibility: hidden;
 }
 .galaxy-group + .galaxy-group {
   margin-top: 14px;
@@ -184,13 +197,18 @@
 .galaxy-group-title {
   position: sticky;
   top: 0;
+  z-index: 1;
   margin: 0;
-  padding: 6px 0;
+  padding: 10px 0 6px;
   color: var(--muted);
   background: var(--panel);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 11px;
+}
+.galaxy-group-title b {
+  color: var(--text);
+  font-weight: 500;
 }
 .galaxy-list ul {
   margin: 0;
@@ -200,9 +218,13 @@
 .galaxy-list li {
   display: flex;
   align-items: baseline;
-  gap: 0 4px;
+  gap: 0 8px;
   flex-wrap: wrap;
   padding: 3px 0;
+}
+.galaxy-list li i {
+  box-shadow: none;
+  transform: translateY(-1px);
 }
 .galaxy-list a {
   color: var(--text);
@@ -213,38 +235,119 @@
   color: var(--blue);
   text-decoration: underline;
 }
-.galaxy-list li[data-source="lumen"] i {
-  background: var(--blue);
-}
-.galaxy-list li[data-source="finresearch"] i {
-  background: var(--pass);
-}
-.galaxy-list li[data-source="project"] i {
-  background: var(--fail);
-}
-.galaxy[data-galaxy-color="topic"] .galaxy-list li i {
-  background: hsl(var(--h) var(--topic-sl));
-}
 .galaxy-topic {
   color: var(--muted);
   font-size: 11px;
 }
-/* Until src/scripts/galaxy.ts has wired them the controls would do nothing: they keep their space but stay hidden. */
-.galaxy:not([data-galaxy-wired]) .galaxy-bar {
-  visibility: hidden;
+
+/* The point under the pointer or keyboard: its real title, source and topic. */
+.galaxy-tip {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 4px;
+  max-width: 280px;
+  padding: 9px 12px 10px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel2) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--k, var(--blue)) 38%, var(--line2));
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.04),
+    0 12px 32px -8px rgb(0 0 0 / 0.45),
+    0 0 24px -6px color-mix(in srgb, var(--k, var(--blue)) 40%, transparent);
+  pointer-events: none;
+  will-change: transform;
 }
-/* Without JavaScript, or when the galaxy script never ran by load: just the list of links. */
-.galaxy[data-nojs] .galaxy-bar,
-.galaxy[data-nojs] .galaxy-stage,
-.galaxy[data-nojs] .galaxy-legend {
+:root[data-theme="light"] .galaxy-tip {
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow:
+    0 12px 32px -10px rgb(15 19 24 / 0.22),
+    0 0 0 1px rgb(15 19 24 / 0.03);
+}
+.galaxy-tip[hidden] {
   display: none;
 }
-@media (max-width: 480px) {
+.galaxy-tip-title {
+  font: 13.5px/1.35 var(--sans);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.galaxy-tip-meta {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.galaxy-tip-meta::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--k, var(--blue));
+  vertical-align: 1px;
+}
+
+/* Without JavaScript, or when the galaxy script never ran by load: the caption and the list of links. */
+.galaxy[data-nojs] .galaxy-stage,
+.galaxy[data-nojs] .galaxy-toggle {
+  display: none;
+}
+
+/* Phones and narrow windows: the field sits behind the headline (the hero is its containing block; the script
+   fits the stage to the headline's band, so it never reaches the kicker or the lede), dimmed by an opacity it sets
+   per theme so that every headline pixel keeps 4.5:1 however many points overlap. The list opens in the flow under the caption. */
+@media (max-width: 900px) {
   .galaxy {
-    font-size: 11px;
+    position: static;
   }
-  .galaxy-tabs button,
+  .galaxy-stage {
+    top: 120px;
+    bottom: auto;
+    left: -20px;
+    right: -20px;
+    height: min(240px, 62vw);
+  }
+  .galaxy-stage.is-on {
+    opacity: var(--field-phone, 0.3);
+  }
+  .galaxy-aura {
+    display: none;
+  }
+  .galaxy-view {
+    display: none;
+  }
+  .galaxy-meta {
+    padding: 0;
+    margin-top: 28px;
+  }
+  .galaxy-list {
+    position: static;
+    aspect-ratio: auto;
+    max-height: min(70vh, 520px);
+    margin-top: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .galaxy-aura {
+    display: none;
+  }
+  .galaxy-key::before,
+  .galaxy-list li i,
+  .galaxy-tip-meta::before {
+    background: CanvasText;
+    box-shadow: none;
+  }
+}
+@media print {
+  .galaxy-stage,
+  .galaxy-aura,
   .galaxy-toggle {
-    padding: 4px 8px;
+    display: none !important;
   }
 }

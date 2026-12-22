@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, fieldPalette, luminance, mix, over, parseColor, phonePalette } from "../../src/visual/color";
+import { contrast, fieldPalette, luminance, mix, over, parseColor, PHONE_FIELD, phonePalette } from "../../src/visual/color";
 
 const DARK = { blue: "#7dd3fc", pass: "#86efac", fail: "#fbbf24", bg: "#0a0b0d" };
 const LIGHT = { blue: "#0369a1", pass: "#137036", fail: "#a64b08", bg: "#f7f8fa" };
@@ -79,19 +79,48 @@ describe("fieldPalette", () => {
 });
 
 describe("phonePalette", () => {
-  it("drops the white-hot cores and flashes on the dark theme, so no pixel outshines its own hue", () => {
-    const base = fieldPalette(DARK, "dark");
-    const p = phonePalette(base);
-    for (const s of ["lumen", "finresearch", "project"] as const) {
-      close(p.source[s].core, base.source[s].halo);
-      expect(luminance(p.source[s].core)).toBeLessThan(luminance(base.source[s].core));
+  it("draws over the page in each source's own colour: no whitened cores, no flashes", () => {
+    for (const [tokens, theme] of [
+      [DARK, "dark"],
+      [LIGHT, "light"],
+    ] as const) {
+      const p = phonePalette(fieldPalette(tokens, theme));
+      expect(p.blend).toBe("over");
+      expect(p.hotMix).toBe(0);
+      const src = { lumen: tokens.blue, finresearch: tokens.pass, project: tokens.fail };
+      for (const s of ["lumen", "finresearch", "project"] as const) {
+        close(p.source[s].core, parseColor(src[s]));
+        close(p.source[s].halo, parseColor(src[s]));
+      }
     }
-    expect(p.hotMix).toBe(0);
-    expect(p.blend).toBe("add");
   });
+});
 
-  it("leaves the light theme's ink as it is (its stylesheet opacity does the dimming)", () => {
-    const base = fieldPalette(LIGHT, "light");
-    expect(phonePalette(base)).toEqual(base);
-  });
+describe("PHONE_FIELD", () => {
+  // The page under the 390 px headline with the field hidden (glows and grain on): its brightest pixel on the dark
+  // theme, its darkest on the light one, measured from screenshots and rounded outwards.
+  const PAGE = { dark: parseColor("rgb(24, 28, 30)"), light: parseColor("rgb(234, 238, 240)") };
+  const TEXT = { dark: { headline: "#eceef1", em: DARK.blue }, light: { headline: "#0f1318", em: LIGHT.blue } };
+  const TOKENS = { dark: DARK, light: LIGHT };
+  // 4.5:1 plus a margin for the grain on top.
+  const MIN = 4.8;
+
+  for (const theme of ["dark", "light"] as const) {
+    const { opacity, wordKeep } = PHONE_FIELD[theme];
+    const tokens = [TOKENS[theme].blue, TOKENS[theme].pass, TOKENS[theme].fail].map(parseColor);
+
+    it(`keeps the ${theme} headline at ${MIN}:1 over a pile of points in any source colour`, () => {
+      const text = parseColor(TEXT[theme].headline);
+      for (const t of tokens) expect(contrast(text, over(PAGE[theme], t, opacity))).toBeGreaterThanOrEqual(MIN);
+    });
+
+    it(`keeps the ${theme} emphasised words at ${MIN}:1, the field mostly cleared behind them`, () => {
+      const em = parseColor(TEXT[theme].em);
+      for (const t of tokens) expect(contrast(em, over(PAGE[theme], t, opacity * wordKeep))).toBeGreaterThanOrEqual(MIN);
+    });
+
+    it(`is still clearly there on the ${theme} theme`, () => {
+      expect(contrast(PAGE[theme], over(PAGE[theme], tokens[0], opacity))).toBeGreaterThan(2);
+    });
+  }
 });

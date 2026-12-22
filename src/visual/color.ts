@@ -69,10 +69,11 @@ export function fieldPalette(t: Tokens, theme: Theme): Palette {
   if (theme === "dark")
     return {
       blend: "add",
-      source: each((c) => ({ core: mix(c, WHITE, 0.45), halo: c })),
+      // Halos light enough that the dense clusters, where many add up, keep their hue instead of burning to white.
+      source: each((c) => ({ core: mix(c, WHITE, 0.38), halo: c })),
       coreAlpha: 0.95,
-      haloAlpha: 0.34,
-      bloomAlpha: 0.07,
+      haloAlpha: 0.24,
+      bloomAlpha: 0.045,
       linkAlpha: 0.2,
       pulseAlpha: 1,
       hot: WHITE,
@@ -93,16 +94,26 @@ export function fieldPalette(t: Tokens, theme: Theme): Palette {
 }
 
 /**
- * The palette for phones, where the field sits under the headline: on the dark theme the cores and pulse flashes keep
- * their hue instead of whitening, so the brightest pixel stays near the hue's own luminance and the stylesheet's
- * opacity can stay higher at the same contrast. The light theme's ink is unchanged.
+ * The palette for phones, where the field sits under the headline. Both themes draw "over" with each source's own
+ * colour, no whitened cores and no flashes, so wherever sprites pile up the strongest pixel is one of the tokens: the
+ * worst case for the text is then `over(page, token, opacity)`, whatever the overlap or the moment.
  */
 export function phonePalette(p: Palette): Palette {
-  if (p.blend !== "add") return p;
-  const hue = (c: { core: RGB; halo: RGB }) => ({ core: c.halo, halo: c.halo });
+  const flat = (c: { core: RGB; halo: RGB }) => ({ core: c.core, halo: c.core });
+  const tok = (c: { core: RGB; halo: RGB }) => (p.blend === "add" ? { core: c.halo, halo: c.halo } : flat(c));
   return {
     ...p,
-    source: { lumen: hue(p.source.lumen), finresearch: hue(p.source.finresearch), project: hue(p.source.project) },
+    blend: "over",
+    source: { lumen: tok(p.source.lumen), finresearch: tok(p.source.finresearch), project: tok(p.source.project) },
     hotMix: 0,
   };
 }
+
+/**
+ * Phones: the stage's opacity behind the headline, and the share of it left behind the emphasised words (whose colour
+ * is the field's own blue). Checked against the measured page under the headline in tests/unit/field-color.test.ts.
+ */
+export const PHONE_FIELD: Record<Theme, { opacity: number; wordKeep: number }> = {
+  dark: { opacity: 0.38, wordKeep: 0.7 },
+  light: { opacity: 0.6, wordKeep: 0.06 },
+};

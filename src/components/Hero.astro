@@ -52,6 +52,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
 
 <style>
   .hero {
+    position: relative;
     display: grid;
     grid-template-columns: 1.08fr 0.92fr;
     gap: 48px;
@@ -60,6 +61,15 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
   }
   .hero > * {
     min-width: 0;
+  }
+  /* The copy sits above the field, which bleeds in under its right edge (faded there, and never clickable). */
+  .hero-copy {
+    position: relative;
+    z-index: 1;
+  }
+  /* A point under the pointer can be opened with a click anywhere on it. */
+  .hero:global(.field-hot) {
+    cursor: pointer;
   }
   .hero-kicker {
     text-transform: uppercase;
@@ -170,13 +180,12 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     vertical-align: -2px;
     background: var(--blue);
   }
-  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
+  /* The field's focus square and caption are server-rendered at their final size, so starting it shifts nothing. */
   .hero-galaxy {
     position: relative;
     width: 100%;
     max-width: 520px;
-    aspect-ratio: 1 / 1;
-    justify-self: center;
+    justify-self: end;
   }
   @media (max-width: 900px) {
     .hero :global(.now-line) {
@@ -186,8 +195,10 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
       grid-template-columns: 1fr;
       padding-top: 44px;
     }
+    /* The field moves behind the headline: the hero is its containing block. */
     .hero-galaxy {
-      max-width: 360px;
+      position: static;
+      max-width: none;
     }
   }
 </style>

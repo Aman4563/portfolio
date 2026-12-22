@@ -17,7 +17,5 @@ export default defineConfig({
   integrations: [react(), sitemap({ filter: (page) => new URL(page).pathname !== "/og/" })],
   vite: {
     plugins: [tailwindcss()],
-    // three.js (about 540 kB, 130 kB gzipped) is its own chunk, imported only after load by the galaxy island.
-    build: { chunkSizeWarningLimit: 600 },
   },
 });

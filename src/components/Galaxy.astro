@@ -1,79 +1,76 @@
 ---
-// The hero's embedding galaxy. Tabs, legend, caption and the full List view are rendered here from the committed
-// public/galaxy.json, so the list works without JavaScript. src/scripts/galaxy.ts paints the canvas at idle.
+// The hero's neural field: the real embedding points of public/galaxy.json, linked to their nearest neighbours.
+// Rendered here: the caption, the "Browse all as a list" toggle and the full list, so the list works without
+// JavaScript; the points and their links (computed now, at build time) ride along as JSON. src/scripts/galaxy.ts wires
+// the toggle at once and starts the field (src/visual/field.ts) at idle after load.
 import { loadGalaxy } from "../lib/content.ts";
-import { SOURCES, SOURCE_LABEL, colorCss, topicHue } from "../scripts/galaxy-colors.ts";
+import { SOURCES, SOURCE_LABEL } from "../scripts/galaxy-colors.ts";
+import { edgesOf, knn } from "../visual/graph.ts";
 import "../styles/galaxy.css";
 
 const g = loadGalaxy();
+// List order: row k of the list is point k.
 const ordered = SOURCES.flatMap((s) => g.items.filter((i) => i.source === s));
-const topics = [...new Set(ordered.map((i) => i.topic))];
-const hue = new Map(topics.map((t, k) => [t, topicHue(k, topics.length)]));
-const hues = `linear-gradient(90deg, ${topics.map((t) => colorCss({ source: "lumen", hue: hue.get(t)! }, "topic")).join(", ")})`;
-// Points in list order: row k of the list is point k.
-const points = JSON.stringify(ordered.map((i) => i.p));
+const points = ordered.map((i) => i.p);
+/** Each point links to its K nearest neighbours in the same 3D layout the field draws. */
+const K = 3;
+const links = edgesOf(knn(points, K)).flat();
+const count = Object.fromEntries(SOURCES.map((s) => [s, ordered.filter((i) => i.source === s).length]));
 ---
 
-<div class="galaxy" data-galaxy data-galaxy-color="source" data-nojs>
-  <span class="galaxy-probe" data-galaxy-probe aria-hidden="true"></span>
-  <div class="galaxy-bar">
-    <div class="galaxy-tabs" role="tablist" aria-label="Colour points">
-      <button type="button" role="tab" id="galaxy-tab-source" data-mode="source" aria-selected="true" aria-controls="galaxy-panel" tabindex="0">By source</button>
-      <button type="button" role="tab" id="galaxy-tab-topic" data-mode="topic" aria-selected="false" aria-controls="galaxy-panel" tabindex="-1">By topic</button>
-    </div>
-    <button type="button" class="galaxy-toggle" aria-pressed="false" data-galaxy-toggle>List view</button>
+<div class="galaxy" data-galaxy data-nojs>
+  <div class="galaxy-aura" aria-hidden="true"></div>
+  <div class="galaxy-stage" data-galaxy-stage aria-hidden="true"></div>
+  <div class="galaxy-view">
+    <div class="galaxy-focus" data-galaxy-focus></div>
   </div>
-  <!-- A plain container until src/scripts/galaxy.ts wires the tabs and makes it their tab panel. -->
-  <div class="galaxy-panel" id="galaxy-panel" data-galaxy-panel>
-    <div class="galaxy-stage" data-galaxy-stage aria-hidden="true"></div>
-    <div class="galaxy-legend" data-galaxy-legend>
-      <ul class="galaxy-legend-source">
-        {
-          SOURCES.map((s) => (
-            <li>
-              <i style={`background: ${colorCss({ source: s, hue: 0 }, "source")}`} />
-              {SOURCE_LABEL[s]} <b>{g.provenance.counts[s]}</b>
-            </li>
-          ))
-        }
-      </ul>
-      <p class="galaxy-legend-topic">
-        <span class="galaxy-hues" aria-hidden="true" style={`background: ${hues}`}></span>
-        {topics.length} topics, one hue each · hover a point for its topic
-      </p>
-      <p class="galaxy-caption">{ordered.length} items · bge-small-en-v1.5 embeddings · UMAP to 3D, axes rescaled</p>
-    </div>
-    <div class="galaxy-list" data-galaxy-list>
+  <div class="galaxy-meta" data-src="galaxy">
+    <p class="galaxy-caption">
       {
-        SOURCES.map((s) => {
-          const rows = ordered.filter((i) => i.source === s);
-          return (
-            <div class="galaxy-group">
-              <p id={`galaxy-group-${s}`} class="galaxy-group-title">
-                {SOURCE_LABEL[s]} <b>{rows.length}</b>
-              </p>
-              <ul aria-labelledby={`galaxy-group-${s}`}>
-                {rows.map((i) => (
-                  <li data-source={s} data-topic={i.topic} data-h={hue.get(i.topic)} style={`--h: ${hue.get(i.topic)}`}>
-                    <i aria-hidden="true" />
-                    <a href={i.url} target="_blank" rel="noopener">
-                      {i.title}
-                    </a>
-                    <span class="galaxy-topic">{i.topic}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })
+        SOURCES.map((s) => (
+          <span class="galaxy-key" data-source={s}>
+            <b>{count[s]}</b> {SOURCE_LABEL[s]}
+          </span>
+        ))
       }
-    </div>
+    </p>
+    <p class="galaxy-how">bge-small-en-v1.5 · UMAP to 3D, axes rescaled · {K}-NN links</p>
+    <button type="button" class="galaxy-toggle" data-galaxy-toggle aria-expanded="false" aria-controls="galaxy-list">
+      Browse all {ordered.length} as a list<span class="galaxy-arrow" aria-hidden="true"></span>
+    </button>
   </div>
-  <script type="application/json" data-galaxy-points is:inline set:html={points} />
+  <div class="galaxy-list" id="galaxy-list" data-galaxy-list>
+    {
+      SOURCES.map((s) => {
+        const rows = ordered.filter((i) => i.source === s);
+        return (
+          <div class="galaxy-group">
+            <p id={`galaxy-group-${s}`} class="galaxy-group-title">
+              {SOURCE_LABEL[s]} <b>{rows.length}</b>
+            </p>
+            <ul aria-labelledby={`galaxy-group-${s}`}>
+              {rows.map((i) => (
+                <li data-source={s} data-topic={i.topic}>
+                  <i aria-hidden="true" />
+                  <a href={i.url} target="_blank" rel="noopener">
+                    {i.title}
+                  </a>
+                  <span class="galaxy-topic">{i.topic}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })
+    }
+  </div>
+  <p class="sr-only" aria-live="polite" data-galaxy-status></p>
+  <script type="application/json" data-galaxy-points is:inline set:html={JSON.stringify(points)} />
+  <script type="application/json" data-galaxy-links is:inline set:html={JSON.stringify(links)} />
 </div>
 <script is:inline>
-  // Runs as the HTML parses, before first paint: with JavaScript on, the canvas view replaces the no-JS list.
-  // If src/scripts/galaxy.ts has not wired the galaxy by load (blocked, failed or threw), the no-JS list comes back.
+  // Runs as the HTML parses, before first paint: with JavaScript on, the field replaces the no-JS list.
+  // If src/scripts/galaxy.ts has not wired the toggle by load (blocked, failed or threw), the no-JS list comes back.
   (function (g) {
     var list = g.querySelector("[data-galaxy-list]");
     g.removeAttribute("data-nojs");

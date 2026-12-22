@@ -132,9 +132,10 @@ test("a skip link is the first Tab stop and moves focus to #main", async ({ page
   await expect(page.locator("#main")).toBeFocused();
 });
 
-test("Tab reaches the nav, hero buttons, every tile button, the galaxy list toggle, the summary button and the footer links", async ({ page }) => {
+test("Tab reaches the nav, hero buttons, the field, the galaxy list toggle, every tile button, the summary button and the footer links", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-galaxy]")).toHaveAttribute("data-galaxy-wired", "");
+  await expect(page.locator("[data-galaxy-ready]")).toHaveCount(1, { timeout: 15_000 });
   // Label every stop the test needs, in the order a keyboard user should meet them.
   const expected = await page.evaluate(() => {
     const groups: [string, string][] = [
@@ -142,6 +143,7 @@ test("Tab reaches the nav, hero buttons, every tile button, the galaxy list togg
       ["nav", "header nav a"],
       ["summary", "#summary-open"],
       ["hero", ".hero .ctas a"],
+      ["galaxy-field", "[data-galaxy-focus][tabindex='0']"],
       ["galaxy-toggle", "[data-galaxy-toggle]"],
       ["tile", "#runs .tile .tile-actions a"],
       ["footer", "footer a"],
@@ -156,6 +158,7 @@ test("Tab reaches the nav, hero buttons, every tile button, the galaxy list togg
     return keys;
   });
   expect(expected.filter((k) => k.startsWith("tile:")).length).toBe(6);
+  expect(expected.filter((k) => k.startsWith("galaxy-field:")).length).toBe(1);
   expect(expected.filter((k) => k.startsWith("footer:")).length).toBeGreaterThan(0);
 
   const seen: string[] = [];
