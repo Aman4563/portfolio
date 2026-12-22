@@ -14,8 +14,27 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
 
 <header class="site-header">
   <!-- Marks the header for the compact layout before any of it is parsed, so the first paint is already compact (no
-       shift). Without JavaScript the mark never comes, the menu button stays hidden and the links stay in the bar. -->
-  <script is:inline>document.currentScript.parentElement.setAttribute("data-menu", "");</script>
+       shift), and makes the menu button work from the moment it renders: a press toggles aria-expanded, and a link in
+       the panel closes it. Both are listened for on the header in the capture phase, ahead of the module script
+       (src/scripts/header-menu.ts), which adds the rest when it arrives: focus moves in on opening, Escape, presses
+       outside, tabbing out, widening past 1000 px. Without JavaScript the mark never comes, the menu button stays
+       hidden and the links stay in the bar. -->
+  <script is:inline>
+    (function (h) {
+      h.setAttribute("data-menu", "");
+      h.addEventListener(
+        "click",
+        function (e) {
+          var b = h.querySelector(".menu-btn");
+          var t = e.target;
+          if (!b || !(t instanceof Element)) return;
+          if (b.contains(t)) b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") === "true" ? "false" : "true");
+          else if (t.closest("#site-menu nav a")) b.setAttribute("aria-expanded", "false");
+        },
+        true,
+      );
+    })(document.currentScript.parentElement);
+  </script>
   <div class="bar">
     <a class="logo" href="#main">aman.yadav<span class="caret" aria-hidden="true"></span></a>
     <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-menu">
@@ -56,11 +75,13 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
         </script>
       </div>
     </div>
-    <!-- The compact bar's clock: the dot and the time, with the city for screen readers. The full clock above, in the
-         panel, is hidden there. -->
+    <!-- The compact bar's clock: the dot and the time (the city for screen readers only on a narrow phone), and from
+         600 px the time difference, as the wrapped bar had (global.css hides .clock-gap below 600 px). The full clock
+         above, in the panel, is hidden there. -->
     <span class="clock clock-mini" data-src="clock">
       <span class="dot" aria-hidden="true"></span>
       <span><span class="clock-city">Gurugram </span><b data-clock></b></span>
+      <span class="clock-gap">· <span data-clock-gap></span></span>
     </span>
   </div>
 </header>
@@ -92,9 +113,10 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
     display: none;
   }
 
-  /* Up to 1000 px, with JavaScript: one row of logo, clock and menu button; the links and actions drop down in a
-     panel under the bar. aria-expanded on the button is the only state. */
-  @media (max-width: 1000px) {
+  /* Up to 1000 px, with JavaScript, on screen: one row of logo, clock and menu button; the links and actions drop down
+     in a panel under the bar. aria-expanded on the button is the only state. A printout gets the plain bar, as without
+     JavaScript: the links in it and no button. */
+  @media screen and (max-width: 1000px) {
     .site-header[data-menu] .bar {
       flex-wrap: nowrap;
       gap: 10px;
@@ -258,7 +280,7 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
       display: none;
     }
   }
-  @media (max-width: 900px) {
+  @media screen and (max-width: 900px) {
     .site-header[data-menu] .menu {
       padding-left: 20px;
       padding-right: 20px;
@@ -273,6 +295,16 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+  /* Paper does not scroll: in print the links wrap onto more rows rather than run past the nav's edge. */
+  @media print {
+    .site-header nav {
+      overflow: visible;
+    }
+    .site-header nav ul {
+      flex-wrap: wrap;
+      row-gap: 6px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -302,7 +334,7 @@ const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#$
     --menu-shadow: rgb(15 19 24 / 0.22);
   }
   /* In-page jumps clear the compact bar (56 px) instead of the taller wrapped one global.css allows for. */
-  @media (max-width: 1000px) {
+  @media screen and (max-width: 1000px) {
     :global(html:has(.site-header[data-menu])) {
       scroll-padding-top: 72px;
     }

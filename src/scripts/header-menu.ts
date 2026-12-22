@@ -1,9 +1,11 @@
 /**
  * The top bar's disclosure menu, up to 1000 px (src/components/TopBar.astro). The button's aria-expanded is the one
- * piece of state; the CSS shows or hides the panel from it. Opening moves focus to the first section link. Escape
- * closes and returns focus to the button; following a link, clicking outside, tabbing out of the header or widening
- * past 1000 px closes it. A modal dialog opened from the panel (Summary) leaves it open, so closing the dialog can
- * return focus to its opener there.
+ * piece of state; the CSS shows or hides the panel from it. The header's inline script already toggles it on a press
+ * of the button and closes it when a link in the panel is followed, so the menu works before this module arrives (or
+ * if it never does). This adds the rest: opening moves focus to the first section link; Escape closes and returns
+ * focus to the button; clicking outside, tabbing out of the header, widening past 1000 px or any change of the hash
+ * closes it. A modal dialog opened from the panel (Summary) leaves it open, so closing the dialog can return focus to
+ * its opener there.
  */
 export function initHeaderMenu(root: Document): () => void {
   const header = root.querySelector<HTMLElement>(".site-header");
@@ -16,19 +18,14 @@ export function initHeaderMenu(root: Document): () => void {
   const inDialog = (n: EventTarget | null) => n instanceof Element && !!n.closest("dialog");
   const set = (open: boolean) => button.setAttribute("aria-expanded", String(open));
 
+  // The inline script's capture listener on the header has already toggled the state by the time this runs.
   const onButton = () => {
-    if (isOpen()) return set(false);
-    set(true);
-    panel.querySelector<HTMLElement>("nav a")?.focus();
+    if (isOpen()) panel.querySelector<HTMLElement>("nav a")?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !isOpen() || root.querySelector("dialog[open]")) return;
     set(false);
     button.focus();
-  };
-  // A section link: the jump goes ahead and the panel gets out of its way.
-  const onPanelClick = (e: MouseEvent) => {
-    if ((e.target as Element).closest("nav a")) set(false);
   };
   // A press outside the panel and the button, including on the dimmed page below (the header's ::after).
   const onPointer = (e: PointerEvent) => {
@@ -43,7 +40,6 @@ export function initHeaderMenu(root: Document): () => void {
   const onHash = () => set(false);
 
   button.addEventListener("click", onButton);
-  panel.addEventListener("click", onPanelClick);
   header.addEventListener("focusout", onFocusOut);
   root.addEventListener("keydown", onKey);
   root.addEventListener("pointerdown", onPointer);
@@ -51,7 +47,6 @@ export function initHeaderMenu(root: Document): () => void {
   addEventListener("hashchange", onHash);
   return () => {
     button.removeEventListener("click", onButton);
-    panel.removeEventListener("click", onPanelClick);
     header.removeEventListener("focusout", onFocusOut);
     root.removeEventListener("keydown", onKey);
     root.removeEventListener("pointerdown", onPointer);

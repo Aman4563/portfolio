@@ -165,18 +165,106 @@ test.describe("phone (390 px)", () => {
     await expect(navLinks(page).first()).toBeHidden();
   });
 
-  test("without JavaScript the links and actions stay on the page", async ({ browser }) => {
+  test("without JavaScript the links and actions stay on the page, each one reachable", async ({ browser }) => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     await page.goto("/");
     await expect(page.locator(".site-header .menu-btn")).toBeHidden();
-    for (const href of SECTIONS) await expect(page.locator(`header nav a[href="${href}"]`)).toBeAttached();
-    await expect(page.locator('header nav a[href="#runs"]')).toBeVisible();
+    // Each link, once focused, is on screen and is what a tap there would hit (not clipped or covered).
+    for (const href of SECTIONS) {
+      const link = page.locator(`header nav a[href="${href}"]`);
+      await link.focus();
+      await expect(link).toBeFocused();
+      expect(await reachable(link), href).toBe(true);
+    }
     await expect(page.locator("header").getByRole("link", { name: "Resume" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await ctx.close();
   });
+
+  test("the menu opens and its links work before the header script has run", async ({ page }) => {
+    // The header's module script (which also brings focus handling, Escape and outside presses) never arrives.
+    let blocked = 0;
+    await page.route(
+      (url) => url.pathname.includes("TopBar.astro"),
+      (route) => ((blocked += 1), route.abort()),
+    );
+    await page.goto("/");
+    await open(page);
+    expect(blocked).toBeGreaterThan(0);
+    for (const href of SECTIONS) await expect(page.locator(`header nav a[href="${href}"]`)).toBeVisible();
+    await expect(page.locator("#summary-open")).toBeVisible();
+    await expect(page.locator("header").getByRole("link", { name: "Resume" })).toBeVisible();
+    // A link jumps to its section and closes the panel; the button closes it as well.
+    await page.locator('header nav a[href="#open-source"]').click();
+    await expect(page).toHaveURL(/#open-source$/);
+    await expect(button(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(navLinks(page).first()).toBeHidden();
+    await open(page);
+    await button(page).click();
+    await expect(button(page)).toHaveAttribute("aria-expanded", "false");
+    // The keyboard toggles it too.
+    await button(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(button(page)).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("in print the bar shows all its links, with no menu button", async ({ page }) => {
+    await page.goto("/");
+    await page.emulateMedia({ media: "print" });
+    await expect(button(page)).toBeHidden();
+    // Every link whole on the page: paper does not scroll, so none may sit past the edge of the nav's row.
+    for (const href of SECTIONS) {
+      const link = page.locator(`header nav a[href="${href}"]`);
+      await expect(link).toBeVisible();
+      const box = (await link.boundingBox())!;
+      expect(box.x, href).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, href).toBeLessThanOrEqual(390);
+    }
+  });
 });
+
+/** True when the element is inside the viewport and the topmost thing at its centre is it or its own content. */
+const reachable = (link: ReturnType<Page["locator"]>) =>
+  link.evaluate((a) => {
+    const r = a.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    if (r.width === 0 || x < 0 || x > innerWidth || y < 0 || y > innerHeight) return false;
+    const hit = document.elementFromPoint(x, y);
+    return !!hit && a.contains(hit);
+  });
+
+// From 600 to 1000 px the compact bar has room for the time difference beside the clock, as the wrapped bar had.
+// The longest one is 19 characters ("16h30m ahead of you", from UTC-11).
+for (const timezoneId of ["Asia/Kolkata", "Pacific/Pago_Pago"]) {
+  test.describe(`the compact clock's time difference (${timezoneId})`, () => {
+    test.use({ timezoneId });
+    for (const width of [600, 768, 1000]) {
+      test(`shows beside the clock at ${width}px, on one row, without overflow`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/");
+        const gap = page.locator(".site-header .clock-mini [data-clock-gap]");
+        await expect(gap).toBeVisible();
+        await expect(gap).toHaveText(timezoneId === "Asia/Kolkata" ? "same time as you" : "16h30m ahead of you");
+        expect((await page.locator(".site-header").boundingBox())!.height).toBeLessThanOrEqual(64);
+        const clock = (await page.locator(".site-header .clock-mini").boundingBox())!;
+        const btn = (await button(page).boundingBox())!;
+        const logo = (await page.locator(".site-header .logo").boundingBox())!;
+        expect(clock.x).toBeGreaterThan(logo.x + logo.width);
+        expect(clock.x + clock.width).toBeLessThan(btn.x);
+        expect(btn.x + btn.width).toBeLessThanOrEqual(width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      });
+    }
+    test("is left out below 600 px", async ({ page }) => {
+      await page.setViewportSize({ width: 599, height: 900 });
+      await page.goto("/");
+      await expect(page.locator(".site-header .clock-mini [data-clock]")).toBeVisible();
+      await expect(page.locator(".site-header .clock-mini [data-clock-gap]")).toBeHidden();
+    });
+  });
+}
 
 test.describe("tablet (768 px)", () => {
   test.use({ viewport: { width: 768, height: 1024 } });
