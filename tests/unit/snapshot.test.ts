@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import policy from "../../content/policy.json";
 import { isCopySafeWith } from "../../src/lib/copy.ts";
-import { DATA_URL, byMonth, hasSkipped, newer, parseMerged, parseSnapshot, periodKeys, wordHash } from "../../src/lib/snapshot.ts";
+import { DATA_URL, addDays, byMonth, hasSkipped, implausible, indiaDay, newer, parseMerged, parseSnapshot, periodKeys, recentFrom, shown, wordHash } from "../../src/lib/snapshot.ts";
 import { clone, sample } from "./sample.ts";
 
 const NOW = Date.parse("2026-09-03T12:00:00Z");
@@ -41,7 +41,9 @@ describe("parseSnapshot", () => {
     ["a huge list", (s) => (s.act.recent.n = Array(5000).fill(0))],
     ["no merged fixes", (s) => (s.merged = [])],
     ["merged as an object", (s) => (s.merged = {})],
-    ["a fix without a star count", (s) => (s.stars = {})],
+    ["a description that is not text", (s) => (s.about["one/app"] = 5)],
+    ["a very long description", (s) => (s.about["one/app"] = "x".repeat(401))],
+    ["lines as text", (s) => ((s.merged[0].a = "5"), (s.merged[0].x = 1))],
     ["stars as text", (s) => (s.stars["one/app"] = "1500")],
     ["a strange repository name", (s) => (s.stars["one/app/../x"] = 5)],
     ["a tag with markup", (s) => (s.fin.tag = "v1.2.3<img>")],
@@ -65,7 +67,6 @@ describe("parseMerged", () => {
     { n: "7" },
     { d: "2026-02-31" },
     { d: "yesterday" },
-    { t: "" },
     { t: "  " },
     { t: "x".repeat(301) },
     { t: 5 },
@@ -82,6 +83,76 @@ describe("newer", () => {
   it("ignores a later file that is malformed", () => expect(newer(sample(), { ...later, act: null }, NOW)).toBeNull());
   it("reads the daily file from the data branch", () =>
     expect(DATA_URL).toBe("https://raw.githubusercontent.com/Aman4563/portfolio/data/github.json"));
+});
+
+describe("what cannot be true", () => {
+  const next = (change: (s: any) => void) => {
+    const s = clone(sample("2026-09-03T09:00:00.000Z")) as any;
+    change(s);
+    return s;
+  };
+  const year = (s: any, days: number) => {
+    s.act["2025"].n.fill(0, days);
+    s.act["2025"].total = days;
+  };
+  it.each<[string, (s: any) => void]>([
+    ["a year's total falls sharply", (s) => year(s, 200)],
+    ["a year goes to zero", (s) => year(s, 0)],
+    ["a year is missing", (s) => ((s.act["2024"] = { ...s.act["2025"], from: "2024-01-01", n: Array(366).fill(0), total: 0 }), delete s.act["2025"])],
+    ["commits go to zero", (s) => (s.act["2025"].commits = 0)],
+    ["stars go to zero", (s) => (s.stars["one/app"] = 0)],
+    ["stars halve", (s) => (s.stars["one/app"] = 700)],
+    ["pull requests go to zero", (s) => (s.fin.prs = 0)],
+  ])("is refused when %s", (_, change) => {
+    const s = next(change);
+    expect(parse(s), "the file itself is well formed").not.toBeNull();
+    expect(implausible(sample(), s)).not.toBe("");
+    expect(newer(sample(), s, NOW)).toBeNull();
+  });
+  it("lets small falls and new years through", () => {
+    expect(newer(sample(), next((s) => (s.stars["one/app"] = 1490)), NOW)).not.toBeNull();
+    expect(newer(sample(), next((s) => year(s, 360)), NOW)).not.toBeNull();
+  });
+});
+
+describe("the recent period", () => {
+  it("starts in September 2026 for a year, and then stays twelve months long", () => {
+    expect(recentFrom("2026-12-22")).toBe("2026-09-01");
+    expect(recentFrom("2027-08-31")).toBe("2026-09-01");
+    expect(recentFrom("2027-09-01")).toBe("2026-09-02");
+    expect(recentFrom("2027-10-15")).toBe("2026-10-16");
+    for (const end of ["2027-08-31", "2027-10-15", "2028-03-01"]) expect(addDays(recentFrom(end), 364) >= end, end).toBe(true);
+  });
+  it("is accepted by the page when it has moved", () => {
+    const s = with_((x) => {
+      x.at = "2027-10-15T06:00:00.000Z";
+      x.act.recent = { total: 365, commits: 300, prs: 1, issues: 1, from: "2026-10-16", n: Array(365).fill(1) };
+      x.act["2027"] = { total: 288, commits: 200, prs: 1, issues: 1, from: "2027-01-01", n: Array(288).fill(1) };
+    });
+    const ok = parseSnapshot(s, Date.parse("2027-10-15T12:00:00Z"));
+    expect(ok).not.toBeNull();
+    expect(periodKeys(ok!)).toEqual(["recent", "2027", "2025"]);
+  });
+});
+
+describe("what the page leaves out", () => {
+  const skip = new Set([wordHash("secretword")]);
+  const m = (r: string, t: string) => ({ ...sample().merged[0], r, t });
+  it("drops excluded owners by part of their name, and repositories named with a filtered word", () => {
+    const s = shown({ merged: [m("Big-Work-AI/x", "Fix"), m("a/secretword", "Fix"), m("a/b", "Fix")], about: {} }, skip, ["work"]);
+    expect(s.merged.map((x) => x.r)).toEqual(["a/b"]);
+  });
+  it("keeps a fix whose title has a filtered word, without the title", () => {
+    const s = shown({ merged: [m("a/b", "Support Secretword")], about: { "a/b": "Runs secretwords", "c/d": "Fine" } }, skip, []);
+    expect(s.merged[0].t).toBe("");
+    expect(s.about).toEqual({ "c/d": "Fine" });
+  });
+  it("names the employer's organisations in the real policy", () => expect(policy.excludeOwners).toContain("ethara"));
+});
+
+it("counts days on Gurugram's calendar", () => {
+  expect(indiaDay("2026-09-03T18:29:00Z")).toBe("2026-09-03");
+  expect(indiaDay("2026-09-03T18:31:00Z")).toBe("2026-09-04");
 });
 
 describe("helpers", () => {

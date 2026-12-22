@@ -96,10 +96,11 @@ export const FixesSchema = z.object({
       name: z.string(),
       repo: z.string(),
       number: z.number().int(),
+      id: z.number().int(),
       about: z.string(),
       before: z.string(),
       after: z.string(),
-      also: z.object({ number: z.number().int(), text: z.string() }).optional(),
+      also: z.object({ number: z.number().int(), id: z.number().int(), text: z.string() }).optional(),
     }),
   ),
 });
@@ -109,7 +110,8 @@ export const PolicySchema = z.object({
   source: z.string().min(1),
   login: z.literal("Aman4563"),
   neverShow: z.array(z.string()),
-  excludeOwners: z.array(z.string()),
+  /** Any owner with one of these in its name. */
+  excludeOwners: z.array(z.string().min(3)),
   bannedWords: z.array(z.string()),
 });
 export type Policy = z.infer<typeof PolicySchema>;

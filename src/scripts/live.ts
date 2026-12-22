@@ -4,7 +4,7 @@
 //   3. stars and newly merged fixes from the GitHub API, once per browser session.
 import { longDate, numbersFrom, stars as short } from "../lib/format.ts";
 import { fetchLive, getJson, parseLive, type Live } from "../lib/live.ts";
-import { DATA_URL, newer, parseSnapshot, type Snapshot } from "../lib/snapshot.ts";
+import { DATA_URL, newer, parseSnapshot, shown, type Snapshot } from "../lib/snapshot.ts";
 import { all, byId } from "./env.ts";
 import { showSince } from "./since.ts";
 
@@ -24,7 +24,7 @@ function show(checked?: number) {
     if (n !== undefined) e.textContent = `${short(n)} stars`;
   }
   for (const e of all(document, "[data-fin]")) e.textContent = String(current.fin[e.dataset.fin as keyof Snapshot["fin"]]);
-  showSince(current.merged);
+  showSince(current);
   const when = checked === undefined ? "" : Date.now() - checked < 600_000 ? "just now" : `on ${longDate(new Date(checked).toISOString())}`;
   const text = when ? `GitHub numbers checked ${when}. Contributions counted on ${longDate(current.at)}.` : numbersFrom(current.at);
   for (const e of all(document, "[data-counted]")) e.textContent = text;
@@ -38,12 +38,14 @@ export function readBuilt(): void {
   current = s;
 }
 
-/** Layers 2 and 3. */
+/** Layers 2 and 3. Text from either goes through the same filter as the build's. */
 export async function refresh(): Promise<void> {
+  const { skip, owners } = byId("since").dataset;
+  const left = [new Set(skip!.split(" ").map(Number)), owners!.split(" ")] as const;
   try {
     const next = newer(current, await getJson(DATA_URL));
     if (next) {
-      current = next;
+      current = shown(next, ...left);
       show();
     }
   } catch {
@@ -55,14 +57,14 @@ export async function refresh(): Promise<void> {
     if (saved !== null) live = parseLive(JSON.parse(saved), current);
     else {
       sessionStorage.setItem(KEY, "null"); // one try per session, whatever comes back
-      live = await fetchLive(current, new Set(byId("since").dataset.skip!.split(" ").map(Number)));
+      live = await fetchLive(current, ...left);
       if (live) sessionStorage.setItem(KEY, JSON.stringify(live));
     }
   } catch {
     // Storage is blocked: leave the API alone, or every page view would ask it again.
   }
   if (live) {
-    current = { ...current, merged: live.merged, stars: live.stars };
+    current = shown({ ...current, merged: live.merged, stars: live.stars, about: live.about }, ...left);
     show(live.at);
   }
 }

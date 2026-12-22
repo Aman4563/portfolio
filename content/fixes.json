@@ -5,6 +5,7 @@
       "name": "datasketch",
       "repo": "ekzhu/datasketch",
       "number": 452,
+      "id": 7155378103,
       "about": "Similarity search library",
       "before": "New items showed up in results before they were indexed.",
       "after": "They stay hidden until the index is rebuilt."
@@ -13,6 +14,7 @@
       "name": "agentic_security",
       "repo": "msoedov/agentic_security",
       "number": 533,
+      "id": 7157362683,
       "about": "AI security scanner",
       "before": "Crashed requests counted as safe, so a scan passed with a 25% failure rate.",
       "after": "Only real answers count. The same scan fails at 50%."
@@ -21,11 +23,13 @@
       "name": "chunkhound",
       "repo": "chunkhound/chunkhound",
       "number": 707,
+      "id": 7153250300,
       "about": "Code search for AI agents",
       "before": "Turning live indexing off was silently ignored.",
       "after": "Off means off, and no file watcher starts.",
       "also": {
         "number": 711,
+        "id": 7178268152,
         "text": "Also merged: requests over 64 KB no longer end the session."
       }
     },
@@ -33,6 +37,7 @@
       "name": "honojs/middleware",
       "repo": "honojs/middleware",
       "number": 2355,
+      "id": 7140534395,
       "about": "Add-ons for the Hono web framework",
       "before": "A list in the settings became broken code, and the API docs page never loaded.",
       "after": "Lists, text and objects are written as valid code."

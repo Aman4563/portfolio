@@ -2,6 +2,6 @@
   "source": "What the page leaves out",
   "login": "Aman4563",
   "neverShow": ["Aman4563.github.io"],
-  "excludeOwners": [],
+  "excludeOwners": ["ethara"],
   "bannedWords": ["GPT", "ChatGPT", "Gemini", "Claude", "OpenAI", "Anthropic", "Grok", "xAI", "Llama", "Mistral", "Qwen", "DeepSeek"]
 }

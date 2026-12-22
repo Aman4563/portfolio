@@ -20,16 +20,24 @@ describe("titles are cleaned by rule only", () => {
   ])("%s", (from, to) => expect(cleanTitle(from)).toBe(to));
 });
 
-const fix = (r: string, n: number, d: string, t = "x"): Merged => ({ r, n, d, t, u: `https://github.com/${r}/pull/${n}` });
+const fix = (r: string, n: number, d: string, more: Partial<Merged> = {}): Merged => ({ r, n, d, t: "x", u: `https://github.com/${r}/pull/${n}`, ...more });
+const data = (merged: Merged[]) => ({ merged, stars: { "b/two": 3210 }, about: { "b/two": "Says so itself" } });
+const nothing = { ids: new Set<number>(), urls: new Set<string>() };
 
-it("lists the newest first and leaves out what has a card", () => {
-  const list = [fix("a/one", 1, "2026-12-20"), fix("b/two", 2, "2026-12-22", "fix(x): y"), fix("c/three", 3, "2026-12-21")];
-  const rows = mergedSince(list, new Set([list[2].u]));
+it("lists the newest first with what is known, and leaves out what has a card", () => {
+  const list = [fix("a/one", 1, "2026-12-20"), fix("b/two", 2, "2026-12-22", { t: "fix(x): y", a: 1200, x: 8 }), fix("c/three", 3, "2026-12-21")];
+  const rows = mergedSince(data(list), { ...nothing, urls: new Set([list[2].u]) });
   expect(rows).toEqual([
-    { name: "two", title: "y", where: "b/two, 22 December 2026", url: list[1].u },
-    { name: "one", title: "x", where: "a/one, 20 December 2026", url: list[0].u },
+    { name: "two", about: "Says so itself", title: "y", size: "3.2k stars, 1,200 lines added, 8 removed", where: "b/two, 22 December 2026", url: list[1].u },
+    { name: "one", about: "", title: "x", size: "", where: "a/one, 20 December 2026", url: list[0].u },
   ]);
   expect(list[0].n).toBe(1); // the snapshot itself is not reordered
 });
+
+it("knows a carded fix by its number on GitHub after its repository was renamed", () => {
+  expect(mergedSince(data([fix("new-owner/new-name", 1, "2026-12-20", { id: 77 })]), { ...nothing, ids: new Set([77]) })).toEqual([]);
+});
+
+it("offers the change itself when the title is left out", () => expect(mergedSince(data([fix("a/one", 1, "2026-12-20", { t: "" })]), nothing)[0].title).toBe("Read the change"));
 
 it("says how many more there are", () => expect(moreLabel(30)).toBe("Show 26 more"));

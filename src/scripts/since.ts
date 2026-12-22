@@ -1,6 +1,6 @@
 // The "Merged since" list: fills it again when newer fixes arrive, and opens the rest behind its button.
 import { FIRST, mergedSince, moreLabel } from "../lib/since.ts";
-import type { Merged } from "../lib/snapshot.ts";
+import type { Snapshot } from "../lib/snapshot.ts";
 import { all, byId, one } from "./env.ts";
 
 const box = byId("since");
@@ -14,14 +14,14 @@ function label() {
 }
 
 /** Titles and names are set as text, never as HTML. */
-export function showSince(merged: readonly Merged[]): void {
-  const carded = new Set(all<HTMLAnchorElement>(document, ".ofx a").map((a) => a.href));
-  const rows = mergedSince(merged, carded);
+export function showSince(s: Snapshot): void {
+  const cards = all<HTMLAnchorElement>(document, ".ofx a");
+  const rows = mergedSince(s, { urls: new Set(cards.map((a) => a.href)), ids: new Set(cards.map((a) => Number(a.dataset.id))) });
   const blank = one<HTMLTemplateElement>(box, "template").content;
   list.replaceChildren(
     ...rows.map((row) => {
       const item = blank.cloneNode(true) as DocumentFragment;
-      for (const k of ["name", "title", "where"] as const) item.querySelector(`[data-k="${k}"]`)!.textContent = row[k];
+      for (const k of ["name", "about", "title", "size", "where"] as const) item.querySelector(`[data-row="${k}"]`)!.textContent = row[k];
       item.querySelector("a")!.href = row.url;
       return item;
     }),

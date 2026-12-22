@@ -6,11 +6,11 @@ import { issue, reply, sample } from "./sample.ts";
 afterEach(() => vi.unstubAllGlobals());
 const calls: string[] = [];
 /** Answers the search with these items, and every repository with this many stars. */
-function api(items: unknown[], stars: unknown = 4321, search: object = {}) {
+function api(items: unknown[], stars: unknown = 4321, search: object = {}, repo: (url: string) => object = () => ({})) {
   calls.length = 0;
   vi.stubGlobal("fetch", async (url: string) => {
     calls.push(url);
-    return url.includes("/search/") ? reply({ total_count: items.length, items, ...search }) : reply({ stargazers_count: stars });
+    return url.includes("/search/") ? reply({ total_count: items.length, items, ...search }) : reply({ stargazers_count: stars, ...repo(url) });
   });
 }
 const none = new Set<number>();
@@ -21,17 +21,36 @@ describe("fetchLive", () => {
     api([issue("a/b", 9, "<img src=x onerror=alert(1)> new fix"), known]);
     const r = await fetchLive(sample(), none);
     expect(r?.stars).toEqual({ "a/b": 4321, "one/app": 4321 });
-    expect(r?.merged[0]).toEqual({ r: "a/b", n: 9, d: "2026-09-02", t: "<img src=x onerror=alert(1)> new fix", u: "https://github.com/a/b/pull/9" });
+    expect(r?.merged[0]).toMatchObject({ r: "a/b", n: 9, d: "2026-09-02", t: "<img src=x onerror=alert(1)> new fix", u: "https://github.com/a/b/pull/9" });
   });
   it("asks only the public GitHub API", async () => {
     api([known]);
     await fetchLive(sample(), none);
     expect(calls.every((u) => u.startsWith("https://api.github.com/"))).toBe(true);
   });
-  it("leaves out a fix whose title or repository has a word the page does not use", async () => {
-    api([issue("a/b", 9, "Support Secretword models"), issue("secretword/x", 2, "Fix"), known]);
-    const r = await fetchLive(sample(), new Set([wordHash("secretword")]));
-    expect(r?.merged.map((m) => m.r)).toEqual(["one/app"]);
+  it("leaves out a repository with a filtered word or an excluded owner, and empties a title with one", async () => {
+    api([issue("a/b", 9, "Support Secretword models"), issue("secretword/x", 2, "Fix"), issue("The-Work-Co/y", 3, "Fix"), known]);
+    const r = await fetchLive(sample(), new Set([wordHash("secretword")]), ["work"]);
+    expect(r?.merged.map((m) => [m.r, m.t])).toEqual([["a/b", ""], ["one/app", "Fix the parser"]]);
+    expect(calls.join()).not.toMatch(/work-co|secretword/i);
+  });
+  it("adds the description and the lines of a new fix, and dates it in India", async () => {
+    api([{ ...issue("a/b", 9, "Fix"), closed_at: "2026-09-02T19:30:00Z", id: 5 }, known], 10, {}, (u) => (u.includes("/pulls/9") ? { additions: 12, deletions: 3 } : { description: "A tool" }));
+    const r = await fetchLive(sample(), none);
+    expect(r?.merged[0]).toMatchObject({ d: "2026-09-03", id: 5, a: 12, x: 3 });
+    expect(r?.about["a/b"]).toBe("A tool");
+  });
+  it("does not let one odd repository stop the others", async () => {
+    api([issue("a/b", 9, "Fix"), issue("c/d", 4, "Fix"), known], 50, {}, (u) => (u.endsWith("/repos/a/b") ? { stargazers_count: "many" } : u.endsWith("/repos/one/app") ? { stargazers_count: 0 } : {}));
+    const r = await fetchLive(sample(), none);
+    expect(r?.merged).toHaveLength(3);
+    expect(r?.stars).toEqual({ "one/app": 1500, "c/d": 50 });
+  });
+  it("shows a fix once after its repository was renamed", async () => {
+    const base = sample();
+    base.merged[0].id = 77;
+    api([{ ...issue("new/name", 7, "Fix the parser"), id: 77 }]);
+    expect((await fetchLive(base, none))?.merged.map((m) => m.r)).toEqual(["new/name"]);
   });
   it.each<[string, () => void]>([
     ["the API limit is reached", () => vi.stubGlobal("fetch", async () => reply({ message: "rate limit" }, 403))],
@@ -39,8 +58,7 @@ describe("fetchLive", () => {
     ["the answer is not JSON", () => vi.stubGlobal("fetch", async () => reply("<html>"))],
     ["the answer has no items", () => vi.stubGlobal("fetch", async () => reply({}))],
     ["the search is incomplete", () => api([known], 5, { incomplete_results: true })],
-    ["stars are not a number", () => api([known], "many")],
-    ["fewer fixes come back than the page shows", () => api([])],
+    ["no fix comes back at all", () => api([])],
     ["items are junk", () => api([null, 5, {}])],
   ])("gives nothing when %s", async (_, set) => {
     set();
@@ -49,13 +67,13 @@ describe("fetchLive", () => {
   it("asks for at most 12 repositories", async () => {
     api([known, ...Array.from({ length: 30 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
     const r = await fetchLive(sample(), none);
-    expect(calls).toHaveLength(13);
-    expect(r?.merged).toHaveLength(12);
+    expect(calls).toHaveLength(1 + 12 + 4); // the search, the repositories, and the lines of the newest four
+    expect(r?.merged).toHaveLength(31); // the rest are listed without stars
   });
 });
 
 describe("parseLive, on what session storage holds", () => {
-  const good = { at: 1, merged: sample().merged, stars: sample().stars };
+  const good = { at: 1, merged: sample().merged, stars: sample().stars, about: sample().about };
   it("accepts what fetchLive saved", () => expect(parseLive(good, sample())).toEqual(good));
   it.each([null, "x", {}, { ...good, at: "1" }, { ...good, at: Date.now() + 1e9 }, { ...good, merged: [{}] }, { ...good, stars: { "one/app": "<b>" } }])(
     "refuses %j",

@@ -3,7 +3,7 @@
 // the same data, which is also in the page as JSON.
 import "../styles/activity.css";
 import { loadGithub, loadResume } from "../lib/content.ts";
-import { chartNote, monthLabel, periodLabel, periodTotals, thousands } from "../lib/format.ts";
+import { ONLY_TOTAL, chartNote, monthLabel, onlyTotal, periodLabel, periodTotals, thousands } from "../lib/format.ts";
 import { byMonth, periodKeys } from "../lib/snapshot.ts";
 
 const gh = loadGithub();
@@ -12,18 +12,19 @@ const keys = periodKeys(gh);
 
 <div class="city" data-src="github">
   <div class="yr">
-    {periodTotals("recent", gh.act.recent).map(([n, t], i) => <div class={i ? undefined : "tot"}><b>{thousands(n)}</b><span>{t}</span></div>)}
+    {periodTotals("recent", gh.act.recent).map(([n, t], i) => <div class={i ? undefined : "tot"} hidden={i > 0 && onlyTotal(gh.act.recent)}><b>{thousands(n)}</b><span>{t}</span></div>)}
   </div>
   <div class="actl js">
     <div class="rgx" role="group" aria-label="Period">
-      {keys.map((k) => <button data-k={k} aria-pressed={k === "recent" ? "true" : "false"}>{periodLabel(k)}</button>)}
+      {keys.map((k) => <button data-k={k} aria-pressed={k === "recent" ? "true" : "false"}>{periodLabel(k, gh.act[k])}</button>)}
     </div>
     <div class="byx" role="group" aria-label="Blocks show">
       <button data-b="week" aria-pressed="true">Weeks</button><button data-b="day" aria-pressed="false">Days</button>
     </div>
   </div>
   <div class="cv js"><canvas role="img" tabindex="0"></canvas><div class="tip" aria-live="polite"></div></div>
-  <p class="asof">{chartNote(gh.at, "week", true)}</p>
+  <p class="asof" data-kinds hidden={!onlyTotal(gh.act.recent)}>{ONLY_TOTAL}</p>
+  <p class="asof" data-note>{chartNote(gh.at, "week", true)}</p>
   <a href={loadResume().github}>See my GitHub</a>
   <table class="vh">
     <caption>Contributions by month</caption>

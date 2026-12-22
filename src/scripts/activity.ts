@@ -1,6 +1,6 @@
 // GitHub activity as blocks, by week or by day, for any year. Heights are to scale and dates are never moved.
-import { byMonth, addDays, type Snapshot } from "../lib/snapshot.ts";
-import { MONTHS, chartNote, longDate, monthLabel, periodLabel, periodTotals, shortDate, thousands } from "../lib/format.ts";
+import { byMonth, addDays, periodKeys, type Snapshot } from "../lib/snapshot.ts";
+import { MONTHS, chartNote, longDate, monthLabel, onlyTotal, periodLabel, periodTotals, shortDate, thousands } from "../lib/format.ts";
 import { all, fit, flat, one, onWidth } from "./env.ts";
 import { github, onNumbers } from "./live.ts";
 import { again, during, loop } from "./view.ts";
@@ -64,8 +64,26 @@ export function activity(root: HTMLElement) {
   let y0 = 0;
   let rows = 1;
 
+  /** One button for each period in the data: a new year, or a file without an old one, needs no change here. */
+  function periods(s: Snapshot) {
+    const box = one(root, ".rgx");
+    const keys = periodKeys(s);
+    const blank = one(box, "button");
+    const old = all(box, "button");
+    if (keys.join() !== old.map((b) => b.dataset.k).join())
+      box.replaceChildren(
+        ...keys.map((k) => {
+          const b = old.find((x) => x.dataset.k === k) ?? (blank.cloneNode() as HTMLElement);
+          b.dataset.k = k;
+          return b;
+        }),
+      );
+    for (const b of all(box, "button")) b.textContent = periodLabel(b.dataset.k!, s.act[b.dataset.k!]);
+  }
   function load() {
     const s = github();
+    if (!s.act[key]) key = "recent";
+    periods(s);
     const p = s.act[key];
     list = blocks(s, key, by).map((b) => ({ ...b, x: 0, y: 0 }));
     cols = list.at(-1)!.week + 1;
@@ -75,8 +93,10 @@ export function activity(root: HTMLElement) {
       const [n, text] = periodTotals(key, p)[i];
       one(e, "b").textContent = thousands(n);
       one(e, "span").textContent = text;
+      e.hidden = i > 0 && onlyTotal(p);
     });
-    one(root, ".asof").textContent = chartNote(s.at, by, list.some((b) => b.fixes > 0));
+    one(root, "[data-kinds]").hidden = !onlyTotal(p);
+    one(root, "[data-note]").textContent = chartNote(s.at, by, list.some((b) => b.fixes > 0));
     all(root, "[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
     all(root, "[data-b]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.b === by)));
     one(root, ".vh tbody").replaceChildren(
@@ -91,7 +111,7 @@ export function activity(root: HTMLElement) {
         return tr;
       }),
     );
-    c.setAttribute("aria-label", `${thousands(p.total)} contributions, ${periodLabel(key).toLowerCase()}. The busiest ${by === "week" ? "week began" : "day was"} ${longDate(hot.from)} with ${thousands(hot.n)}. Use the arrow keys to step through.`);
+    c.setAttribute("aria-label", `${thousands(p.total)} contributions, ${periodLabel(key, p).toLowerCase()}. The busiest ${by === "week" ? "week began" : "day was"} ${longDate(hot.from)} with ${thousands(hot.n)}. Use the arrow keys to step through.`);
   }
 
   const at = (week: number, row: number): Point => [x0 + week * unit - row * depth * 0.62, y0 + week * unit * slope + row * depth * 0.42];
@@ -221,7 +241,6 @@ export function activity(root: HTMLElement) {
     settle();
   });
   onNumbers(() => {
-    if (!github().act[key]) key = "recent";
     load();
     size();
     settle();

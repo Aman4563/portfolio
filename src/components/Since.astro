@@ -5,7 +5,9 @@ const { row } = Astro.props as { row?: Row };
 ---
 
 <li>
-  <div class="oh"><b data-k="name">{row?.name}</b><span class="mg">Merged</span></div>
-  <a href={row?.url} data-k="title">{row?.title}</a>
-  <p data-k="where">{row?.where}</p>
+  <div class="oh"><b data-row="name">{row?.name}</b><span class="mg">Merged</span></div>
+  <p class="wh" data-row="about">{row?.about}</p>
+  <a href={row?.url} data-row="title">{row?.title}</a>
+  <p data-row="size">{row?.size}</p>
+  <p data-row="where">{row?.where}</p>
 </li>

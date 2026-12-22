@@ -16,8 +16,14 @@ export interface Merged {
   r: string;
   n: number;
   d: string;
+  /** The title as its author wrote it, or empty when it has a word the page leaves out. */
   t: string;
   u: string;
+  /** GitHub's own number for the pull request. It stays when the repository is renamed. */
+  id?: number;
+  /** Lines added and removed. */
+  a?: number;
+  x?: number;
 }
 export interface Snapshot {
   v: 1;
@@ -26,6 +32,8 @@ export interface Snapshot {
   act: Record<string, Period>;
   merged: Merged[];
   stars: Record<string, number>;
+  /** What each repository says about itself on GitHub. */
+  about: Record<string, string>;
   fin: { prs: number; releases: number; tag: string };
 }
 
@@ -44,25 +52,34 @@ const isDay = (v: unknown): v is string =>
   !Number.isNaN(Date.parse(v)) &&
   new Date(v).toISOString().slice(0, 10) === v;
 
+/** The first day of "recent": September 2026, and once that is more than twelve months ago, twelve months back. */
+export const recentFrom = (lastDay: string): string => {
+  const year = addDays(lastDay, -364);
+  return year > RECENT_FROM ? year : RECENT_FROM;
+};
+/** The calendar day in India, where the work is done and the page counts its days. */
+export const indiaDay = (time: Date | string): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(time));
 export const addDays = (day: string, i: number): string => new Date(Date.parse(day) + i * DAY).toISOString().slice(0, 10);
 export const prUrl = (repo: string, n: number): string => `https://github.com/${repo}/pull/${n}`;
 
 export function parseMerged(v: unknown): Merged | null {
   if (!isRec(v)) return null;
-  const { r, n, d, t, u } = v;
+  const { r, n, d, t, u, id, a, x } = v;
   if (typeof r !== "string" || !REPO.test(r) || !isCount(n) || n === 0 || !isDay(d)) return null;
-  if (typeof t !== "string" || t.trim() === "" || t.length > 300 || u !== prUrl(r, n)) return null;
-  return { r, n, d, t, u };
+  if (typeof t !== "string" || (t !== "" && t.trim() === "") || t.length > 300 || u !== prUrl(r, n)) return null;
+  for (const extra of [id, a, x]) if (extra !== undefined && !isCount(extra, Number.MAX_SAFE_INTEGER)) return null;
+  return { r, n, d, t, u, ...(id === undefined ? {} : { id: id as number }), ...(a === undefined || x === undefined ? {} : { a: a as number, x: x as number }) };
 }
 
 function parsePeriod(key: string, v: unknown, lastDay: string): Period | null {
   if (!isRec(v) || !isDay(v.from) || !Array.isArray(v.n)) return null;
   const { total, commits, prs, issues, from, n } = v;
-  if (from !== (key === "recent" ? RECENT_FROM : `${key}-01-01`)) return null;
+  if (!isDay(from) || (key !== "recent" && from !== `${key}-01-01`)) return null;
   if (!isCount(total) || !isCount(commits) || !isCount(prs) || !isCount(issues)) return null;
   // Three years is far past what "recent" can hold, and stops a huge list from being drawn.
   if (n.length === 0 || n.length > 1100 || !n.every((x) => isCount(x, 100_000))) return null;
   const last = addDays(from, n.length - 1);
+  if (key === "recent" && from !== recentFrom(last)) return null;
   if (last > lastDay || (key !== "recent" && !last.startsWith(key))) return null;
   if (n.reduce((a: number, x: number) => a + x, 0) !== total) return null;
   return { total, commits, prs, issues, from, n: [...n] };
@@ -94,20 +111,50 @@ export function parseSnapshot(raw: unknown, now = Date.now()): Snapshot | null {
   const merged: Merged[] = [];
   for (const m of raw.merged) {
     const ok = parseMerged(m);
-    if (!ok || !Object.hasOwn(stars, ok.r)) return null;
+    if (!ok) return null;
     merged.push(ok);
   }
   if (merged.length === 0) return null;
+  const about: Snapshot["about"] = {};
+  if (raw.about !== undefined && !isRec(raw.about)) return null;
+  for (const [repo, text] of Object.entries(raw.about ?? {})) {
+    if (!REPO.test(repo) || typeof text !== "string" || text.length > 400) return null;
+    about[repo] = text;
+  }
 
   const { prs, releases, tag } = raw.fin;
-  if (!isCount(prs) || !isCount(releases) || typeof tag !== "string" || !/^v\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return null;
-  return { v: 1, at, act, merged, stars, fin: { prs, releases, tag } };
+  if (!isCount(prs) || !isCount(releases) || typeof tag !== "string" || !/^v\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.-]{1,30})?$/.test(tag)) return null;
+  return { v: 1, at, act, merged, stars, about, fin: { prs, releases, tag } };
 }
 
-/** The daily file wins only when it is valid and strictly newer than what the page was built with. */
+/** A count that dropped to nothing, or by more than a fifth: GitHub answered badly, it did not happen. */
+export const fell = (before: number, after: number, keep = 0.8): boolean => (before > 0 && after === 0) || (before >= 20 && after < before * keep);
+
+/** Why a period cannot follow the one before it, or an empty string. */
+export function badPeriod(before: Period, after: Period): string {
+  // A moving twelve months can lose a busy week, so only a halving is odd there.
+  if (fell(before.total, after.total, before.from === after.from ? 0.8 : 0.5)) return `total fell from ${before.total} to ${after.total}`;
+  for (const k of ["commits", "prs", "issues"] as const) if (before.from === after.from && fell(before[k], after[k])) return `${k} fell from ${before[k]} to ${after[k]}`;
+  return "";
+}
+
+/** Why a snapshot cannot follow the one before it, or an empty string. */
+export function implausible(before: Snapshot, after: Snapshot): string {
+  for (const [key, p] of Object.entries(before.act)) {
+    if (!after.act[key]) return `${key} is missing`;
+    const why = badPeriod(p, after.act[key]);
+    if (why) return `${key}: ${why}`;
+  }
+  if (fell(before.merged.length, after.merged.length)) return "merged fixes disappeared";
+  for (const [repo, n] of Object.entries(before.stars)) if (Object.hasOwn(after.stars, repo) && fell(n, after.stars[repo])) return `stars of ${repo} fell`;
+  for (const k of ["prs", "releases"] as const) if (fell(before.fin[k], after.fin[k])) return `finresearch ${k} fell`;
+  return "";
+}
+
+/** The daily file wins only when it is valid, believable and strictly newer than what the page was built with. */
 export function newer(current: Snapshot, raw: unknown, now = Date.now()): Snapshot | null {
   const next = parseSnapshot(raw, now);
-  return next && Date.parse(next.at) > Date.parse(current.at) ? next : null;
+  return next && Date.parse(next.at) > Date.parse(current.at) && !implausible(current, next) ? next : null;
 }
 
 /** Period keys in the order the buttons show them: recent first, then the newest year. */
@@ -139,3 +186,15 @@ export function wordHash(word: string): number {
 export function hasSkipped(text: string, skip: ReadonlySet<number>): boolean {
   return (text.match(/[a-z]+/gi) ?? []).some((w) => skip.has(wordHash(w)) || skip.has(wordHash(w.replace(/s$/i, ""))));
 }
+
+/** Leaves out what the page does not show: repositories by owner or name, titles and descriptions by word. */
+export function shown<T extends Pick<Snapshot, "merged" | "about">>(s: T, skip: ReadonlySet<number>, owners: readonly string[]): T {
+  const about = Object.fromEntries(Object.entries(s.about).filter(([, text]) => !hasSkipped(text, skip)));
+  const merged = s.merged.filter((m) => !ownerSkipped(m.r, owners) && !hasSkipped(m.r, skip)).map((m) => (hasSkipped(m.t, skip) ? { ...m, t: "" } : m));
+  return { ...s, merged, about };
+}
+/** True when the repository's owner has one of these names in its own. */
+export const ownerSkipped = (repo: string, owners: readonly string[]): boolean => {
+  const owner = repo.split("/")[0].toLowerCase();
+  return owners.some((o) => owner.includes(o.toLowerCase()));
+};

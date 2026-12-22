@@ -43,6 +43,9 @@
   font-size: 15.5px;
   margin: 10px 0 6px;
 }
+.city [hidden] {
+  display: none;
+}
 .city > a {
   color: #fff;
   display: inline-block;

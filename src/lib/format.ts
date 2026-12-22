@@ -1,5 +1,5 @@
 // Dates and numbers as the page writes them. Shared by the HTML build and the browser, so both say the same thing.
-import type { Period } from "./snapshot.ts";
+import { RECENT_FROM, type Period } from "./snapshot.ts";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -16,14 +16,18 @@ export const plural = (n: number, word: string): string => (n === 1 ? word : `${
 /** 980 stays 980 below 950; 2997 becomes "3k", 1520 becomes "1.5k". */
 export const stars = (n: number): string => (n < 950 ? String(n) : `${(n / 1000).toFixed(n < 9950 && Math.round(n / 100) % 10 ? 1 : 0)}k`);
 
-export const periodLabel = (key: string): string => (key === "recent" ? "Since September" : key);
+const sinceSeptember = (p: Period): boolean => p.from === RECENT_FROM;
+export const periodLabel = (key: string, p: Period): string => (key !== "recent" ? key : sinceSeptember(p) ? "Since September" : "Last 12 months");
 /** The four figures above the chart. */
 export const periodTotals = (key: string, p: Period): [number, string][] => [
-  [p.total, `${plural(p.total, "contribution")}${key === "recent" ? " since September" : ` in ${key}`}`],
+  [p.total, `${plural(p.total, "contribution")}${key !== "recent" ? ` in ${key}` : sinceSeptember(p) ? " since September" : " in the last 12 months"}`],
   [p.commits, plural(p.commits, "commit")],
   [p.prs, plural(p.prs, "pull request")],
   [p.issues, plural(p.issues, "issue")],
 ];
+/** GitHub counts work in private repositories but does not say what it was. */
+export const onlyTotal = (p: Period): boolean => p.total > 0 && p.commits + p.prs + p.issues === 0;
+export const ONLY_TOTAL = "GitHub gives only the total for this period.";
 export const monthLabel = (m: string): string => `${MONTHS[Number(m.slice(5)) - 1].slice(0, 3)} ${m.slice(0, 4)}`;
 export const numbersFrom = (at: string): string => `GitHub numbers from ${longDate(at)}.`;
 export const chartNote = (at: string, by: "week" | "day", marked: boolean): string =>

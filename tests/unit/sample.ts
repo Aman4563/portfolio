@@ -13,6 +13,7 @@ export function sample(at = "2026-09-03T06:00:00.000Z"): Snapshot {
     },
     merged: [{ r: "one/app", n: 7, d: "2026-09-02", t: "Fix the parser", u: "https://github.com/one/app/pull/7" }],
     stars: { "one/app": 1500 },
+    about: { "one/app": "A parser" },
     fin: { prs: 12, releases: 3, tag: "v0.3.0" },
   };
 }

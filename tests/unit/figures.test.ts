@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experiment } from "../../src/lib/experiment.ts";
 import { FIRST_SOLVE, rewardChart, solvedWithin } from "../../src/lib/figures.ts";
-import { chartNote, longDate, monthYear, periodTotals, stars, thousands } from "../../src/lib/format.ts";
+import { chartNote, longDate, monthYear, onlyTotal, periodLabel, periodTotals, stars, thousands } from "../../src/lib/format.ts";
 import { sample } from "./sample.ts";
 
 describe("the training experiment", () => {
@@ -57,6 +57,18 @@ describe("format", () => {
       [1, "pull request"],
       [1, "issue"],
     ]);
+  });
+  it("names the recent period by where it starts", () => {
+    const p = sample().act.recent;
+    const later = { ...p, from: "2026-10-16" };
+    expect([periodLabel("recent", p), periodLabel("recent", later), periodLabel("2027", p)]).toEqual(["Since September", "Last 12 months", "2027"]);
+    expect(periodTotals("recent", later)[0][1]).toBe("contributions in the last 12 months");
+  });
+  it("knows a period GitHub gives no details for", () => {
+    const p = sample().act.recent;
+    expect(onlyTotal(p)).toBe(false);
+    expect(onlyTotal({ ...p, commits: 0, prs: 0, issues: 0 })).toBe(true);
+    expect(onlyTotal({ ...p, total: 0, commits: 0, prs: 0, issues: 0 })).toBe(false);
   });
   it("mentions orange marks only when there are some", () => {
     expect(chartNote("2026-12-22T06:00:00Z", "week", true)).toContain("Orange");

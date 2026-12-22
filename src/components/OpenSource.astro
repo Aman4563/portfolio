@@ -3,16 +3,20 @@ import "../styles/opensource.css";
 import { loadFixes, loadGithub, loadPolicy } from "../lib/content.ts";
 import { stars } from "../lib/format.ts";
 import { FIRST, mergedSince, moreLabel } from "../lib/since.ts";
-import { prUrl, wordHash } from "../lib/snapshot.ts";
+import { prUrl, shown, wordHash } from "../lib/snapshot.ts";
 import Activity from "./Activity.astro";
 import Since from "./Since.astro";
 
 const gh = loadGithub();
 const fixes = loadFixes();
-const shown = new Set(fixes.flatMap((f) => [prUrl(f.repo, f.number), ...(f.also ? [prUrl(f.repo, f.also.number)] : [])]));
-const rest = mergedSince(gh.merged, shown);
 // Titles that arrive later go through the same copy filter; the page carries hashes, never the words.
-const skip = loadPolicy().bannedWords.map(wordHash).join(" ");
+const policy = loadPolicy();
+const skip = policy.bannedWords.map(wordHash);
+const cards = fixes.flatMap((f) => [f, ...(f.also ? [{ repo: f.repo, ...f.also }] : [])]);
+const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
+  ids: new Set(cards.map((c) => c.id)),
+  urls: new Set(cards.map((c) => prUrl(c.repo, c.number))),
+});
 ---
 
 <section class="w" id="open" data-src="fixes">
@@ -30,13 +34,13 @@ const skip = loadPolicy().bannedWords.map(wordHash).join(" ");
             <div class="b4x"><dt>Before</dt><dd>{f.before}</dd></div>
             <div class="afx"><dt>After</dt><dd>{f.after}</dd></div>
           </dl>
-          <a href={prUrl(f.repo, f.number)} aria-label={`Read the change to ${f.name}`}>Read the change</a>
-          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} aria-label={`Read it: the other change to ${f.name}`}>Read it</a></p>}
+          <a href={prUrl(f.repo, f.number)} data-id={f.id} aria-label={`Read the change to ${f.name}`}>Read the change</a>
+          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} data-id={f.also.id} aria-label={`Read it: the other change to ${f.name}`}>Read it</a></p>}
         </article>
       ))
     }
   </div>
-  <div class="since" id="since" hidden={rest.length === 0} data-skip={skip} data-src="github">
+  <div class="since" id="since" hidden={rest.length === 0} data-skip={skip.join(" ")} data-owners={policy.excludeOwners.join(" ")} data-src="github">
     <h3>Merged since</h3>
     <ul id="since-list">
       {rest.map((row) => <Since row={row} />)}
