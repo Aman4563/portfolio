@@ -559,15 +559,34 @@ main {
 
 :root,
 :root[data-theme="dark"] {
-  --grid-dot: rgb(255 255 255 / 0.07);
+  --grid-dot: rgb(255 255 255 / 0.075);
+  --grid-dot-lit: rgb(125 211 252 / 0.55);
+  /* Glow colours: sky (the blue token), a deeper sky, and a teal between blue and pass. */
   --glow: rgb(125 211 252 / 0.15);
+  --glow-sky: 56 189 248;
+  --glow-teal: 110 231 200;
+  --glow-a: 0.13;
+  --grain-o: 0.07;
+  --section-glow: rgb(125 211 252 / 0.06);
+  --section-glow-2: rgb(110 231 200 / 0.045);
 }
 :root[data-theme="light"] {
-  --grid-dot: rgb(15 19 24 / 0.09);
-  --glow: rgb(3 105 161 / 0.09);
+  --grid-dot: rgb(15 19 24 / 0.1);
+  --grid-dot-lit: rgb(3 105 161 / 0.5);
+  --glow: rgb(56 189 248 / 0.16);
+  --glow-sky: 14 165 233;
+  --glow-teal: 20 184 166;
+  --glow-a: 0.1;
+  --grain-o: 0.05;
+  --section-glow: rgb(56 189 248 / 0.07);
+  --section-glow-2: rgb(20 184 166 / 0.05);
 }
 
-/* Background: a dot grid fading out from the top right, and one blue glow that drifts slowly. */
+/* Background, all decoration (aria-hidden, no pointer events): a sky glow at the top right behind the hero graph, a
+   teal glow low on the left and a deeper sky one at the bottom right, each drifting on its own slow loop (transform
+   only, each on its own layer); the dot grid, fading out from the top right; a brighter grid seen through a spotlight
+   that follows a fine pointer; and a static film grain over it all, which also dithers the glows' long gradients so
+   they never band. Glows use many stops of an eased falloff, not a two-stop ramp, for the same reason. */
 .bg {
   position: fixed;
   inset: 0;
@@ -581,22 +600,66 @@ main {
   inset: 0;
   background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
   background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
-  mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(80% 70% at 66% 16%, #000 25%, transparent 82%);
+  mask-image: radial-gradient(80% 70% at 66% 16%, #000 25%, transparent 82%);
+}
+.bg-glow,
+.bg-aura {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
 }
 .bg-glow {
-  position: absolute;
-  top: -260px;
-  right: -160px;
-  width: 720px;
-  height: 720px;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--glow), transparent);
+  top: -320px;
+  right: -220px;
+  width: 980px;
+  height: 980px;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 1.25)),
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.85)) 22%,
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.45)) 45%,
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.16)) 68%,
+    rgb(var(--glow-sky) / 0) 100%
+  );
+}
+.bg-aura-teal {
+  top: 38vh;
+  left: -420px;
+  width: 1000px;
+  height: 1000px;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(var(--glow-teal) / calc(var(--glow-a) * 0.7)),
+    rgb(var(--glow-teal) / calc(var(--glow-a) * 0.45)) 30%,
+    rgb(var(--glow-teal) / calc(var(--glow-a) * 0.18)) 60%,
+    rgb(var(--glow-teal) / 0) 100%
+  );
+}
+.bg-aura-deep {
+  bottom: -460px;
+  right: -260px;
+  width: 1100px;
+  height: 1100px;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.7)),
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.42)) 30%,
+    rgb(var(--glow-sky) / calc(var(--glow-a) * 0.16)) 60%,
+    rgb(var(--glow-sky) / 0) 100%
+  );
 }
 [data-motion="on"] .bg-glow {
   animation: drift 26s ease-in-out infinite alternate;
 }
-[data-motion-paused] .bg-glow {
+[data-motion="on"] .bg-aura-teal {
+  animation: drift-teal 38s ease-in-out infinite alternate;
+}
+[data-motion="on"] .bg-aura-deep {
+  animation: drift-deep 47s ease-in-out infinite alternate;
+}
+[data-motion-paused] .bg-glow,
+[data-motion-paused] .bg-aura {
   animation-play-state: paused;
 }
 @keyframes drift {
@@ -604,8 +667,80 @@ main {
     transform: translate(0, 0);
   }
   to {
-    transform: translate(-140px, 90px);
+    transform: translate(-160px, 110px) scale(1.06);
   }
+}
+@keyframes drift-teal {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(180px, -120px) scale(1.08);
+  }
+}
+@keyframes drift-deep {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-200px, -90px) scale(0.94);
+  }
+}
+/* The spotlight: a 520 px box with a soft round mask, moved to the pointer; the grid inside is moved back by the same
+   amount, so its dots sit exactly on the page grid's (src/visual/bg-spotlight.ts). */
+.bg-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+  -webkit-mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.5) 45%, transparent);
+  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.5) 45%, transparent);
+}
+.bg-spot.is-on {
+  opacity: 1;
+}
+.bg-spot-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-image: radial-gradient(var(--grid-dot-lit) 1.1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+/* Film grain: one 160 px SVG noise tile (about 400 bytes), rasterised once and never animated. Light specks on the
+   dark theme, dark ones on the light theme. */
+.bg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain-o);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"] .bg-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Section ambience: a soft, static pool of light behind each section's heading, alternating sides. */
+/* Kept inside the section's box (left/right 0), so it never widens the page. */
+.section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  left: 0;
+  width: 72%;
+  height: 460px;
+  pointer-events: none;
+  background: radial-gradient(48% 46% at 34% 42%, var(--section-glow), rgb(0 0 0 / 0) 72%);
+}
+.section:nth-of-type(even)::before {
+  left: auto;
+  right: 0;
+  background: radial-gradient(48% 46% at 66% 42%, var(--section-glow-2), rgb(0 0 0 / 0) 72%);
 }
 
 /* Reveal: only children of [data-reveal] that were below the fold at init ever get .rv. Start states use 2D
@@ -688,7 +823,7 @@ main {
   height: 120px;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 .trace-in {
   display: block;
@@ -697,17 +832,25 @@ main {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 78%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 18%, #000 78%, transparent);
 }
+/* A static glow under the curve (drop-shadow on a small, never-animated element; the wipe moves it as a whole). */
 .trace svg {
   display: block;
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 55%, transparent));
 }
 .trace path {
   fill: none;
   stroke: var(--blue);
-  stroke-opacity: 0.5;
-  stroke-width: 1.25;
+  stroke-opacity: 0.85;
+  stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
+}
+:root[data-theme="light"] .trace svg {
+  filter: none;
+}
+:root[data-theme="light"] .trace path {
+  stroke-opacity: 0.55;
 }
 .trace.is-pending {
   opacity: 0;
@@ -731,7 +874,7 @@ main {
     opacity: 1;
   }
   100% {
-    opacity: 0.55;
+    opacity: 0.9;
   }
 }
 
@@ -743,6 +886,8 @@ main {
 }
 @media (prefers-reduced-motion: reduce) {
   .bg-glow,
+  .bg-aura,
+  .bg-spot,
   .trace {
     animation: none !important;
     transition: none !important;
@@ -756,18 +901,20 @@ main {
     transition: none;
   }
   .trace.is-pending {
-    opacity: 0.55;
+    opacity: 0.9;
   }
 }
 @media (forced-colors: active) {
   .bg,
-  .trace {
+  .trace,
+  .section::before {
     display: none;
   }
 }
 @media print {
   .bg,
   .trace,
+  .section::before,
   .rail {
     display: none !important;
   }

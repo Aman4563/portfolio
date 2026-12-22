@@ -1,0 +1,73 @@
+---
+// The embedding galaxy, moved out of the hero into its own block below Runs. The galaxy itself is unchanged
+// (src/components/Galaxy.astro, src/scripts/galaxy*.ts): same tabs, list view, lazy three.js and fixed square box.
+// Not a numbered section: the rail and the top bar list the same sections as before (src/lib/sections.ts).
+import Galaxy from "./Galaxy.astro";
+import { loadGalaxy } from "../lib/content.ts";
+
+const g = loadGalaxy();
+const c = g.provenance.counts;
+---
+
+<section id="knowledge-map" class="kmap" aria-labelledby="kmap-title">
+  <div class="kmap-copy">
+    <p class="kicker" data-src="ui">KNOWLEDGE MAP</p>
+    <h2 id="kmap-title" data-src="galaxy">What I've written, <em>mapped by meaning.</em></h2>
+    <p class="kmap-intro" data-src="galaxy">
+      {g.items.length} lectures, experiments and project write-ups ({c.lumen} from Lumen AI Notes, {c.finresearch} from
+      finresearch, {c.project} project sections), embedded and laid out so that nearby points cover similar ideas.
+    </p>
+    <p class="kmap-hint" data-src="ui">Drag to orbit · hover a point for its title · or read it as a list.</p>
+  </div>
+  <div class="kmap-galaxy" data-galaxy-slot data-src="galaxy">
+    <Galaxy />
+  </div>
+</section>
+
+<style>
+  .kmap {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    gap: 56px;
+    align-items: center;
+    padding: 96px 0 24px;
+  }
+  .kmap h2 {
+    margin: 10px 0 0;
+  }
+  .kmap h2 em {
+    font-style: italic;
+    color: var(--blue);
+  }
+  .kmap-intro {
+    max-width: 46ch;
+    margin: 18px 0 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .kmap-hint {
+    margin: 16px 0 0;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
+  .kmap-galaxy {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 1 / 1;
+    justify-self: end;
+  }
+  @media (max-width: 900px) {
+    .kmap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding-top: 72px;
+    }
+    .kmap-galaxy {
+      max-width: 360px;
+      justify-self: start;
+    }
+  }
+</style>

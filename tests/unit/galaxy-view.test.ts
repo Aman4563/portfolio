@@ -6,9 +6,9 @@ const items = JSON.parse(readFileSync("public/galaxy.json", "utf8")).items as { 
 const xyz = Float32Array.from(items.flatMap((i) => i.p));
 
 describe("galaxy camera", () => {
-  // Stage sizes measured in the browser: desktop hero and a 390 px phone.
+  // Stage sizes measured in the browser: the desktop Knowledge map block (1280 and 1440 px) and a 390 px phone.
   for (const [w, h] of [
-    [498, 402],
+    [518, 421],
     [348, 218],
   ]) {
     it(`keeps every point (hovered size included) inside a ${w}x${h} stage at any rotation`, () => {

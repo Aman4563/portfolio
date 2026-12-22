@@ -1,0 +1,178 @@
+---
+// The hero's run graph: the owner, each allowlisted repo and each upstream repo with a merged PR, joined only by real
+// relations (src/visual/graph-model.ts). Laid out at build time for a desktop and a phone box
+// (src/visual/graph-layout.ts) and served as plain SVG: every node is a real link, the readouts are real HTML, and the
+// page is complete with JavaScript off, under reduced motion (this static frame is the frame) and in print.
+// src/visual/run-graph.ts adds the motion after load: slow drift, breathing, light pulses and hover/focus readouts.
+import { buildGraph, type Graph } from "../visual/graph-model.ts";
+import { BOXES, layoutGraph, type Layout } from "../visual/graph-layout.ts";
+import { control } from "../visual/graph-geom.ts";
+import { loadGithub, loadPolicy, loadRepos } from "../lib/content.ts";
+import "../styles/run-graph.css";
+
+const repos = loadRepos();
+const graph: Graph = buildGraph(repos, loadGithub(), loadPolicy());
+const layouts = { desktop: layoutGraph(graph, BOXES.desktop), mobile: layoutGraph(graph, BOXES.mobile) };
+const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+const slug = (id: string) => id.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+const f1 = (v: number) => Math.round(v * 10) / 10;
+const pathOf = (L: Layout, e: Graph["edges"][number]) => {
+  const pos = new Map(L.nodes.map((p) => [p.id, p]));
+  const a = pos.get(e.a)!;
+  const b = pos.get(e.b)!;
+  const c = control(a, b, L.bends[e.id]);
+  return { a, b, d: `M${f1(a.x)} ${f1(a.y)}Q${f1(c.x)} ${f1(c.y)} ${f1(b.x)} ${f1(b.y)}` };
+};
+const anchor = { r: "start", l: "end", b: "middle", t: "middle" } as const;
+const labelX = (p: Layout["nodes"][number]) =>
+  f1((p.side === "r" ? p.label.x : p.side === "l" ? p.label.x + p.label.w : p.label.x + p.label.w / 2) - p.x);
+const repoCount = graph.nodes.filter((n) => n.kind === "repo").length;
+const extCount = graph.nodes.filter((n) => n.kind === "ext").length;
+// What the client needs beyond the SVG: edge endpoints, kinds, bends and pulse weights per layout.
+const data = JSON.stringify({
+  nodes: graph.nodes.map((n) => ({ id: n.id, kind: n.kind, repo: n.repo ?? null })),
+  edges: graph.edges.map((e) => ({ id: e.id, a: e.a, b: e.b, kind: e.kind, weight: e.weight })),
+  layouts: Object.fromEntries(
+    Object.entries(layouts).map(([k, L]) => [
+      k,
+      { w: L.box.w, h: L.box.h, drift: L.box.drift, nodes: L.nodes.map((p) => [p.x, p.y, p.r]), bends: graph.edges.map((e) => L.bends[e.id]) },
+    ]),
+  ),
+});
+---
+
+<div class="rg" data-graph data-src="github">
+  <div class="rg-stage">
+    {
+      Object.entries(layouts).map(([variant, L]) => {
+        const p = variant === "desktop" ? "rgd" : "rgm";
+        return (
+          <>
+          <svg
+            class={`rg-fx rg-${variant}`}
+            data-fx={variant}
+            viewBox={`0 0 ${L.box.w} ${L.box.h}`}
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <radialGradient id={`${p}-glow`}>
+                <stop offset="0" class="rg-stop-glow" stop-opacity="0.9" />
+                <stop offset="0.3" class="rg-stop-glow" stop-opacity="0.32" />
+                <stop offset="1" class="rg-stop-glow" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <g class="rg-pulses" />
+          </svg>
+          <svg
+            class={`rg-svg rg-${variant}`}
+            data-layout={variant}
+            viewBox={`0 0 ${L.box.w} ${L.box.h}`}
+            preserveAspectRatio="xMidYMid meet"
+            role="group"
+            aria-label="Run graph: the owner, the repositories and the upstream projects with merged pull requests"
+          >
+            <defs>
+              <radialGradient id={`${p}-halo`}>
+                <stop offset="0" class="rg-stop-halo" stop-opacity="0.34" />
+                <stop offset="0.35" class="rg-stop-halo" stop-opacity="0.12" />
+                <stop offset="1" class="rg-stop-halo" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id={`${p}-halo-ext`}>
+                <stop offset="0" class="rg-stop-ext" stop-opacity="0.26" />
+                <stop offset="0.4" class="rg-stop-ext" stop-opacity="0.08" />
+                <stop offset="1" class="rg-stop-ext" stop-opacity="0" />
+              </radialGradient>
+              {graph.edges.map((e, i) => {
+                const { a, b } = pathOf(L, e);
+                return (
+                  <linearGradient id={`${p}-e${i}`} gradientUnits="userSpaceOnUse" x1={f1(a.x)} y1={f1(a.y)} x2={f1(b.x)} y2={f1(b.y)}>
+                    <stop offset="0" class={`rg-stop-${e.kind}`} stop-opacity="0.7" />
+                    <stop offset="1" class={`rg-stop-${e.kind}`} stop-opacity="0.22" />
+                  </linearGradient>
+                );
+              })}
+            </defs>
+            <g class="rg-edges">
+              {graph.edges.map((e, i) => (
+                <path class={`rg-edge k-${e.kind}`} data-edge={i} d={pathOf(L, e).d} stroke={`url(#${p}-e${i})`} />
+              ))}
+            </g>
+            <g class="rg-etags" aria-hidden="true">
+              {L.edgeLabels.map((l) => (
+                <text class="rg-etag" data-edge={graph.edges.findIndex((e) => e.id === l.edge)} x={f1(l.x)} y={f1(l.y)}>
+                  {l.text}
+                </text>
+              ))}
+            </g>
+            <g class="rg-nodes">
+              {L.nodes.map((pl) => {
+                const n = byId.get(pl.id)!;
+                const two = L.box.lines === 2;
+                const lx = labelX(pl);
+                const ly = f1(pl.label.y - pl.y);
+                const halo = n.kind === "ext" ? `url(#${p}-halo-ext)` : `url(#${p}-halo)`;
+                // An SVG <a>: Astro types it as the HTML element, so the SVG-only transform goes through a spread.
+                const svgAttrs: Record<string, string> = { transform: `translate(${f1(pl.x)} ${f1(pl.y)})` };
+                return (
+                  <a
+                    class={`rg-node k-${n.kind}`}
+                    href={n.href}
+                    data-node={n.id}
+                    data-repo={n.repo}
+                    aria-describedby={`rg-r-${slug(n.id)}`}
+                    {...svgAttrs}
+                    {...(n.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    <circle class="rg-halo" r={f1(pl.r * (n.kind === "owner" ? 5 : 3.6))} fill={halo} />
+                    <circle class="rg-ping" r={pl.r} />
+                    {n.kind === "owner" && <circle class="rg-orbit" r={f1(pl.r + 11)} />}
+                    <circle class="rg-ring" r={f1(pl.r + 4.5)} />
+                    <circle class="rg-core" r={pl.r} />
+                    {n.kind !== "repo" && <circle class="rg-dot" r={n.kind === "owner" ? 3.6 : 2} />}
+                    <circle class="rg-hit" r={Math.max(pl.r, 12) + 6} />
+                    <circle class="rg-focus" r={f1(pl.r + 8)} />
+                    <text class="rg-l1" x={lx} y={f1(ly + L.box.font[0])} text-anchor={anchor[pl.side]}>
+                      {n.line1}
+                    </text>
+                    {two && (
+                      <text class="rg-l2" x={lx} y={f1(ly + L.box.font[0] * 1.25 + L.box.font[1] + 1)} text-anchor={anchor[pl.side]}>
+                        {n.line2}
+                      </text>
+                    )}
+                  </a>
+                );
+              })}
+            </g>
+          </svg>
+          </>
+        );
+      })
+    }
+  </div>
+  <div class="rg-read" data-graph-read>
+    <div class="rg-panel" data-panel="default">
+      <p class="rg-k">Run graph</p>
+      <p class="rg-n">{repoCount} repos · {extCount} upstream projects</p>
+      <p class="rg-f">Pulses follow each repo's commits in the last 12 months.</p>
+      <p class="rg-d">Hover, tap or Tab to a node.</p>
+    </div>
+    {
+      graph.nodes.map((n) => (
+        <div class="rg-panel" id={`rg-r-${slug(n.id)}`} data-panel={n.id} hidden>
+          <p class="rg-k">{n.kicker}</p>
+          <p class="rg-n">{n.label}</p>
+          <p class="rg-f">{n.facts.join(" · ")}</p>
+          <p class="rg-d">{n.detail}</p>
+        </div>
+      ))
+    }
+  </div>
+  <script type="application/json" data-graph-data is:inline set:html={data} />
+</div>
+
+<script>
+  import { initRunGraph } from "../visual/run-graph.ts";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-graph]")) initRunGraph(el);
+</script>

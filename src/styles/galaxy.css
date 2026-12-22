@@ -1,4 +1,4 @@
-/* Embedding galaxy (src/components/Galaxy.astro, src/scripts/galaxy.ts). Everything sits inside the hero's fixed square. */
+/* Embedding galaxy (src/components/Galaxy.astro, src/scripts/galaxy.ts). Everything sits inside the Knowledge map block's fixed square (src/components/KnowledgeMap.astro). */
 .galaxy {
   /* Saturation and lightness of topic hues; the canvas resolves the same hsl() through the probe. */
   --topic-sl: 78% 68%;

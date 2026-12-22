@@ -355,13 +355,15 @@ test("the glow pauses while the tab is hidden", async ({ page }) => {
   await expect.poll(state).toBe("running");
 });
 
-/** Records, from the first script on the page, when the galaxy reported ready (performance.now(), 0 if never). */
-const watchGalaxyReady = () => {
-  const w = window as unknown as { __galaxyReady: number };
-  w.__galaxyReady = 0;
+/** Records, from the first script on the page, when the hero run graph reported ready (performance.now(), 0 if never).
+ *  The motion gate is keyed to the graph (src/layouts/Base.astro); it used to be keyed to the galaxy, which now sits
+ *  below Runs. */
+const watchGraphReady = () => {
+  const w = window as unknown as { __graphReady: number };
+  w.__graphReady = 0;
   new MutationObserver(() => {
-    if (!w.__galaxyReady && document.querySelector("[data-galaxy-ready]")) w.__galaxyReady = performance.now();
-  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready"] });
+    if (!w.__graphReady && document.querySelector("[data-graph-ready]")) w.__graphReady = performance.now();
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-graph-ready"] });
 };
 const motionChunkStart = (page: Page) =>
   page.evaluate(() => {
@@ -375,37 +377,55 @@ test.describe("start", () => {
   const loadEnd = (page: Page) =>
     page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd);
 
-  test("the motion chunk is fetched only after the galaxy's first seconds", async ({ page }) => {
-    await page.addInitScript(watchGalaxyReady);
+  test("the motion chunk is fetched only after the hero graph's first seconds", async ({ page }) => {
+    await page.addInitScript(watchGraphReady);
     await page.goto("/");
     await motionReady(page);
-    const ready = await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady);
+    const ready = await page.evaluate(() => (window as unknown as { __graphReady: number }).__graphReady);
     expect(ready).toBeGreaterThan(0);
     expect(await motionChunkStart(page)).toBeGreaterThanOrEqual(ready + 1900);
   });
 
-  test("a galaxy with no data lets motion start straight away", async ({ page }) => {
-    await page.addInitScript(watchGalaxyReady);
+  test("a hero graph with no data lets motion start straight away", async ({ page }) => {
+    await page.addInitScript(watchGraphReady);
     await page.route("/", async (route) => {
       const res = await route.fetch();
-      const html = (await res.text()).replace(/(<script type="application\/json" data-galaxy-points[^>]*>)[\s\S]*?(<\/script>)/, "$1[]$2");
+      const html = (await res.text()).replace(
+        /(<script type="application\/json" data-graph-data[^>]*>)[\s\S]*?(<\/script>)/,
+        '$1{"nodes":[],"edges":[],"layouts":{}}$2',
+      );
       await route.fulfill({ response: res, body: html });
     });
     await page.goto("/");
-    await expect(page.locator('.hero-galaxy [data-galaxy-mode="none"]')).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator('.hero [data-graph-mode="none"]')).toHaveCount(1, { timeout: 15_000 });
     await motionReady(page);
-    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __graphReady: number }).__graphReady)).toBe(0);
     expect(await motionChunkStart(page)).toBeLessThan((await loadEnd(page)) + 8000);
   });
 
-  test("motion still starts when the galaxy script never runs", async ({ page }) => {
+  test("motion still starts when the hero graph script never runs", async ({ page }) => {
     test.setTimeout(60_000);
-    await page.addInitScript(watchGalaxyReady);
-    await page.route(/\/_astro\/Galaxy\.astro_astro_type_script[^/]*\.js$/, (route) => route.abort());
+    await page.addInitScript(watchGraphReady);
+    let blocked = 0;
+    await page.route(/\/_astro\/RunGraph\.astro_astro_type_script[^/]*\.js$/, (route) => {
+      blocked++;
+      return route.abort();
+    });
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 40_000 });
-    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(blocked).toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window as unknown as { __graphReady: number }).__graphReady)).toBe(0);
     expect(await motionChunkStart(page)).toBeGreaterThanOrEqual((await loadEnd(page)) + 11_000);
+  });
+
+  test("the galaxy, now below the fold, does not hold the motion layer back", async ({ page }) => {
+    await page.addInitScript(watchGraphReady);
+    await page.route(/\/_astro\/Galaxy\.astro_astro_type_script[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await motionReady(page);
+    const ready = await page.evaluate(() => (window as unknown as { __graphReady: number }).__graphReady);
+    expect(ready).toBeGreaterThan(0);
+    expect(await motionChunkStart(page)).toBeLessThan((await loadEnd(page)) + 8000);
   });
 });
 

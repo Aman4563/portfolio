@@ -1,6 +1,6 @@
 ---
 import NowLine from "../islands/NowLine.tsx";
-import Galaxy from "./Galaxy.astro";
+import RunGraph from "./RunGraph.astro";
 import { loadGithub, loadPolicy, loadRepos, loadResume } from "../lib/content.ts";
 import { feedCommits } from "../lib/github.ts";
 
@@ -24,6 +24,8 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
       <a class="btn primary" href="#runs" data-magnetic>See the work →</a>
       <a class="btn ghost" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
     </div>
+    <!-- In the DOM right after the buttons: below them on a phone, beside the copy (absolutely placed) from 901 px. -->
+    <RunGraph />
     <div class="contact" data-src="resume">
       <span class="email">{resume.email}</span>
       <button class="copy" type="button" data-copy={resume.email} aria-label="Copy email address">Copy</button>
@@ -38,9 +40,6 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
       )
     }
   </div>
-  <div class="hero-galaxy" data-galaxy-slot data-src="galaxy">
-    <Galaxy />
-  </div>
 </section>
 
 <script>
@@ -51,12 +50,43 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
 </script>
 
 <style>
+  /* The copy keeps the left of the hero; the run graph fills the right and runs out to the window's edge (the
+     bleed stops 10 px short of 100vw, so a classic scrollbar never causes horizontal scroll). */
   .hero {
-    display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 48px;
-    align-items: center;
+    position: relative;
     padding: 72px 0 40px;
+  }
+  /* Not positioned itself, so the graph (placed inside it, for the phone order) is placed against the hero. Its other
+     children sit above the graph layer. */
+  .hero-copy {
+    max-width: min(600px, 48%);
+  }
+  .hero-copy > :not(:global(.rg)) {
+    position: relative;
+    z-index: 1;
+  }
+  .hero :global(.rg) {
+    position: absolute;
+    z-index: 0;
+    top: 8px;
+    bottom: 0;
+    left: 49%;
+    right: calc(-32px - max(0px, (100vw - 1200px) / 2 - 10px));
+  }
+  .hero :global(.rg-stage) {
+    position: absolute;
+    inset: 0;
+    max-width: 780px;
+  }
+  /* The readout: a small panel at the graph's lower left, marked off from the hero copy by a thin rule. */
+  .hero :global(.rg-read) {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    bottom: 22px;
+    width: min(292px, 44%);
+    padding-left: 14px;
+    border-left: 1px solid color-mix(in srgb, var(--blue) 32%, transparent);
   }
   .hero > * {
     min-width: 0;
@@ -170,24 +200,38 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     vertical-align: -2px;
     background: var(--blue);
   }
-  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
-  .hero-galaxy {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    aspect-ratio: 1 / 1;
-    justify-self: center;
-  }
+  /* Up to 900 px: one column, and a compact graph in the flow under the buttons, its readout below it (fixed height,
+     so swapping readouts never moves the page). */
   @media (max-width: 900px) {
     .hero :global(.now-line) {
       min-height: 8em;
     }
     .hero {
-      grid-template-columns: 1fr;
       padding-top: 44px;
     }
-    .hero-galaxy {
-      max-width: 360px;
+    .hero-copy {
+      max-width: none;
+    }
+    .hero :global(.rg) {
+      position: relative;
+      inset: auto;
+      max-width: 460px;
+      margin: 26px 0 0;
+    }
+    .hero :global(.rg-stage) {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 350 / 320;
+    }
+    .hero :global(.rg-read) {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      width: auto;
+      padding-left: 0;
+      border-left: 0;
+      height: 8.9em;
+      margin-top: 4px;
     }
   }
 </style>

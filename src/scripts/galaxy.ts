@@ -1,4 +1,4 @@
-// Hero galaxy, framework-free. The tabs, legend and List view are server-rendered by Galaxy.astro; this wires them,
+// Embedding galaxy (the Knowledge map block below Runs), framework-free. The tabs, legend and List view are server-rendered by Galaxy.astro; this wires them,
 // paints a 2D canvas at idle after load, and swaps in three.js only once the visitor reaches for the stage.
 import type { GalaxySource } from "../lib/schema.ts";
 import { prefersReducedMotion } from "../lib/motion-pref.ts";
@@ -144,13 +144,18 @@ export function initGalaxy(root: HTMLElement) {
     root.dataset.galaxyMode = "2d";
     root.dataset.galaxyReady = "";
 
-    // three.js waits for the first sign of interest in the canvas: a pointer on the stage, or focus on the stage
-    // panel itself. Focus on the tabs, the toggle or a list link never downloads it.
+    // three.js waits for the first sign of interest in the canvas: a pointer that really moves on the stage or presses
+    // it, or focus on the stage panel itself. Focus on the tabs, the toggle or a list link never downloads it. Not
+    // pointerenter: the galaxy sits mid-page, and scrolling it under a parked cursor fires pointerenter (and a
+    // synthetic pointermove with no movement) without any intent to use it.
     const onFocus = (e: FocusEvent) => {
       if (e.target === panel) upgrade();
     };
+    const onMove = (e: PointerEvent) => {
+      if (e.movementX !== 0 || e.movementY !== 0) upgrade();
+    };
     const upgrade = () => {
-      stage.removeEventListener("pointerenter", upgrade);
+      stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerdown", upgrade);
       panel.removeEventListener("focusin", onFocus);
       if (!hasWebGL2()) return;
@@ -163,7 +168,7 @@ export function initGalaxy(root: HTMLElement) {
         })
         .catch(() => {}); // stay in 2D
     };
-    stage.addEventListener("pointerenter", upgrade);
+    stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerdown", upgrade);
     panel.addEventListener("focusin", onFocus);
   });

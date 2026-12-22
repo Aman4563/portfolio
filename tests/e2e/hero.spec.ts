@@ -31,7 +31,9 @@ test("buttons and chips", async ({ page }) => {
   await expect(hero.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute("href", resume.linkedin);
   await expect(hero.getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", resume.github);
   await expect(hero).toContainText("Open to new roles");
-  await expect(page.locator("[data-galaxy-slot]")).toHaveCount(1);
+  // The hero's visual is the run graph; the galaxy moved below Runs (tests/e2e/galaxy.spec.ts).
+  await expect(page.locator(".hero [data-graph]")).toHaveCount(1);
+  await expect(page.locator(".hero [data-galaxy-slot]")).toHaveCount(0);
 });
 
 test("now line survives blocked api.github.com", async ({ page }) => {

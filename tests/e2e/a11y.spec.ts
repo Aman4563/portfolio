@@ -86,6 +86,15 @@ for (const theme of ["dark", "light"] as const) {
       expect(report).toEqual([]);
     });
 
+    test("axe finds no violations at 390 px (the phone graph and its readout)", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openSettled(page, theme);
+      await expect(page.locator(".hero .rg-svg.rg-mobile")).toBeVisible();
+      const result = await new AxeBuilder({ page }).analyze();
+      const report = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 6).join(" | ")}`);
+      expect(report).toEqual([]);
+    });
+
     test("text axe cannot decide (on tints and layered backgrounds) still meets 4.5:1", async ({ page }) => {
       await openSettled(page, theme);
       const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
@@ -132,7 +141,7 @@ test("a skip link is the first Tab stop and moves focus to #main", async ({ page
   await expect(page.locator("#main")).toBeFocused();
 });
 
-test("Tab reaches the nav, hero buttons, every tile button, the galaxy list toggle, the summary button and the footer links", async ({ page }) => {
+test("Tab reaches the nav, hero buttons, every run graph node, every tile button, the galaxy list toggle, the summary button and the footer links", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-galaxy]")).toHaveAttribute("data-galaxy-wired", "");
   // Label every stop the test needs, in the order a keyboard user should meet them.
@@ -142,8 +151,11 @@ test("Tab reaches the nav, hero buttons, every tile button, the galaxy list togg
       ["nav", "header nav a"],
       ["summary", "#summary-open"],
       ["hero", ".hero .ctas a"],
-      ["galaxy-toggle", "[data-galaxy-toggle]"],
+      // The graph's nodes are real links, right after the buttons (the desktop layout at this width).
+      ["graph", ".hero .rg-desktop .rg-node"],
       ["tile", "#runs .tile .tile-actions a"],
+      // The galaxy moved below Runs (the Knowledge map block), so its toggle now comes after the tiles.
+      ["galaxy-toggle", "[data-galaxy-toggle]"],
       ["footer", "footer a"],
     ];
     const keys: string[] = [];
@@ -156,6 +168,7 @@ test("Tab reaches the nav, hero buttons, every tile button, the galaxy list togg
     return keys;
   });
   expect(expected.filter((k) => k.startsWith("tile:")).length).toBe(6);
+  expect(expected.filter((k) => k.startsWith("graph:")).length).toBe(8); // owner, 4 repos, 3 upstream projects
   expect(expected.filter((k) => k.startsWith("footer:")).length).toBeGreaterThan(0);
 
   const seen: string[] = [];
