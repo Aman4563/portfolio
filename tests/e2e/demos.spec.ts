@@ -175,6 +175,26 @@ test("chatbot: answers from the file, refuses a bad one, and reads the visitor's
   await expect(d.locator('img[src="x"]')).toHaveCount(0);
 });
 
+test("chatbot: a question being typed while the demo starts is kept, and answered on Enter", async ({ page }) => {
+  await open(page, "");
+  await arrive(page, "cha");
+  // Starts the draft in the same moment the box appears, before the demo has opened its file.
+  await page.evaluate(() =>
+    new MutationObserver((_, o) => {
+      const box = document.querySelector<HTMLInputElement>('.d-cha:not(.k-mini) [placeholder="Type a question"]');
+      if (!box) return;
+      box.value = "total orders in march";
+      o.disconnect();
+    }).observe(document.body, { childList: true, subtree: true }),
+  );
+  await tab(page, "cha", 2);
+  const d = page.locator(".d-cha:not(.k-mini)");
+  await expect(d.locator(".me1")).toHaveCount(1); // the demo has asked its own question
+  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march");
+  await d.getByPlaceholder("Type a question").press("Enter");
+  await expect(d).toContainText(/Total orders in March is/i);
+});
+
 for (const height of [600, 720])
   test(`every control of every card can be reached on a screen ${height} px high`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });

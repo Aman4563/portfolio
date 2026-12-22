@@ -647,7 +647,9 @@ export function mount(root, { flat } = {}) {
     if (!ready) return;
     if (early.trim()) return send(early);
     if (!user) {
+      const draft = box.value; // what the visitor has begun to type stays
       send(f.first);
+      box.value = draft;
       opening = !!busy;
       if (flat) {
         send("What was the total in November?");
