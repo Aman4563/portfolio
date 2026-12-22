@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { distPages, parsePage } from "./dist";
 
-// The data-src values the site uses: one per data file or rule a number can come from. It is the same set as the `src`
-// prop of src/components/Section.astro.
-const ALLOWED = ["clock", "galaxy", "github", "repos", "resume", "skills", "ui"];
+// The data-src values the site uses: one per data file a number can come from, and "simulation" for figures worked out
+// by the page itself, which are always labelled as simulated.
+const ALLOWED = ["fixes", "github", "projects", "resume", "simulation", "skills"];
 
 const SKIP = new Set(["SCRIPT", "STYLE"]);
 
@@ -47,6 +47,11 @@ describe("provenance", () => {
   it("the allowed set is exactly the set the home page uses (no stale entries)", () => {
     const values = new Set(Array.from(parsePage("index.html").querySelectorAll("[data-src]")).map((e) => e.getAttribute("data-src")));
     expect([...values].sort()).toEqual(ALLOWED);
+  });
+
+  it("every simulated figure says so near it", () => {
+    for (const e of Array.from(parsePage("index.html").querySelectorAll('[data-src="simulation"]')))
+      expect(e.closest(".H, article, section, .wash")?.textContent, e.outerHTML.slice(0, 80)).toMatch(/simulat/i);
   });
 
   it("every data file in content/ names its source", () => {

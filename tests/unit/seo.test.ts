@@ -14,11 +14,6 @@ describe("site URL", () => {
   it("is one constant, the canonical production origin", () => {
     expect(SITE).toBe("https://aman-yadav-ai.vercel.app");
   });
-
-  it("matches the portfolio's own live-demo link in content/repos.json (the one copy outside the config)", () => {
-    const repos = JSON.parse(readFileSync("content/repos.json", "utf8")) as { repos: { name: string; live?: { url: string } }[] };
-    expect(repos.repos.find((r) => r.name === "portfolio")?.live?.url).toBe(SITE);
-  });
 });
 
 describe("home page head", () => {
@@ -52,6 +47,7 @@ describe("home page head", () => {
 
   it("links the favicon and the web manifest", () => {
     expect(doc.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/favicon.svg");
+    expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href")).toBe("/icon-180.png");
     expect(doc.querySelector('link[rel="manifest"]')?.getAttribute("href")).toBe("/site.webmanifest");
   });
 
@@ -103,7 +99,7 @@ describe("crawler files", () => {
     const m = JSON.parse(readDist("site.webmanifest")) as { name: string; icons: { src: string }[] };
     expect(m.name).toBe("Aman Yadav");
     expect(m.icons.map((i) => i.src)).toContain("/favicon.svg");
-    expect(existsSync(join(DIST, "favicon.svg"))).toBe(true);
+    for (const i of m.icons) expect(existsSync(join(DIST, i.src)), i.src).toBe(true);
   });
 
   it("og.png is a 1200x630 PNG", () => {

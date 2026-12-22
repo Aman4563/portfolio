@@ -1,11 +1,13 @@
 /**
- * FSRS-4.5 scheduler (issue #16, opt-in — SM-2 stays the default).
+ * Copied from the app itself (github.com/Aman4563/lumen-ai-notes), unchanged.
+ *
+ * FSRS-4.5 scheduler, opt-in: SM-2 stays the default.
  *
  * Formulas and default weights follow the FSRS-4.5 specification at
  * https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm,
  * cross-validated against ts-fsrs@3.5.7 (the last FSRS-4.5 engine) and
  * fsrs-rs v0.6.4 DEFAULT_PARAMETERS. Ground-truth vectors generated with
- * ts-fsrs@3.5.7 pin this implementation in fsrs.test.mjs.
+ * ts-fsrs@3.5.7 pin this implementation in that repository's tests.
  *
  * Version discipline: FSRS-5/6 changed D0, the mean-reversion target, the
  * decay constant, and the weight count — never mix constants across versions

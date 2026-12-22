@@ -42,17 +42,18 @@ function tokenCheck(event: string, token = "") {
 }
 
 describe("deploy workflow", () => {
-  it("fails a scheduled run when VERCEL_TOKEN is missing, with an error that names it", () => {
-    const r = tokenCheck("schedule");
-    expect(r.status).not.toBe(0);
-    expect(r.stdout).toMatch(/^::error::.*VERCEL_TOKEN.*not set/m);
-  });
-
-  it.each(["push", "workflow_dispatch"])("skips a %s run green, with a notice, when the token is missing", (event) => {
+  it.each(["schedule", "push", "workflow_dispatch"])("skips a %s run green, with a notice, when the token is missing", (event) => {
     const r = tokenCheck(event);
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/^::notice::.*VERCEL_TOKEN/m);
+    expect(r.stdout).not.toContain("::error::");
     expect(r.output).toContain("present=false");
+  });
+
+  it("does nothing after the check unless the token is there", () => {
+    const steps = lines.filter((l) => /^      - /.test(l)).slice(1);
+    expect(steps.length).toBeGreaterThan(8);
+    expect(steps.filter((l) => l.trim() !== "- if: steps.token.outputs.present == 'true'")).toEqual([]);
   });
 
   it("goes ahead on every event when the token is set", () => {
