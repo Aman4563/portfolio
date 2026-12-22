@@ -1,12 +1,13 @@
 // The demos' engines, without a page: what they claim is worked out here again.
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLAIMS, F, catchers, kindsOf, run, show } from "../../src/demos/fin/fin-data.js";
+import { CHECKS, CLAIMS, F, catchers, kindsOf, run as runLine, show } from "../../src/demos/fin/fin-data.js";
 import { averages } from "../../src/demos/lum/lum.js";
 import * as fsrs from "../../src/demos/lum/fsrs.js";
 import { RULES } from "../../src/demos/rbi/rbi-data.js";
 import { HI, LO, check, event, iso, normalize, pending, search, shown, statusOn } from "../../src/demos/rbi/engine.js";
 import { AGENTS, TASKS, bench, fake, judge, misrank, test as runTest, wilson } from "../../src/demos/try/try-engine.js";
 
+const run = runLine as (filing: unknown, mistakes?: object, on?: object, all?: boolean) => any;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 describe("finresearch: a mistake in a report", () => {
@@ -148,7 +149,7 @@ describe("Lumen: the scheduler and the simulated learner", () => {
     expect(again.stability).toBeLessThan(10);
   });
   it("gives both plans the same number of reviews for every exam date", () => {
-    const c = averages(1);
+    const c = averages(1) as any;
     expect(c.seed).toBe(60);
     for (const p of c.p) {
       expect(p.n).toBe(p.nb);

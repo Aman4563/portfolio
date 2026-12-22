@@ -8,7 +8,7 @@ import type { Policy } from "../../src/lib/schema.ts";
 import { parseSnapshot } from "../../src/lib/snapshot.ts";
 import { calendar, issue, reply } from "./sample.ts";
 
-const policy: Policy = { source: "test", login: "me", neverShow: [], excludeOwners: ["Work"], bannedWords: ["Secretword"] };
+const policy: Policy = { source: "test", login: "Aman4563", neverShow: [], excludeOwners: ["Work"], bannedWords: ["Secretword"] };
 const now = new Date("2026-09-03T06:00:00Z");
 type Answer = (url: string, body: any) => Response | undefined;
 
