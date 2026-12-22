@@ -90,7 +90,7 @@ test("one copy click is announced in exactly one live region", async ({ page }) 
     await page.locator(`${scope} button[data-copy]`).click();
     // Read every region in the same moment the scoped one first shows the message: it clears after 2 s, and two
     // separate reads could straddle that on a busy machine.
-    const announced = await page
+    const announced = (await page
       .waitForFunction(
         (sel) => {
           if (document.querySelector(sel)?.textContent?.trim() !== "Email address copied") return false;
@@ -100,7 +100,7 @@ test("one copy click is announced in exactly one live region", async ({ page }) 
         `${scope} [data-copy-status]`,
         { polling: 50 },
       )
-      .then((h) => h.jsonValue());
+      .then((h) => h.jsonValue())) as { n: number };
     expect(announced.n, scope).toBe(1);
     await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("", { timeout: 4000 });
   }
