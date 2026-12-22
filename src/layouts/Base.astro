@@ -3,6 +3,7 @@ import "../styles/global.css";
 import frauncesLight from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
 import { loadResume } from "../lib/content.ts";
 import { jsonLdText, personJsonLd } from "../lib/seo.ts";
+import { THEME_COLOR } from "../scripts/theme.ts";
 
 interface Props {
   title: string;
@@ -28,7 +29,7 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0a0b0d" />
+    <meta name="theme-color" content={THEME_COLOR.dark} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/site.webmanifest" />
     {
@@ -63,6 +64,8 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
           if (localStorage.getItem("theme") === "light") t = "light";
         } catch (e) {}
         document.documentElement.setAttribute("data-theme", t);
+        // The browser UI follows the theme (THEME_COLOR.light in src/scripts/theme.ts).
+        if (t === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f7f8fa");
       })();
     </script>
   </head>

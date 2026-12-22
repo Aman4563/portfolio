@@ -139,6 +139,8 @@ export function initGalaxy(root: HTMLElement) {
       onOpen: (i) => window.open(items[i].url, "_blank", "noopener"),
     });
     scene = s;
+    // The visitor can turn reduced motion on (or off) mid-session: the rotation stops (or resumes) with it.
+    window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => s.setReducedMotion(e.matches));
     root.dataset.galaxyMode = "2d";
     root.dataset.galaxyReady = "";
 

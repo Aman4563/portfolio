@@ -371,6 +371,27 @@ test("animates without reduced motion and pauses off screen", async ({ page }) =
   expect((await rafCount(page)) - paused).toBeLessThanOrEqual(1);
 });
 
+// Frames requested in the next `ms` (the loop requests one per frame while it runs).
+async function framesIn(page: Page, ms: number) {
+  const start = await rafCount(page);
+  await page.waitForTimeout(ms);
+  return (await rafCount(page)) - start;
+}
+
+test("turning on reduced motion mid-session stops the rotation, and turning it off resumes it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(countRaf);
+  await page.goto("/");
+  await ready(page);
+  // The first frames can wait on a busy main thread (hydration), so wait for the loop rather than time it once.
+  await expect.poll(() => framesIn(page, 500), { timeout: 10_000 }).toBeGreaterThan(5);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(300);
+  expect(await framesIn(page, 1000)).toBeLessThanOrEqual(1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => framesIn(page, 500), { timeout: 10_000 }).toBeGreaterThan(5);
+});
+
 test("the galaxy passes axe in both colourings and in list view", async ({ page }) => {
   await page.goto("/");
   await ready(page);

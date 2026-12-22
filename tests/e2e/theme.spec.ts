@@ -16,6 +16,21 @@ test.describe("theme", () => {
     await expect(page.locator('button[aria-label="Switch to dark theme"]')).toBeVisible();
   });
 
+  test("the browser theme colour follows the theme", async ({ page }) => {
+    const color = () => page.locator('meta[name="theme-color"]').evaluateAll((ms) => ms.map((m) => m.getAttribute("content")));
+    await page.goto("/");
+    expect(await color()).toEqual(["#0a0b0d"]);
+    await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
+    await page.locator("#theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect.poll(color).toEqual(["#f7f8fa"]);
+    await page.reload();
+    expect(await color()).toEqual(["#f7f8fa"]);
+    await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
+    await page.locator("#theme-toggle").click();
+    await expect.poll(color).toEqual(["#0a0b0d"]);
+  });
+
   test("no flash", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("theme", "light");

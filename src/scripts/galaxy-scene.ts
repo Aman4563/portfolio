@@ -58,6 +58,8 @@ export interface SceneHandle {
   clearHover(): void;
   /** Replaces the renderer in place: the new one draws the current view before the old canvas goes. */
   swap(next: Renderer): void;
+  /** Reduced motion switched on or off mid-session: the rotation stops or resumes. */
+  setReducedMotion(on: boolean): void;
   dispose(): void;
 }
 
@@ -75,6 +77,7 @@ interface Options {
  */
 export function runScene(stage: HTMLElement, first: Renderer, opts: Options): SceneHandle {
   let r = first;
+  let reduced = opts.reducedMotion;
   const view: View = { ...START_VIEW, hover: -1 };
   let size = { w: 0, h: 0 };
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -107,7 +110,7 @@ export function runScene(stage: HTMLElement, first: Renderer, opts: Options): Sc
     if (!raf) raf = requestAnimationFrame(frame);
   };
   const update = () => {
-    const run = !opts.reducedMotion && inView && !document.hidden;
+    const run = !reduced && inView && !document.hidden;
     if (run === looping) return;
     looping = run;
     last = 0;
@@ -217,6 +220,10 @@ export function runScene(stage: HTMLElement, first: Renderer, opts: Options): Sc
       draw(); // same view, same frame: no jump
       old.dispose();
       old.canvas.remove();
+    },
+    setReducedMotion(on) {
+      reduced = on;
+      update();
     },
     dispose() {
       looping = false;

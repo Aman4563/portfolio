@@ -128,9 +128,10 @@ const { sections } = Astro.props;
     opacity: 0.45;
     transform: none;
   }
+  /* --muted, not --dim: --dim is under 4.5:1 on the dark page. */
   .rail-num {
     margin-right: 6px;
-    color: var(--dim);
+    color: var(--muted);
   }
   .rail .is-current .rail-num {
     color: var(--blue);

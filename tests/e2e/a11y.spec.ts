@@ -99,6 +99,14 @@ for (const theme of ["dark", "light"] as const) {
       expect(low).toEqual([]);
     });
 
+    test("the rail's step numbers meet 4.5:1 where they show (1440 px and up)", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openSettled(page, theme);
+      const nums = await contrastOf(page, "nav.rail .rail-num", "text");
+      expect(nums.length).toBeGreaterThan(0);
+      expect(nums.filter((r) => r.ratio < 4.5).map((r) => `${r.what} ${r.ratio.toFixed(2)}`)).toEqual([]);
+    });
+
     test("language colours meet 3:1 against the page (non-text contrast)", async ({ page }) => {
       await openSettled(page, theme);
       const swatches = await contrastOf(page, "#activity .lang-legend .sw, #activity .lang-bar .seg", "fill");
