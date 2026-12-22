@@ -221,7 +221,8 @@
   overflow: hidden;
   box-shadow: 0 -18px 50px -30px #0a1c5c66;
   min-height: min(720px, calc(100vh - 110px));
-  top: calc(78px + var(--i) * 12px);
+  /* A card taller than the screen stops once its end is in view, not at the top: its last controls can be reached. */
+  top: min(78px + var(--i) * 12px, 100vh - var(--h, 0px) - 16px);
   transform: scale(calc(1 - var(--k, 0) * 0.045));
   transform-origin: 50% 0;
   transition: none;
@@ -364,7 +365,7 @@
     min-height: 395px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 520px) {
   [data-mini="rbi"] {
     min-height: 357px;
   }

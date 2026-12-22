@@ -97,11 +97,30 @@ function recording(v: HTMLVideoElement) {
   new IntersectionObserver((e) => (e.at(-1)!.isIntersecting ? void v.play().catch(() => {}) : v.pause()), { threshold: 0.3 }).observe(v);
 }
 
+/** Keeps the end of a tall card within reach, and moves the page when the keyboard enters a covered part of a card. */
+function reachable(cards: HTMLElement[]) {
+  const sizes = new ResizeObserver((entries) => {
+    for (const e of entries) (e.target as HTMLElement).style.setProperty("--h", `${(e.target as HTMLElement).offsetHeight}px`);
+  });
+  cards.forEach((c, i) => {
+    sizes.observe(c);
+    const next = cards[i + 1];
+    if (!next) return;
+    c.addEventListener("focusin", (e) => {
+      const el = e.target as HTMLElement;
+      if (innerWidth <= 860 || !el.matches(":focus-visible")) return;
+      const hidden = el.getBoundingClientRect().bottom + 16 - next.getBoundingClientRect().top;
+      if (hidden > 0) scrollBy(0, -hidden);
+    });
+  });
+}
+
 export function projects(root: HTMLElement) {
   const cards = all(root, ".card");
   cards.forEach(card);
   if (!flat) all<HTMLVideoElement>(root, "video").forEach(recording);
   for (const el of all(root, "[data-mini]")) near(el, () => void MINIS[el.dataset.mini!]().then((m) => m.mini(el, { flat })).catch(console.error));
+  reachable(cards);
   if (flat) return;
 
   // A card sinks back as the next one slides over it.

@@ -109,7 +109,7 @@ test("the three opening scenes answer to their buttons", async ({ page }) => {
   const said = new Set<string>();
   for (const b of await page.locator(".jobs button").all()) {
     await b.click();
-    await expect(b).toHaveClass(/on/);
+    await expect(b).toHaveAttribute("aria-pressed", "true");
     said.add(await page.locator(".read").innerText());
   }
   expect(said.size).toBe(3);
@@ -124,7 +124,10 @@ test("the page stands without WebGL", async ({ page }) => {
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
   await open(page);
-  await expect(page.locator("#runs")).toBeVisible();
+  await expect(page.locator("#hero")).toHaveClass(/no3d/);
+  await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".wd")).toHaveCount(89); // and everything after it still runs
 });
 
 test("with reduced motion nothing runs and no recording plays", async ({ browser }) => {

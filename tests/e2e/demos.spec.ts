@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
-import { PROJECTS, expect, open, overflow, tab, test } from "./site.ts";
+import { PROJECTS, arrive, expect, open, overflow, tab, test } from "./site.ts";
 
-/** Controls that stick out of the card, or are too small to touch. */
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/** Controls that stick out of the card. */
 const faults = (page: Page, id: string) =>
   page.locator(`#p-${id}`).evaluate((card) => {
     const z = card.getBoundingClientRect();
@@ -34,11 +36,11 @@ test("a demo is fetched only when its tab is wanted", async ({ page }) => {
   page.on("request", (r) => files.push(new URL(r.url()).pathname));
   await open(page);
   await page.waitForTimeout(300);
-  expect(files.filter((f) => /\/(fin|try|rbi|lum|cha)\./.test(f))).toEqual([]);
+  expect(files.filter((f) => /\/(fin|try|rbi|lum|cha)\.[^/]+\.js$/.test(f))).toEqual([]);
   await page.locator("#t-lum-2").hover();
-  await expect.poll(() => files.filter((f) => /\/lum\./.test(f)).length).toBe(1);
+  await expect.poll(() => files.filter((f) => /\/lum\.[^/]+\.js$/.test(f)).length).toBe(1);
   await tab(page, "lum", 2);
-  expect(files.filter((f) => /\/lum\./.test(f))).toHaveLength(1);
+  expect(files.filter((f) => /\/lum\.[^/]+\.js$/.test(f))).toHaveLength(1);
 });
 
 test("a demo that cannot be loaded says so, and loads on the next try", async ({ page, problems }) => {
@@ -152,12 +154,40 @@ test("chatbot: answers from the file, refuses a bad one, and reads the visitor's
   await d.getByPlaceholder("Type a question").fill("total orders in march");
   await page.keyboard.press("Enter");
   await expect(d).toContainText(/Total orders in March is/i);
-  await d.locator('input[type="file"]').setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("city,sales\nPune,10\nDelhi,<img src=x onerror=alert(1)>\nIndore,30\n") });
+  await d.locator('input[type="file"]').setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("city,sales\nPune,10\n<img src=x onerror=alert(1)>,5\nIndore,30\n") });
   await expect(d).toContainText("mine.csv");
   await d.getByPlaceholder("Type a question").fill("total sales");
   await page.keyboard.press("Enter");
-  await expect(d).toContainText(/40/);
+  await expect(d).toContainText("Total sales is 45");
   await expect(d.locator('img[src="x"]')).toHaveCount(0);
+});
+
+for (const height of [600, 720])
+  test(`every control of every card can be reached on a screen ${height} px high`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await open(page);
+    for (const id of PROJECTS)
+      for (const n of [0, 2]) {
+        await tab(page, id, n);
+        await page.waitForTimeout(100);
+        await arrive(page, id);
+        const last = await page.locator(`#p-${id}`).evaluate((c) => ({ end: c.getBoundingClientRect().bottom, screen: innerHeight, next: c.nextElementSibling?.getBoundingClientRect().top ?? Infinity }));
+        expect(last.end, `${id} ${n}`).toBeLessThanOrEqual(last.screen);
+        expect(last.next, `${id} ${n}`).toBeGreaterThanOrEqual(last.end);
+      }
+  });
+
+test("a control the keyboard enters is never covered by the next card", async ({ page }) => {
+  await open(page);
+  await arrive(page, "try");
+  await page.locator("#t-try-0").focus();
+  await page.keyboard.press("Shift+Tab");
+  const inside = await page.evaluate(() => {
+    const e = document.activeElement!;
+    const b = e.getBoundingClientRect();
+    return { card: e.closest(".card")?.id, seen: e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };
+  });
+  expect(inside).toEqual({ card: "p-fin", seen: true });
 });
 
 test("Lumen is named in its own project entry and nowhere else", async ({ page }) => {

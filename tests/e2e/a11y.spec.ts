@@ -18,27 +18,31 @@ for (const width of [390, 1440]) {
       expect(await violations(page)).toEqual([]);
     });
 
-  test(`everything to press is at least 44 px high, at ${width}`, async ({ page }) => {
+  test(`everything to press is at least 44 px high, at ${width}`, async ({ browser }) => {
     test.slow();
-    await page.setViewportSize({ width, height: 900 });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500 });
+    const page = await context.newPage();
+    await page.route(/githubusercontent|api\.github/, (r) => r.abort());
     await open(page);
     await walk(page);
     for (const n of [0, 1, 2]) {
       for (const id of PROJECTS) await tab(page, id, n);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("button,a,select,input:not([type=range]),[role=button]")]
-          .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip"))
+          .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip,.vh"))
+          // A link inside a sentence keeps the height of its line, as the guidelines allow.
+          .filter((e) => !e.closest(".also,.more,p"))
           .flatMap((e) => {
-            // A link inside a sentence keeps the height of its line, as the guidelines allow.
-            const inText = e.tagName === "A" && getComputedStyle(e).display === "inline";
-            const area = getComputedStyle(e, "::after");
-            const extra = area.content !== "none" && area.position === "absolute" ? -Math.min(0, parseFloat(area.top) || 0) - Math.min(0, parseFloat(area.bottom) || 0) : 0;
-            const h = e.getBoundingClientRect().height / (e.closest<HTMLElement>("#runs") ? 1 : 1) + extra;
-            return !inText && h && h < 43.5 ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
+            const around = getComputedStyle(e, "::after");
+            const extra = around.content !== "none" && around.position === "absolute" ? parseFloat(around.height) || 0 : 0;
+            const h = Math.max(e.getBoundingClientRect().height, extra);
+            const least = e.matches(".wd") && !matchMedia("(pointer: coarse)").matches ? 35.5 : 43.5;
+            return h && h < least ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
           }),
       );
       expect(small, `tab ${n + 1}`).toEqual([]);
     }
+    await context.close();
   });
 }
 

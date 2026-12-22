@@ -370,3 +370,9 @@
     color: #c9d5f3;
   }
 }
+/* Skill words are 36 px high for a mouse. A finger gets 44. */
+@media (pointer: coarse) {
+  .wd:is(button) {
+    min-height: 44px;
+  }
+}

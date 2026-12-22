@@ -50,7 +50,7 @@ export function mount(el, { flat } = {}) {
     )
     .join("")}</div></section>
 <svg class="wires" aria-hidden="true">${CLAIMS.map((c) => (c.metric ? `<path data-w="${c.id}"/>` : "")).join("")}</svg>
-<section class="line" aria-label="Checks"><div class="heads"><span></span>${CHECKS.map((k) => `<button role="switch" aria-checked="true" aria-label="${NAME[k]}" data-k="${k}"><b>${SH[k]}</b><i></i></button>`).join("")}</div><div class="lanes"><div class="bars">${CHECKS.map((k) => `<i data-b="${k}"></i>`).join("")}</div>${CLAIMS.map((c, n) => `<div class="lane" data-l="${c.id}"><button class="cl" data-c="${c.id}" aria-haspopup="dialog"><span>${c.name}</span><b></b></button>${CHECKS.map((k) => `<button class="mk" data-m="${c.id} ${k}" tabindex="-1"></button>`).join("")}<em class="chip" aria-hidden="true"></em></div>`).join("")}</div></section>
+<section class="line" aria-label="Checks"><div class="heads"><span></span>${CHECKS.map((k) => `<button role="switch" aria-checked="true" aria-label="${NAME[k]}" data-k="${k}"><b>${SH[k]}</b><i></i></button>`).join("")}</div><div class="lanes"><div class="bars">${CHECKS.map((k) => `<i data-b="${k}"></i>`).join("")}</div>${CLAIMS.map((c, n) => `<div class="lane" data-l="${c.id}"><button class="cl" data-c="${c.id}" aria-haspopup="dialog"><span>${c.name}</span> <b></b></button>${CHECKS.map((k) => `<button class="mk" data-m="${c.id} ${k}" tabindex="-1"></button>`).join("")}<em class="chip" aria-hidden="true"></em></div>`).join("")}</div></section>
 <section class="paper report" aria-label="Report"><div class="ph"><b>Report</b><span class="st"></span></div><p class="txt"></p><div class="rb2" aria-hidden="true">${["r0", "r1"].map((k) => `<div><span>${k === "r0" ? 2024 : 2025}</span><i data-g="${k}"></i></div>`).join("")}</div></section></div>
 <div class="res"><div class="n"><b data-n="c">0</b><span>errors<br>caught</span></div><div class="n p"><b data-n="p">0</b><span>errors<br>published</span></div><p class="out" aria-live="polite"></p></div>
 <div class="ctl"><button class="pri" data-a="all">Break all</button><button data-a="clear">Fix all</button><button data-a="play"></button><button data-a="step">Step</button><button data-a="twice" aria-pressed="false">Re-check every figure</button></div>
@@ -80,7 +80,7 @@ export function mount(el, { flat } = {}) {
       L.querySelector(".cl b").textContent = show(R.L[c.id]);
       L.querySelector(".cl").setAttribute(
         "aria-label",
-        `${c.name}, the agent wrote ${show(R.L[c.id])}${w ? ", wrong" : ""}. ${mist[c.id] ? "Change the mistake" : "Break it"}`,
+        `${c.name} ${show(R.L[c.id])}, written by the agent${w ? ", wrong" : ""}. ${mist[c.id] ? "Change the mistake" : "Break it"}`,
       );
       for (const k of CHECKS) {
         const r = R.R[c.id][k],

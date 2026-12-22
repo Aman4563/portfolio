@@ -636,3 +636,10 @@
 .d-rbi.r-mini svg.r-mb text {
   stroke-width: 11px;
 }
+/* The status keeps its own line, so a longer date never pushes the picture down. */
+@media (max-width: 520px) {
+  .d-rbi.r-mini .r-mh {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

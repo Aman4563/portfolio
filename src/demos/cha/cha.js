@@ -320,8 +320,9 @@ export function mount(root, { flat } = {}) {
       a.style.height = `${(s.fresh / max) * 100}%`;
       c.style.height = `${((s.total - s.fresh) / max) * 100}%`;
       add(h, a, c);
-      add(b, E("span", "", s.total < 1000 ? s.total : `${(s.total / 1000).toFixed(s.total < 9950 ? 1 : 0)}k`), h);
-      b.setAttribute("aria-label", `Packet ${i + 1}: ${size(s)}, ${N(s.total - s.fresh)} sent before. Read it.`);
+      const short = s.total < 1000 ? `${s.total}` : `${(s.total / 1000).toFixed(s.total < 9950 ? 1 : 0)}k`;
+      add(b, E("span", "", short), h);
+      b.setAttribute("aria-label", `${short}, packet ${i + 1}: ${size(s)}, ${N(s.total - s.fresh)} sent before. Read it.`);
       b.title = `Packet ${i + 1}: ${size(s)}`;
       add(cols, b);
     });

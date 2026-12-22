@@ -29,7 +29,7 @@ const skip = loadPolicy().bannedWords.map(wordHash).join(" ");
             <div class="afx"><dt>After</dt><dd>{f.after}</dd></div>
           </dl>
           <a href={prUrl(f.repo, f.number)} aria-label={`Read the change to ${f.name}`}>Read the change</a>
-          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} aria-label={`Read the other change to ${f.name}`}>Read it</a></p>}
+          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} aria-label={`Read it: the other change to ${f.name}`}>Read it</a></p>}
         </article>
       ))
     }

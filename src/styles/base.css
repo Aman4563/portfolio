@@ -204,3 +204,16 @@ h4 {
     margin-top: 64px;
   }
 }
+/* Room to press: at least 44 px high, without changing how anything looks. */
+:is(header, .lk, .ofx, .city, .pf) a:not(.btn),
+:is(.sw, .seg, .lk) button {
+  position: relative;
+}
+:is(header, .lk, .ofx, .city, .pf) a:not(.btn)::after,
+:is(.sw, .seg, .lk) button::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}

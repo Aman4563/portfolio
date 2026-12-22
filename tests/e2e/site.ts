@@ -44,9 +44,19 @@ export async function walk(page: Page) {
     scrollTo(0, 0);
   });
 }
+/** Scrolls to where a card has just arrived, before the next one slides over it. */
+export const arrive = (page: Page, id: string) =>
+  page.locator(`#p-${id}`).evaluate((card) => {
+    let y = card.parentElement!.getBoundingClientRect().top + scrollY;
+    for (let e = card.previousElementSibling as HTMLElement | null; e; e = e.previousElementSibling as HTMLElement | null) y += e.offsetHeight + parseFloat(getComputedStyle(e).marginBottom);
+    const top = parseFloat(getComputedStyle(card).top) || 60;
+    scrollTo(0, y - top);
+  });
 /** Opens a project's tab: 0 Overview, 1 How it works, 2 Try it. Waits for the demo's own file. */
 export async function tab(page: Page, id: string, n: number) {
+  await arrive(page, id);
   await page.locator(`#t-${id}-${n}`).click();
   if (n === 2) await expect(page.locator(`#v-${id}-2 .d-${id}`)).toBeVisible();
   if (n === 1) await expect(page.locator(`#v-${id}-1 .nd`).first()).toBeVisible();
+  await arrive(page, id); // the card may have grown
 }
