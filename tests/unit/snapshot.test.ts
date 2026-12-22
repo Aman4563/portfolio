@@ -109,6 +109,12 @@ describe("what cannot be true", () => {
     expect(implausible(sample(), s)).not.toBe("");
     expect(newer(sample(), s, NOW)).toBeNull();
   });
+  it("is refused when most of a short list of fixes disappears", () => {
+    const list = (n: number) => ({ ...sample(), merged: Array.from({ length: n }, (_, i) => ({ ...sample().merged[0], n: i + 1, u: `https://github.com/one/app/pull/${i + 1}` })) });
+    expect(implausible(list(9), list(4))).toBe("merged fixes disappeared");
+    expect(implausible(list(9), list(8))).toBe("");
+    expect(implausible(list(1), list(1))).toBe("");
+  });
   it("lets small falls and new years through", () => {
     expect(newer(sample(), next((s) => (s.stars["one/app"] = 1490)), NOW)).not.toBeNull();
     expect(newer(sample(), next((s) => year(s, 360)), NOW)).not.toBeNull();

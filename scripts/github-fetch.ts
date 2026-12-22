@@ -1,7 +1,7 @@
 // Gathers every GitHub number on the page into one snapshot (src/lib/snapshot.ts). Only public data is read. Each part
 // is read on its own: one that fails, or that cannot be true, keeps the value of the previous snapshot.
 import type { Policy } from "../src/lib/schema.ts";
-import { addDays, badPeriod, fell, indiaDay, ownerSkipped, prUrl, recentFrom, shown, wordHash, type Merged, type Period, type Snapshot } from "../src/lib/snapshot.ts";
+import { addDays, badPeriod, fell, indiaDay, listFell, ownerSkipped, prUrl, recentFrom, shown, wordHash, type Merged, type Period, type Snapshot } from "../src/lib/snapshot.ts";
 
 const API = "https://api.github.com";
 const MAX_PAGES = 10; // the search API stops at 1,000 results
@@ -189,7 +189,7 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
       return kept;
     },
     previous?.merged.filter((m) => !ownerSkipped(m.r, policy.excludeOwners)),
-    (a, b) => fell(a.length, b.length) && `only ${b.length} of ${a.length}`,
+    (a, b) => listFell(a.length, b.length) && `only ${b.length} of ${a.length}`,
   );
   const hidden = new Set<string>();
   for (const r of new Set(list.map((m) => m.r))) {

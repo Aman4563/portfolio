@@ -1,5 +1,5 @@
 // The per-visit check with the GitHub API: stars and newly merged fixes. No DOM here, so it is tested on its own.
-import { fell, indiaDay, ownerSkipped, parseMerged, parseSnapshot, prUrl, shown, type Merged, type Snapshot } from "./snapshot.ts";
+import { fell, listFell, indiaDay, ownerSkipped, parseMerged, parseSnapshot, prUrl, shown, type Merged, type Snapshot } from "./snapshot.ts";
 
 const API = "https://api.github.com/";
 const LOGIN = "Aman4563";
@@ -22,7 +22,7 @@ export function parseLive(raw: unknown, base: Snapshot, now = Date.now()): Live 
   // The rest of the snapshot stays, so checking the whole of it checks these parts with the same rules.
   const s = parseSnapshot({ ...base, merged, stars, about }, now);
   // Far fewer merged fixes than the page already shows means a partial answer.
-  return s && !fell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars, about: s.about } : null;
+  return s && !listFell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars, about: s.about } : null;
 }
 
 export async function getJson(url: string, accept = "application/json"): Promise<unknown> {

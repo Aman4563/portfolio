@@ -130,6 +130,9 @@ export function parseSnapshot(raw: unknown, now = Date.now()): Snapshot | null {
 /** A count that dropped to nothing, or by more than a fifth: GitHub answered badly, it did not happen. */
 export const fell = (before: number, after: number, keep = 0.8): boolean => (before > 0 && after === 0) || (before >= 20 && after < before * keep);
 
+/** Merged fixes stay merged, so a list that lost more than half is a partial answer, however short it was. */
+export const listFell = (before: number, after: number): boolean => fell(before, after) || after * 2 < before;
+
 /** Why a period cannot follow the one before it, or an empty string. */
 export function badPeriod(before: Period, after: Period): string {
   // A moving twelve months can lose a busy week, so only a halving is odd there.
@@ -145,7 +148,7 @@ export function implausible(before: Snapshot, after: Snapshot): string {
     const why = badPeriod(p, after.act[key]);
     if (why) return `${key}: ${why}`;
   }
-  if (fell(before.merged.length, after.merged.length)) return "merged fixes disappeared";
+  if (listFell(before.merged.length, after.merged.length)) return "merged fixes disappeared";
   for (const [repo, n] of Object.entries(before.stars)) if (Object.hasOwn(after.stars, repo) && fell(n, after.stars[repo])) return `stars of ${repo} fell`;
   for (const k of ["prs", "releases"] as const) if (fell(before.fin[k], after.fin[k])) return `finresearch ${k} fell`;
   return "";
