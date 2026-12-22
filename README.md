@@ -21,15 +21,17 @@ Numbers in the demos and in the opening scene that are simulated say so on the p
 
 ## How the GitHub numbers stay fresh
 
-Each layer replaces the one before only when its answer is complete, valid and newer. If it is not, the page keeps what
+Each layer replaces the one before only when its answer is valid, believable and newer. If it is not, the page keeps what
 it has and says nothing. The page always states the date of the numbers it shows.
 
 1. **Build.** `npm run data` reads the GitHub API into `data/github.json` (not committed). The build puts it in the HTML.
 2. **Daily.** `.github/workflows/data.yml` runs the same script every morning and publishes the file on the `data` branch,
-   which holds that one file in one commit. The page fetches it. No deploy and no secret is needed.
-3. **Per visit.** Once per browser session the page asks the GitHub API for stars and newly merged fixes.
+   which holds that one file in one commit. The page fetches it. No deploy and no secret is needed. A part GitHub does
+   not answer for keeps its last good value and shows as a warning on the run; a run that could read nothing fails.
+3. **Per visit.** Once per browser session the page asks the GitHub API for stars, descriptions and newly merged fixes.
 
-`src/lib/snapshot.ts` defines the file and refuses anything that does not fit. Titles from other repositories are shown
+`src/lib/snapshot.ts` defines the file and refuses anything that does not fit, and any number that fell to
+zero or dropped sharply. Titles and descriptions from other repositories are shown
 as text, never as HTML.
 
 GitHub stops scheduled workflows in a public repository after 60 days without activity. If that happens, enable them
@@ -53,13 +55,14 @@ npm ci
 GITHUB_TOKEN=... npm run data   # write data/github.json
 npm run dev         # local server
 npm run build       # static build into dist/
+npx playwright install chromium webkit firefox   # once, for the browser tests
 npm run verify      # types, build, unit tests (some read dist/) and browser tests
 npm run lhci        # Lighthouse, mobile, median of three runs
 npm run linkcheck   # every link in dist/, external ones included
 npm run og          # draw the share card and the home screen icon again
 
 # Smoke test against a deployed site
-SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts
+SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts --project=chromium
 ```
 
 ## License
