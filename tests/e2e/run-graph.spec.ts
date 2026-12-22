@@ -152,17 +152,16 @@ test("animates while on screen, pauses off screen and while the tab is hidden", 
   await expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 20_000 });
   await expect.poll(() => framesIn(page, 1000), { timeout: 10_000 }).toBeGreaterThan(10);
   // It really moves: a node's position and a pulse change between two moments.
-  const owner = node(page, "repo:finresearch");
-  const a = await owner.getAttribute("transform");
-  await page.waitForTimeout(700);
-  expect(await owner.getAttribute("transform")).not.toBe(a);
+  const fin = node(page, "repo:finresearch");
+  const a = await fin.getAttribute("transform");
+  await expect.poll(() => fin.getAttribute("transform"), { timeout: 5000 }).not.toBe(a);
   await expect.poll(() => fx(page).locator('.rg-pulse[visibility="visible"]').count(), { timeout: 6000 }).toBeGreaterThan(0);
   // Off screen: the loop stops.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(1500);
-  const stillB = await owner.getAttribute("transform");
+  const stillB = await fin.getAttribute("transform");
   expect(await framesIn(page, 1000)).toBeLessThanOrEqual(2);
-  expect(await owner.getAttribute("transform")).toBe(stillB);
+  expect(await fin.getAttribute("transform")).toBe(stillB);
   // Back on screen, then the tab hidden: stops again.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => framesIn(page, 1000), { timeout: 10_000 }).toBeGreaterThan(10);

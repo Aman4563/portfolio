@@ -90,8 +90,20 @@ test("scrolling the whole page under a parked pointer never requests three.js", 
   page.on("request", (r) => requested.push(r.url()));
   await page.goto("/");
   await ready(page);
-  // The pointer rests mid-window while the wheel scrolls every section, the galaxy included, underneath it.
-  await page.mouse.move(900, 400);
+  // The pointer rests mid-window, in the galaxy's column, while the wheel scrolls the page underneath it.
+  const col = (await stage(page).boundingBox())!;
+  const at = { x: Math.round(col.x + col.width / 2), y: 400 };
+  await page.mouse.move(at.x, at.y);
+  const onStage = () => page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest(".galaxy-stage"), at);
+  // Down until the stage itself is under the resting pointer; it stays there a while (the browser re-hit-tests after
+  // a scroll and sends pointerenter and a zero-movement pointermove).
+  for (let i = 0; i < 80 && !(await onStage()); i++) {
+    await page.mouse.wheel(0, 150);
+    await page.waitForTimeout(40);
+  }
+  expect(await onStage(), "the stage must pass under the pointer").toBe(true);
+  await page.waitForTimeout(600);
+  // Then on past it to the end of the page.
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += 500) {
     await page.mouse.wheel(0, 500);

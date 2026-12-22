@@ -1,5 +1,6 @@
-// Embedding galaxy (the Knowledge map block below Runs), framework-free. The tabs, legend and List view are server-rendered by Galaxy.astro; this wires them,
-// paints a 2D canvas at idle after load, and swaps in three.js only once the visitor reaches for the stage.
+// Embedding galaxy (the Knowledge map block, below Runs), framework-free. The tabs, legend and List view are
+// server-rendered by Galaxy.astro; this wires them, paints a 2D canvas at idle after load, and swaps in three.js only
+// once the visitor reaches for the stage.
 import type { GalaxySource } from "../lib/schema.ts";
 import { prefersReducedMotion } from "../lib/motion-pref.ts";
 import { colorCss, rgbFor, SOURCE_LABEL, type ColorItem, type ColorMode } from "./galaxy-colors.ts";
