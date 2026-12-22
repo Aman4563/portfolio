@@ -671,6 +671,28 @@ test("a printout shows every role's dot as the server draws it", async ({ page }
   expect(new Set(dots.map((d) => d.join()))).toEqual(new Set([dots[0].join()]));
 });
 
+test("at 400% zoom (a 320 x 256 viewport) nothing stays held back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto("/");
+  await motionReady(page);
+  // Down the whole page in steps of half the viewport, each position rendered (two frames) before the next, as a
+  // reader would see it; then let everything settle. Every element taller than the viewport is in view at some point.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= height; y += 128) {
+    await page.evaluate(
+      (top) =>
+        new Promise<void>((done) => {
+          window.scrollTo(0, top);
+          requestAnimationFrame(() => requestAnimationFrame(() => done()));
+        }),
+      y,
+    );
+  }
+  await expect.poll(() => heldBack(page), { timeout: 20_000 }).toEqual([]);
+  await expectHeatmapAtRest(page);
+});
+
 test.describe("heatmap on narrow screens", () => {
   for (const width of [320, 280]) {
     test(`ripples in from the latest weeks and ends fully shown (${width}px)`, async ({ page }) => {
