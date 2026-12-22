@@ -9,35 +9,59 @@ interface Props {
 
 const { sections } = Astro.props;
 const resume = loadResume();
-const nav = sections.filter((s) => s.nav).map((s) => [s.nav!, `#${s.id}`]);
+const nav = sections.filter((s) => s.nav).map((s) => ({ label: s.nav!, href: `#${s.id}`, num: String(s.index).padStart(2, "0") }));
 ---
 
 <header class="site-header">
+  <!-- Marks the header for the compact layout before any of it is parsed, so the first paint is already compact (no
+       shift). Without JavaScript the mark never comes, the menu button stays hidden and the links stay in the bar. -->
+  <script is:inline>document.currentScript.parentElement.setAttribute("data-menu", "");</script>
   <div class="bar">
     <a class="logo" href="#main">aman.yadav<span class="caret" aria-hidden="true"></span></a>
-    <nav aria-label="Primary">
-      <ul>
-        {nav.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
-      </ul>
-    </nav>
-    <div class="bar-actions">
-      <span class="clock" data-src="clock">
-        <span class="dot" aria-hidden="true"></span>
-        <span>Gurugram <b data-clock></b></span>
-        <span class="clock-gap">· <span data-clock-gap></span></span>
-      </span>
-      <button type="button" class="pill" id="summary-open" aria-haspopup="dialog">Summary</button>
-      <a class="pill" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
-      <button type="button" class="pill theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
-      <script is:inline>
-        (function () {
-          var b = document.getElementById("theme-toggle");
-          var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-          b.setAttribute("aria-label", "Switch to " + next + " theme");
-          b.textContent = next === "light" ? "Light" : "Dark";
-        })();
-      </script>
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-menu">
+      <span class="menu-icon" aria-hidden="true"><span></span><span></span></span>
+      Menu
+    </button>
+    <div class="menu" id="site-menu">
+      <nav aria-label="Primary" data-src="ui">
+        <ul>
+          {
+            nav.map(({ label, href, num }, i) => (
+              <li style={`--i:${i}`}>
+                <a href={href}>
+                  <span class="nav-num" aria-hidden="true">{num}</span>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <div class="bar-actions">
+        <span class="clock" data-src="clock">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Gurugram <b data-clock></b></span>
+          <span class="clock-gap">· <span data-clock-gap></span></span>
+        </span>
+        <button type="button" class="pill" id="summary-open" aria-haspopup="dialog">Summary</button>
+        <a class="pill" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
+        <button type="button" class="pill theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
+        <script is:inline>
+          (function () {
+            var b = document.getElementById("theme-toggle");
+            var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+            b.setAttribute("aria-label", "Switch to " + next + " theme");
+            b.textContent = next === "light" ? "Light" : "Dark";
+          })();
+        </script>
+      </div>
     </div>
+    <!-- The compact bar's clock: the dot and the time, with the city for screen readers. The full clock above, in the
+         panel, is hidden there. -->
+    <span class="clock clock-mini" data-src="clock">
+      <span class="dot" aria-hidden="true"></span>
+      <span><span class="clock-city">Gurugram </span><b data-clock></b></span>
+    </span>
   </div>
 </header>
 
@@ -45,10 +69,242 @@ const nav = sections.filter((s) => s.nav).map((s) => [s.nav!, `#${s.id}`]);
   import { initThemeToggle } from "../scripts/theme.ts";
   import { initClocks } from "../scripts/clock.ts";
   import { initHeaderGlass } from "../scripts/header-glass.ts";
+  import { initHeaderMenu } from "../scripts/header-menu.ts";
   const button = document.getElementById("theme-toggle");
   if (button instanceof HTMLButtonElement) initThemeToggle(button);
-  // The header's own clock; Contact drives its clock itself.
+  // The header's own clocks; Contact drives its clock itself.
   const header = document.querySelector(".site-header");
   if (header) initClocks(header);
   initHeaderGlass(document);
+  initHeaderMenu(document);
 </script>
+
+<style>
+  /* From 1001 px the bar is exactly the full one in src/styles/global.css: the panel wrapper lays its children out as
+     the bar's own (display: contents), and the button, the compact clock and the link numbers do not render. The same
+     holds at every width without JavaScript, where the header never gets [data-menu]. */
+  .menu {
+    display: contents;
+  }
+  .menu-btn,
+  .clock-mini,
+  .nav-num {
+    display: none;
+  }
+
+  /* Up to 1000 px, with JavaScript: one row of logo, clock and menu button; the links and actions drop down in a
+     panel under the bar. aria-expanded on the button is the only state. */
+  @media (max-width: 1000px) {
+    .site-header[data-menu] .bar {
+      flex-wrap: nowrap;
+      gap: 10px;
+      min-height: 56px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    .site-header[data-menu] .clock-mini {
+      display: flex;
+      order: 1;
+      margin-left: auto;
+      padding: 6px 11px;
+    }
+    .site-header[data-menu] .menu-btn {
+      order: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 0 15px 0 13px;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line2);
+      border-radius: 999px;
+      font: 12px var(--mono);
+      cursor: pointer;
+    }
+    .menu-btn:hover,
+    .menu-btn[aria-expanded="true"] {
+      border-color: var(--blue);
+    }
+    .menu-btn:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .menu-icon {
+      position: relative;
+      width: 14px;
+      height: 10px;
+    }
+    .menu-icon > span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      border-radius: 1px;
+      background: currentColor;
+      transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .menu-icon > span:first-child {
+      top: 2px;
+    }
+    .menu-icon > span:last-child {
+      bottom: 2px;
+    }
+    .menu-btn[aria-expanded="true"] .menu-icon > span:first-child {
+      transform: translateY(2.25px) rotate(45deg);
+    }
+    .menu-btn[aria-expanded="true"] .menu-icon > span:last-child {
+      transform: translateY(-2.25px) rotate(-45deg);
+    }
+
+    /* The panel hangs from the sticky header (its containing block), over the page. */
+    .site-header[data-menu] .menu {
+      position: absolute;
+      z-index: 1; /* above the scrim below, which starts at the same edge */
+      top: 100%;
+      left: 0;
+      right: 0;
+      display: block;
+      max-height: calc(100dvh - 56px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 4px 32px 22px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 28px 48px -28px var(--menu-shadow);
+      /* Open, it unrolls down from the bar (the clip reaches past the bottom edge to keep the shadow). */
+      clip-path: inset(0 0 -64px 0);
+      transition:
+        clip-path 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+        visibility 0s;
+    }
+    /* Below the panel the page dims. It hangs from the header, not the panel, which scrolls on a short screen and
+       would clip it; a press on it targets the header, outside the panel, and closes the menu
+       (src/scripts/header-menu.ts). Absolute rather than fixed: the scrolled header's backdrop-filter would make the
+       header its containing block. */
+    .site-header[data-menu]::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      background: var(--menu-scrim);
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity 0.16s ease-in,
+        visibility 0s linear 0.16s;
+    }
+    .site-header[data-menu]:has(.menu-btn[aria-expanded="true"])::after {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 0.24s ease-out;
+    }
+    .site-header[data-menu] .menu-btn[aria-expanded="false"] + .menu {
+      visibility: hidden;
+      clip-path: inset(0 0 100% 0);
+      pointer-events: none;
+      transition:
+        clip-path 0.2s cubic-bezier(0.4, 0, 1, 1),
+        visibility 0s linear 0.2s;
+    }
+
+    .site-header[data-menu] nav ul {
+      display: block;
+      padding: 0;
+      font-size: inherit;
+    }
+    .site-header[data-menu] nav li {
+      border-bottom: 1px solid var(--line);
+      transition:
+        opacity 0.3s ease-out calc(var(--i) * 45ms + 40ms),
+        transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 45ms + 40ms);
+    }
+    /* Closing, the links fade with the panel; they are set back for the next opening once it has gone. */
+    .site-header[data-menu] .menu-btn[aria-expanded="false"] + .menu li {
+      opacity: 0;
+      transform: translateY(-10px);
+      transition:
+        opacity 0.12s ease-in,
+        transform 0s linear 0.2s;
+    }
+    .site-header[data-menu] nav a {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding: 13px 0 12px;
+      color: var(--text);
+      font: 300 26px/1.15 var(--serif-display);
+      font-variation-settings: "opsz" 144;
+      letter-spacing: -0.01em;
+    }
+    .site-header[data-menu] nav a:hover {
+      color: var(--blue);
+    }
+    .site-header[data-menu] .nav-num {
+      display: inline;
+      min-width: 2.4ch;
+      color: var(--muted);
+      font: 11px var(--mono);
+      letter-spacing: 0.1em;
+    }
+    .site-header[data-menu] .bar-actions {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      margin-top: 18px;
+    }
+    .site-header[data-menu] .bar-actions .clock {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .site-header[data-menu] .menu {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+  }
+  /* Narrow phones: the city stays for screen readers only. */
+  @media (max-width: 419px) {
+    .clock-city {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header[data-menu] .menu,
+    .site-header[data-menu]::after,
+    .site-header[data-menu] nav li,
+    .menu-icon > span {
+      transition: none !important;
+    }
+  }
+  @media (forced-colors: active) {
+    .menu-icon > span {
+      background: ButtonText;
+    }
+    .site-header[data-menu]::after {
+      display: none;
+    }
+  }
+
+  :global(:root),
+  :global(:root[data-theme="dark"]) {
+    --menu-scrim: rgb(0 0 0 / 0.55);
+    --menu-shadow: rgb(0 0 0 / 0.65);
+  }
+  :global(:root[data-theme="light"]) {
+    --menu-scrim: rgb(15 19 24 / 0.28);
+    --menu-shadow: rgb(15 19 24 / 0.22);
+  }
+  /* In-page jumps clear the compact bar (56 px) instead of the taller wrapped one global.css allows for. */
+  @media (max-width: 1000px) {
+    :global(html:has(.site-header[data-menu])) {
+      scroll-padding-top: 72px;
+    }
+  }
+</style>

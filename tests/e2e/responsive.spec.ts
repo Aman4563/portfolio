@@ -33,9 +33,14 @@ for (const vp of VIEWPORTS) {
       await page.goto("/");
       const hrefs = await page.locator("header nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
       expect(hrefs.length).toBe(5);
+      // Up to 1000 px the links sit behind the menu button (tests/e2e/header.spec.ts), which closes after each jump.
+      const menu = page.locator(".site-header .menu-btn");
+      const compact = vp.width <= 1000;
+      await expect(menu).toBeVisible({ visible: compact });
       const hidden: string[] = [];
       for (const href of hrefs) {
         await page.evaluate(() => window.scrollTo(0, 0));
+        if (compact) await menu.click();
         await page.locator(`header nav a[href="${href}"]`).click();
         await expect(page).toHaveURL(new RegExp(`${href}$`));
         const gap = await page.evaluate((id) => {
