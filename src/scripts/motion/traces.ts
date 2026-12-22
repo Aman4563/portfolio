@@ -28,6 +28,10 @@ export function init(root: Document, below: Below = belowNow): () => void {
   }
   return () => {
     io.disconnect();
-    for (const t of traces) t.classList.remove("is-pending", "is-drawing");
+    for (const t of traces) {
+      t.classList.remove("is-pending", "is-drawing");
+      // A wipe in flight would otherwise run its course.
+      for (const a of t.getAnimations({ subtree: true })) a.cancel();
+    }
   };
 }

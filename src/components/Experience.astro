@@ -45,7 +45,7 @@ const { index } = Astro.props;
       <h3>{`${r.company.name} (${r.company.legal})`}</h3>
       <p class="xp-meta">{`${range(r.company.start, null)} · ${r.location.split(",")[0]}`}</p>
     </header>
-    <ol class="timeline" data-reveal>
+    <ol class="timeline" data-reveal data-timeline>
       {r.roles.map((role) => (
         <li>
           <article class="role">

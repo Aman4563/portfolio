@@ -29,7 +29,7 @@ const { index } = Astro.props;
       <thead>
         <tr><th scope="col">Project</th><th scope="col">Pull request</th><th scope="col">Merged</th><th scope="col">Changes</th></tr>
       </thead>
-      <tbody data-reveal>
+      <tbody data-reveal="slide">
         {merged.map((p) => (
           <tr>
             <td class="os-repo">{p.repo}</td>

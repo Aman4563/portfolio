@@ -12,11 +12,11 @@ const url = (p: { repo: string; path: string }) => `https://github.com/Aman4563/
 <div class="skills" data-src="skills">
   <h3>Skills, with evidence</h3>
   <p class="sk-note">Linked skills open the file in my repos that uses them.</p>
-  <div class="sk-groups" data-reveal>
+  <div class="sk-groups">
     {skills.groups.map((g, i) => (
       <div class="sk-group">
         <h4 id={`sk-${i}`}>{g.name}</h4>
-        <ul class="chips" aria-labelledby={`sk-${i}`}>
+        <ul class="chips" aria-labelledby={`sk-${i}`} data-reveal="chip">
           {g.items.map((it) => {
             const p = proof.get(it.name);
             return (

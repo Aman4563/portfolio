@@ -1,11 +1,13 @@
 // Section h2s decode from glyphs into their text when they first enter view. The heading's own text never changes: it
 // turns transparent while an aria-hidden overlay, one absolutely placed box per word, cycles glyphs and settles on the
-// real letters. Each word box sits exactly over its word, so nothing reflows and nothing shifts.
+// real letters. Each word box sits exactly over its word, so nothing reflows and nothing shifts. Once the letters
+// settle, a band of light sweeps once across the italic words (.em-sweep in src/styles/motion.css).
 import { add, belowNow, type Below } from "./loop.ts";
 
 const DURATION = 600;
 const GLYPHS = "0123456789<>/+=*"; // no letters: a passing frame can never spell a word
 const FLIP = 50; // ms between glyph changes, so it reads as a decode rather than flicker
+const SWEEP = 1300; // ms, the length of the em-sweep animation in motion.css; the timer ends it if it never ran
 
 interface Word {
   box: HTMLSpanElement;
@@ -81,6 +83,21 @@ function decode(h2: HTMLElement, done: () => void) {
   });
 }
 
+/** Runs the light band across the heading's italic words once, then puts the heading back as it was. */
+function sweep(h2: HTMLElement, done: () => void) {
+  if (!h2.querySelector("em")) return done();
+  h2.classList.add("em-sweep");
+  const end = () => {
+    clearTimeout(timer);
+    h2.removeEventListener("animationend", onEnd);
+    h2.classList.remove("em-sweep");
+    done();
+  };
+  const onEnd = (e: AnimationEvent) => e.animationName === "em-sweep" && end();
+  const timer = setTimeout(end, SWEEP + 200);
+  h2.addEventListener("animationend", onEnd);
+}
+
 export const FOLD = ".section > h2";
 
 export function init(root: Document, below: Below = belowNow): () => void {
@@ -97,7 +114,7 @@ export function init(root: Document, below: Below = belowNow): () => void {
         const h2 = e.target as HTMLElement;
         io.unobserve(h2);
         running.add(h2);
-        decode(h2, () => running.delete(h2));
+        decode(h2, () => sweep(h2, () => running.delete(h2)));
       }
     },
     { threshold: 0.6, rootMargin: "0px 0px -10% 0px" },
@@ -107,7 +124,7 @@ export function init(root: Document, below: Below = belowNow): () => void {
     io.disconnect();
     for (const h2 of running) {
       h2.querySelector(":scope > .decode")?.remove();
-      h2.classList.remove("decoding");
+      h2.classList.remove("decoding", "em-sweep");
     }
     running.clear();
   };

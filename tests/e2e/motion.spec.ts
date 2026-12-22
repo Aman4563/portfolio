@@ -48,6 +48,22 @@ async function startSampler(page: Page, selector: string, probe: string) {
     }) as Promise<T[]>;
 }
 
+/** The section motion hooks that hold content back until it scrolls in; each must be on the page. */
+const HOOKS = ["[data-reveal] > *", '[data-reveal="slide"] > *', '[data-reveal="chip"] > *', "[data-ripple] .hm-cell", "[data-grow] > *", "[data-timeline] > li"];
+
+/** Elements under the motion hooks that are not fully shown and in place: faded, moved, blurred or scaled. */
+const heldBack = (page: Page) =>
+  page.evaluate((hooks) => {
+    const bad: string[] = [];
+    for (const sel of hooks)
+      for (const e of document.querySelectorAll(sel)) {
+        const cs = getComputedStyle(e);
+        if (cs.opacity !== "1" || cs.transform !== "none" || cs.filter !== "none" || cs.translate !== "none" || cs.scale !== "none")
+          bad.push(`${sel}: ${(e.textContent ?? "").trim().slice(0, 30)} (${cs.opacity} ${cs.transform} ${cs.filter})`);
+      }
+    return bad;
+  }, HOOKS);
+
 async function scrollThrough(page: Page) {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y <= height; y += 350) {
@@ -171,11 +187,10 @@ test.describe("reduced motion", () => {
     await page.waitForTimeout(1000);
     expect(await page.evaluate(() => (window as unknown as { __raf: number }).__raf)).toBe(0);
 
-    // Content is fully visible and in place.
-    const hidden = await page.locator("[data-reveal] > *").evaluateAll((els) =>
-      els.filter((e) => getComputedStyle(e).opacity !== "1" || getComputedStyle(e).transform !== "none").length,
-    );
-    expect(hidden).toBe(0);
+    // Content is fully visible and in place, under every motion hook; the timeline keeps its server look.
+    for (const sel of HOOKS) expect(await page.locator(sel).count(), sel).toBeGreaterThan(0);
+    expect(await heldBack(page)).toEqual([]);
+    expect(await page.locator(".tl-live, .tl-lit, .rp-wait, .gr-wait, .em-sweep, .is-lit").count()).toBe(0);
     await expect(page.locator('.stats [data-count="98"]')).toHaveText("98%");
     // The now line goes through the same gate: no typing, no caret.
     await expect(page.locator(".now-line .now-caret")).toHaveCount(0);
@@ -254,11 +269,11 @@ test("content is visible without JavaScript", async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto("/");
   expect(await page.locator("[data-reveal] > *").count()).toBeGreaterThan(5);
-  const hidden = await page.locator("[data-reveal] > *").evaluateAll((els) =>
-    els.filter((e) => getComputedStyle(e).opacity !== "1" || getComputedStyle(e).transform !== "none").length,
-  );
-  expect(hidden).toBe(0);
+  for (const sel of HOOKS) expect(await page.locator(sel).count(), sel).toBeGreaterThan(0);
+  expect(await heldBack(page)).toEqual([]);
   await expect(page.locator('.stats [data-count="98"]')).toHaveText("98%");
+  // The motion stylesheet comes only with the motion chunk.
+  expect(await page.evaluate(() => [...document.styleSheets].some((s) => [...s.cssRules].some((r) => r.cssText.includes(".rv-chip"))))).toBe(false);
   await ctx.close();
 });
 
@@ -462,7 +477,42 @@ test("turning on reduced motion mid-session stops the layer", async ({ page }) =
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(await page.locator(".rv, .decode, .trace.is-pending, .trace.is-drawing").count()).toBe(0);
+  expect(await page.locator(".tl-live, .tl-lit, .rp-wait, .rp-live, .gr-wait, .em-sweep, .is-lit").count()).toBe(0);
+  expect(await heldBack(page)).toEqual([]);
+  expect(await page.locator(".tile").evaluateAll((ts) => ts.filter((t) => (t as HTMLElement).style.transform !== "").length)).toBe(0);
   await expect(page.locator('.stats [data-count="98"]')).toHaveText("98%");
+});
+
+test("switching reduced motion on stops the ripple, the bar and the timeline mid-flight", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await motionReady(page);
+  await page.locator("#activity .heatmap").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150); // squares mid-ripple
+  expect(await page.evaluate(() => document.getAnimations().length)).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("html")).not.toHaveAttribute("data-motion", /.*/);
+  const left = await page.evaluate(() =>
+    document.getAnimations().map((a) => {
+      const t = (a.effect as KeyframeEffect | null)?.target;
+      const name = "animationName" in a ? a.animationName : "transitionProperty" in a ? a.transitionProperty : "script";
+      return `${String(name)} on ${t?.tagName}.${t?.getAttribute("class")}`;
+    }),
+  );
+  expect(left).toEqual([]);
+  expect(await heldBack(page)).toEqual([]);
+  // No frame loop afterwards, even while scrolling the timeline.
+  await page.evaluate(() => {
+    const w = window as unknown as { __raf: number };
+    w.__raf = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => ((w.__raf += 1), raf(cb));
+  });
+  await page.locator("#experience .timeline").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __raf: number }).__raf)).toBe(0);
+  await expect(page.locator(".tl-live")).toHaveCount(0);
 });
 
 test.describe("forced colors decode", () => {
@@ -494,3 +544,164 @@ for (const width of [1024, 1100]) {
     expect(gap).toBeGreaterThanOrEqual(16);
   });
 }
+
+test.describe("section motion", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("tiles, rows and chips reveal staggered in reading order, then settle", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    // Start states: rising and blurred tiles, rows sliding from the left, chips.
+    const tile = page.locator(".tiles > *").first();
+    expect(await tile.evaluate((el) => [el.className.includes("rv"), getComputedStyle(el).filter])).toEqual([true, "blur(6px)"]);
+    const row = page.locator('#open-source tbody[data-reveal="slide"] > tr').first();
+    expect(await row.evaluate((el) => el.classList.contains("rv-slide") && getComputedStyle(el).transform)).toMatch(/^matrix\(1, 0, 0, 1, -28, 0\)$/);
+    // Chips in a group enter one after another, 60 ms apart.
+    const chips = page.locator('#experience .chips[data-reveal="chip"]').first().locator(":scope > li");
+    await chips.first().scrollIntoViewIfNeeded();
+    const delays = () => chips.evaluateAll((els) => els.slice(0, 4).map((e) => (e as HTMLElement).style.getPropertyValue("--rv-delay")));
+    await expect.poll(delays).toEqual(["0ms", "60ms", "120ms", "180ms"]);
+    // Everything settles back to the plain server markup.
+    await expect.poll(() => chips.evaluateAll((els) => els.filter((e) => e.classList.contains("rv")).length), { timeout: 4000 }).toBe(0);
+    await row.scrollIntoViewIfNeeded();
+    await expect.poll(() => row.evaluate((el) => getComputedStyle(el).transform), { timeout: 3000 }).toBe("none");
+    await expect.poll(() => row.evaluate((el) => getComputedStyle(el).filter), { timeout: 3000 }).toBe("none");
+  });
+
+  test("the heatmap ripples in week by week, oldest first", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const map = page.locator("#activity svg[data-ripple]");
+    await expect(map).toHaveClass(/rp-wait/);
+    expect(await map.locator(".hm-cell").first().evaluate((c) => getComputedStyle(c).opacity)).toBe("0");
+    // Watch three squares (the oldest week, a middle one, the latest) on every frame until the ripple is over, noting
+    // when each first shows; and in how many frames squares start, and the most that start in any one frame.
+    await map.evaluate((svg) => {
+      const cells = [...svg.querySelectorAll<SVGRectElement>("rect.hm-cell")];
+      const pick = [cells[0], cells[Math.floor(cells.length / 2)], cells[cells.length - 1]];
+      const w = window as unknown as { __rp: { seen: number[]; peak: number; frames: number; done: boolean } };
+      w.__rp = { seen: [-1, -1, -1], peak: 0, frames: 0, done: false };
+      let count = 0;
+      const tick = (now: number) => {
+        pick.forEach((c, i) => {
+          if (w.__rp.seen[i] < 0 && Number(getComputedStyle(c).opacity) > 0.5) w.__rp.seen[i] = now;
+        });
+        const n = svg.getAnimations({ subtree: true }).length;
+        w.__rp.peak = Math.max(w.__rp.peak, n - count);
+        if (n > count) w.__rp.frames += 1;
+        count = n;
+        if (svg.classList.contains("rp-wait") || svg.getAnimations({ subtree: true }).length) requestAnimationFrame(tick);
+        else w.__rp.done = true;
+      };
+      requestAnimationFrame(tick);
+    });
+    await map.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __rp: { done: boolean } }).__rp.done), { timeout: 8000 }).toBe(true);
+    const rp = await page.evaluate(() => (window as unknown as { __rp: { seen: number[]; peak: number; frames: number } }).__rp);
+    const [oldest, middle, latest] = rp.seen;
+    expect(oldest).toBeGreaterThan(0);
+    expect(middle).toBeGreaterThan(oldest);
+    expect(latest).toBeGreaterThan(middle);
+    // Started a week or a few at a time as their turns come (a slow frame starts every week that came due during it),
+    // never the whole year in one frame.
+    expect(rp.frames).toBeGreaterThanOrEqual(4);
+    expect(rp.peak).toBeLessThan(365 / 2);
+    // Then it is the server heatmap again: no wait class, no animations, every square shown.
+    await expect(map).not.toHaveClass(/rp-(wait|live)/);
+    expect(await map.locator(".hm-cell").evaluateAll((cs) => cs.filter((c) => getComputedStyle(c).opacity !== "1").length)).toBe(0);
+  });
+
+  test("the language bar grows in as one sweep", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const bar = page.locator("#activity [data-grow]");
+    await expect(bar).toHaveClass(/gr-wait/);
+    await bar.scrollIntoViewIfNeeded();
+    await expect(bar).not.toHaveClass(/gr-wait/);
+    const plan = await bar.evaluate((b) =>
+      [...b.children].map((s) => {
+        const t = s.getAnimations()[0]?.effect?.getTiming();
+        return { delay: Number(t?.delay ?? -1), duration: Number(t?.duration ?? -1) };
+      }),
+    );
+    expect(plan[0].delay).toBe(0);
+    for (let i = 1; i < plan.length; i++) expect(plan[i].delay).toBeCloseTo(plan[i - 1].delay + plan[i - 1].duration, 0);
+    await expect.poll(() => bar.evaluate((b) => b.getAnimations({ subtree: true }).length), { timeout: 8000 }).toBe(0);
+    expect(await bar.locator(".seg").evaluateAll((ss) => ss.filter((s) => getComputedStyle(s).transform !== "none").length)).toBe(0);
+  });
+
+  test("the experience line draws with the scroll and lights each dot it passes", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const list = page.locator("#experience ol[data-timeline]");
+    await expect(list).toHaveClass(/tl-live/);
+    const state = () =>
+      list.evaluate((ol) => ({
+        p: Number(getComputedStyle(ol).getPropertyValue("--tl-p")),
+        lit: [...ol.children].map((li) => li.classList.contains("tl-lit")),
+      }));
+    // Put the list's top just above the reading line (62% down): drawn a little, first dot lit, last one not.
+    const scrollListTo = (y: number) =>
+      list.evaluate((ol, y) => window.scrollTo(0, ol.getBoundingClientRect().top + window.scrollY - y), y);
+    await scrollListTo(720 * 0.62 - 40);
+    await expect.poll(async () => (await state()).p).toBeGreaterThan(0);
+    let s = await state();
+    expect(s.p).toBeLessThan(0.2);
+    expect(s.lit[0]).toBe(true);
+    expect(s.lit.at(-1)).toBe(false);
+    // Past the end: fully drawn, every dot lit.
+    await list.evaluate((ol) => window.scrollTo(0, ol.getBoundingClientRect().bottom + window.scrollY));
+    await expect.poll(async () => (await state()).p).toBe(1);
+    expect((await state()).lit.every(Boolean)).toBe(true);
+    // Back up, the list's top below the reading line again: it undraws.
+    await scrollListTo(700);
+    await expect.poll(async () => (await state()).p).toBe(0);
+    s = await state();
+    expect(s.lit.some(Boolean)).toBe(false);
+  });
+
+  test("a section title's italic words get one sweep after the decode", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const h2 = page.locator("#experience-title");
+    const stop = await startSampler(page, "#experience-title", `(el) => el.classList.contains("em-sweep")`);
+    await h2.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2600);
+    const samples = await stop<boolean>();
+    expect(samples.some(Boolean)).toBe(true);
+    expect(samples.at(-1)).toBe(false);
+    // Back to the plain heading: the italic is painted in its own colour again, its text untouched.
+    await expect(h2).toHaveText("Experience, with the numbers.");
+    const em = await h2.locator("em").evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).webkitTextFillColor]);
+    expect(em[1]).toBe(em[0]);
+  });
+
+  test("a run tile lifts and tilts at most 4 degrees toward a fine pointer, then settles flat", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const tile = page.locator(".tile").first();
+    await tile.scrollIntoViewIfNeeded();
+    await expect.poll(() => tile.evaluate((el) => el.classList.contains("rv")), { timeout: 3000 }).toBe(false);
+    const box = (await tile.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(box.x + box.width - 4, box.y + 4, { steps: 6 });
+    await page.waitForTimeout(600);
+    const pose = () =>
+      tile.evaluate((el) => {
+        const m = /rotateX\((-?[\d.]+)deg\) rotateY\((-?[\d.]+)deg\)/.exec(el.style.transform);
+        return { rx: m ? Number(m[1]) : 0, ry: m ? Number(m[2]) : 0, translate: getComputedStyle(el).translate, lit: el.classList.contains("is-lit") };
+      });
+    const p = await pose();
+    expect(p.lit).toBe(true);
+    expect(p.translate).toBe("0px -4px");
+    // The top right corner comes forward: the top edge (rotateX < 0) and the right edge (rotateY < 0).
+    expect(p.rx).toBeLessThan(-1);
+    expect(p.ry).toBeLessThan(-1);
+    expect(Math.hypot(p.rx, p.ry)).toBeLessThanOrEqual(4);
+    // The border ring is on.
+    expect(await tile.evaluate((el) => getComputedStyle(el, "::after").opacity)).toBe("1");
+    await page.mouse.move(5, 5);
+    await expect.poll(() => tile.evaluate((el) => el.style.transform), { timeout: 2000 }).toBe("");
+    await expect.poll(() => tile.evaluate((el) => getComputedStyle(el).translate), { timeout: 2000 }).toMatch(/^(none|0px)$/);
+  });
+});

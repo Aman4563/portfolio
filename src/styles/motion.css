@@ -1,0 +1,240 @@
+/* ------------------------------------------------------------------------------------------------------------------
+   Section motion (src/scripts/motion). This file is imported by the motion layer's entry (index.ts), so it arrives
+   with that chunk, after load, and never for a visitor without JavaScript or with reduced motion. Every rule here
+   styles a class or property the script sets, so the server HTML is complete and visible without it; the base motion
+   rules (the first reveal, count-up, decode and traces) stay in global.css, and these come after them.
+   ------------------------------------------------------------------------------------------------------------------ */
+
+:root,
+:root[data-theme="dark"] {
+  --sweep: #ffffff;
+  --tile-shadow: rgb(0 0 0 / 0.7);
+  --tile-ring: color-mix(in srgb, var(--blue) 85%, #ffffff);
+}
+:root[data-theme="light"] {
+  /* Darker than the blue, so the band raises the italic's contrast instead of washing it out. */
+  --sweep: color-mix(in srgb, var(--blue) 45%, var(--text));
+  --tile-shadow: rgb(15 19 24 / 0.22);
+  --tile-ring: var(--blue);
+}
+
+/* Reveal (reveal.ts): fade, a 22 px rise and a slight blur coming into focus, staggered in reading order. Rows slide in
+   from the left (rv-slide); chips rise a little less (rv-chip). Transform, opacity and a small filter only: nothing
+   here moves the layout. */
+.rv {
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(6px);
+}
+.rv.rv-slide {
+  transform: translateX(-28px);
+  filter: blur(4px);
+}
+.rv.rv-chip {
+  transform: translateY(16px) scale(0.94);
+  filter: blur(4px);
+}
+.rv.rv-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--rv-delay, 0ms),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--rv-delay, 0ms),
+    filter 0.7s cubic-bezier(0.2, 0.65, 0.3, 1) var(--rv-delay, 0ms);
+}
+
+/* Section titles (decode.ts): once the glyphs settle, a band of light sweeps once across the italic words. The words
+   keep their text; padding with an equal negative margin widens the painted box over the italic overhang without
+   moving a thing. */
+.section > h2.em-sweep em {
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  background-image: linear-gradient(105deg, var(--blue) 0 38%, var(--sweep) 50%, var(--blue) 62% 100%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: em-sweep 1.3s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+@keyframes em-sweep {
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Run tiles (spotlight.ts), fine pointers only: the tile lifts, and its border lights up nearest the pointer. The ring
+   is a gradient centred on --mx/--my, masked to a 1.5 px band just inside the border (the tile clips at its padding
+   edge). The tilt is the script's inline transform. */
+@media (hover: hover) and (pointer: fine) {
+  .tile[data-spotlight]:not(.rv) {
+    transition:
+      translate 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.4s ease,
+      border-color 0.3s ease;
+  }
+  .tile[data-spotlight].is-lit {
+    translate: 0 -4px;
+    border-color: color-mix(in srgb, var(--blue) 30%, var(--line2));
+    box-shadow: 0 24px 48px -28px var(--tile-shadow);
+  }
+  .tile[data-spotlight]::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    --mx: inherit;
+    --my: inherit;
+    background: radial-gradient(260px circle at var(--mx) var(--my), var(--tile-ring), transparent 72%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .tile[data-spotlight].is-lit::after {
+    opacity: 1;
+  }
+}
+
+/* Heatmap (ripple.ts): the squares wait unseen, then grow in week by week from their own centres. */
+.rp-wait .hm-cell {
+  opacity: 0;
+}
+.rp-wait .hm-cell,
+.rp-live .hm-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Language bar (grow.ts): segments wait at zero width, then grow from their left edges. */
+[data-grow] > * {
+  transform-origin: left center;
+}
+.gr-wait > * {
+  transform: scaleX(0);
+}
+
+/* Experience timeline (timeline.ts): a blue line drawn down the grey track to the reading line (--tl-p of the list's
+   height, --tl-h px), a glowing head at its tip, and each role's dot lit once the line has passed it. */
+@property --tl-p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tl-h {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.timeline.tl-live {
+  position: relative;
+}
+.timeline.tl-live::before,
+.timeline.tl-live::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  --tl-p: inherit;
+  --tl-h: inherit;
+}
+.timeline.tl-live::before {
+  left: -1.5px;
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--blue), color-mix(in srgb, var(--blue) 55%, var(--pass)));
+  transform-origin: top;
+  transform: scaleY(var(--tl-p));
+}
+.timeline.tl-live::after {
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--blue) 45%, transparent);
+  transform: translateY(calc(var(--tl-p) * var(--tl-h) * 1px));
+  /* Shows once the line has started, and fades as it completes. */
+  opacity: min(1, calc(var(--tl-p) * 30), calc((1 - var(--tl-p)) * 30));
+}
+#experience .timeline.tl-live > li::before {
+  border-color: var(--line2);
+  transition:
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    box-shadow 0.5s ease;
+}
+#experience .timeline.tl-live > li.tl-lit::before {
+  border-color: var(--blue);
+  background-color: var(--blue);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--blue) 16%, transparent),
+    0 0 14px color-mix(in srgb, var(--blue) 50%, transparent);
+}
+
+/* Reduced motion, including when it is switched on mid-session: the script undoes all of this, and until it has, these
+   show everything at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .rv,
+  .rv.rv-in {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  .section > h2.em-sweep em {
+    animation: none !important;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  .rp-wait .hm-cell {
+    opacity: 1 !important;
+  }
+  .gr-wait > * {
+    transform: none !important;
+  }
+  .tile[data-spotlight] {
+    transition: none !important;
+  }
+}
+/* High contrast: the system palette draws the borders and dots; the decorative ring and line stay out of its way. */
+@media (forced-colors: active) {
+  .tile[data-spotlight]::after,
+  .timeline.tl-live::before,
+  .timeline.tl-live::after {
+    display: none;
+  }
+  .section > h2.em-sweep em {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@media print {
+  .rv {
+    filter: none !important;
+  }
+  .rp-wait .hm-cell {
+    opacity: 1 !important;
+  }
+  .gr-wait > * {
+    transform: none !important;
+  }
+  .tile[data-spotlight]::after,
+  .timeline.tl-live::before,
+  .timeline.tl-live::after {
+    display: none !important;
+  }
+}
