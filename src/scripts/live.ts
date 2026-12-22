@@ -27,7 +27,7 @@ function show(checked?: number) {
   showSince(current.merged);
   const when = checked === undefined ? "" : Date.now() - checked < 600_000 ? "just now" : `on ${longDate(new Date(checked).toISOString())}`;
   const text = when ? `GitHub numbers checked ${when}. Contributions counted on ${longDate(current.at)}.` : numbersFrom(current.at);
-  for (const e of all(document, "[data-at]")) e.textContent = text;
+  for (const e of all(document, "[data-counted]")) e.textContent = text;
   listeners.forEach((f) => f());
 }
 

@@ -33,7 +33,7 @@ const settled = async (page: Page) => {
 const HOSTILE = "<img src=x onerror=alert(1)> new fix";
 const built = async (page: Page) => {
   await open(page);
-  return { star: await star(page).innerText(), total: await page.locator(".yr .tot b").innerText(), at: await page.locator("[data-at]").first().innerText() };
+  return { star: await star(page).innerText(), total: await page.locator(".yr .tot b").innerText(), at: await page.locator("[data-counted]").first().innerText() };
 };
 
 test("the daily file replaces the numbers, the chart and the date", async ({ page }) => {
@@ -69,7 +69,7 @@ test("a daily file that is old, broken or empty changes nothing", async ({ page 
     await settled(page);
     expect(await star(page).innerText()).toBe(before.star);
     expect(await page.locator(".yr .tot b").innerText()).toBe(before.total);
-    expect(await page.locator("[data-at]").first().innerText()).toBe(before.at);
+    expect(await page.locator("[data-counted]").first().innerText()).toBe(before.at);
   }
 });
 
@@ -81,7 +81,7 @@ test("a newly merged fix appears by itself, as plain text, and stars refresh", a
   await expect(link).toHaveAttribute("href", "https://github.com/a/b/pull/9");
   await expect(page.locator("#since img")).toHaveCount(0);
   await expect(star(page)).toHaveText("4.3k stars");
-  await expect(page.locator("[data-at]").first()).toContainText("checked just now");
+  await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
 });
 
 test("GitHub is asked once per session, and the answer is kept", async ({ page }) => {
@@ -107,7 +107,7 @@ test("the API limit, a junk answer and no network keep the built numbers", async
     await answer();
     await settled(page);
     expect(await star(page).innerText()).toBe(before.star);
-    expect(await page.locator("[data-at]").first().innerText()).toBe(before.at);
+    expect(await page.locator("[data-counted]").first().innerText()).toBe(before.at);
   }
   await context.clearCookies();
 });
@@ -146,7 +146,7 @@ for (const width of [320, 390, 1440])
         await expect(box).toBeHidden();
         continue;
       }
-      await expect(rows.locator("visible=true")).toHaveCount(Math.min(4, n));
+      await expect(box.locator("li:visible")).toHaveCount(Math.min(4, n));
       await expect(rows.first().locator("a")).not.toContainText("fix(core)");
       const fits = async () => {
         expect(await overflow(page), `${n} at ${width}`).toBeLessThanOrEqual(0);
@@ -154,7 +154,7 @@ for (const width of [320, 390, 1440])
         expect(bad, `rows that spill or tower, ${n} at ${width}`).toBe(0);
       };
       await fits();
-      const across = new Set(await rows.locator("visible=true").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().x))));
+      const across = new Set(await box.locator("li:visible").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().x))));
       expect(across.size).toBe(width > 860 && n > 1 ? 2 : 1);
       const button = box.locator("button");
       if (n <= 4) {
@@ -164,20 +164,32 @@ for (const width of [320, 390, 1440])
       await expect(button).toHaveText("Show 26 more");
       await button.press("Enter");
       await expect(button).toHaveAttribute("aria-expanded", "true");
-      await expect(rows.locator("visible=true")).toHaveCount(30);
+      await expect(box.locator("li:visible")).toHaveCount(30);
       await fits();
       await button.click();
-      await expect(rows.locator("visible=true")).toHaveCount(4);
+      await expect(box.locator("li:visible")).toHaveCount(4);
     }
   });
 
 test("the browser writes the same rows as the build", async ({ page }) => {
   const list = page.locator("#since-list");
-  const plain = () => list.evaluate((e) => [...e.children].map((c) => c.outerHTML.replace(/\s+/g, " ").replace(/> </g, "><")));
+  const plain = () =>
+    list.evaluate((e) =>
+      [...e.querySelectorAll("*")].map((x) => [x.tagName, ...[...x.attributes].map((a) => `${a.name}=${a.value}`).sort(), x.children.length ? "" : x.textContent].join(" ")),
+    );
   await open(page);
   const before = await plain();
   await serve(page, daily((s) => (s.fin.tag = "v9.9.9")));
   await settled(page);
   await expect(page.locator('[data-fin="tag"]')).toHaveText("v9.9.9");
   expect(await plain()).toEqual(before);
+});
+
+test("newer numbers never write into a demo", async ({ page }) => {
+  await serve(page, daily((s) => (s.fin.tag = "v9.9.9")));
+  await github(page);
+  await open(page, "?still&live&v=2");
+  await expect(page.locator("#v-cha-2 .d-cha")).toBeVisible();
+  await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
+  for (const text of await page.locator('.card [role="tabpanel"]').allInnerTexts()) expect(text).not.toContain("GitHub numbers");
 });
