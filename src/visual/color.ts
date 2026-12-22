@@ -101,16 +101,16 @@ export function fieldPalette(t: Tokens, theme: Theme): Palette {
 export function phonePalette(p: Palette): Palette {
   const flat = (c: { core: RGB; halo: RGB }) => ({ core: c.core, halo: c.core });
   const tok = (c: { core: RGB; halo: RGB }) => (p.blend === "add" ? { core: c.halo, halo: c.halo } : flat(c));
-  // The stage's opacity caps the strongest pixel, so the sprites themselves can be fuller: wider halos and clearer
-  // links make the sparse slice read as a constellation rather than a scatter of dim specks.
+  // The stage's opacity caps the strongest pixel, so the sprites themselves can be fuller. Cores and clear links carry
+  // the structure; the halos stay moderate so a cluster reads as points, not haze.
   const dark = p.blend === "add";
   return {
     ...p,
     blend: "over",
     source: { lumen: tok(p.source.lumen), finresearch: tok(p.source.finresearch), project: tok(p.source.project) },
-    haloAlpha: dark ? 0.55 : 0.4,
-    bloomAlpha: dark ? 0.12 : 0.08,
-    linkAlpha: dark ? 0.5 : 0.42,
+    haloAlpha: dark ? 0.4 : 0.26,
+    bloomAlpha: dark ? 0.07 : 0.04,
+    linkAlpha: dark ? 0.55 : 0.46,
     hotMix: 0,
   };
 }

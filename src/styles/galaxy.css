@@ -311,6 +311,21 @@
     left: -20px;
     right: -20px;
     height: min(240px, 62vw);
+    /* Halos that cross the band's top or bottom fade out instead of meeting a hard edge. A static mask on a small box. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 16%,
+      #000 84%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 16%,
+      #000 84%,
+      transparent
+    );
   }
   .galaxy-stage.is-on {
     opacity: var(--field-phone, 0.3);

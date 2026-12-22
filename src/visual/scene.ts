@@ -59,7 +59,7 @@ export interface FieldRenderer {
 }
 
 export const DIM_BOXES = 3;
-export const DIM_SOFT = 14;
+export const DIM_SOFT = 36;
 
 /** Halo quads reach this many sigmas from the centre (the wide bloom is 2 sigma, so its tail is cut below 1%). */
 export const QUAD_SIGMAS = 4.4;

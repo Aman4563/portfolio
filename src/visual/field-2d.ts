@@ -151,7 +151,7 @@ export function create2DRenderer(data: FieldData, palette: Palette): FieldRender
       // Dim boxes: nested destination-out rects, a stepped version of the WebGL renderer's soft edge.
       if (s.dimKeep < 1 && s.dim.length) {
         ctx.globalCompositeOperation = "destination-out";
-        const steps = 4;
+        const steps = 8;
         ctx.globalAlpha = 1 - s.dimKeep ** (1 / steps);
         for (let b = 0; b + 3 < s.dim.length; b += 4)
           for (let k = 0; k < steps; k++) {

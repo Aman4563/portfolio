@@ -88,20 +88,20 @@ test("one copy click is announced in exactly one live region", async ({ page }) 
   await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
   for (const scope of ["#contact", ".hero"]) {
     await page.locator(`${scope} button[data-copy]`).click();
-    // Which regions speak, and whether the scoped one is among them, are read in one evaluation: the message clears
-    // after 2 s, and on a busy machine two separate reads can straddle that.
-    await expect
-      .poll(
-        () =>
-          page.evaluate((sel) => {
-            const speaking = [...document.querySelectorAll('[role="status"], [aria-live]')].filter(
-              (e) => e.textContent?.trim() === "Email address copied",
-            );
-            return { count: speaking.length, scoped: speaking.includes(document.querySelector(sel)!) };
-          }, `${scope} [data-copy-status]`),
-        { message: scope },
+    // Read every region in the same moment the scoped one first shows the message: it clears after 2 s, and two
+    // separate reads could straddle that on a busy machine.
+    const announced = await page
+      .waitForFunction(
+        (sel) => {
+          if (document.querySelector(sel)?.textContent?.trim() !== "Email address copied") return false;
+          const regions = [...document.querySelectorAll('[role="status"], [aria-live]')];
+          return { n: regions.filter((e) => e.textContent?.trim() === "Email address copied").length };
+        },
+        `${scope} [data-copy-status]`,
+        { polling: 50 },
       )
-      .toEqual({ count: 1, scoped: true });
+      .then((h) => h.jsonValue());
+    expect(announced.n, scope).toBe(1);
     await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("", { timeout: 4000 });
   }
 });
@@ -114,9 +114,8 @@ test("every copy button is named for what it copies", async ({ page }) => {
 });
 
 test("one timer drives each clock", async ({ page }) => {
-  // The fake clock runs 30 s of timers and animation frames in one go; reduced motion keeps the hero field to its one
-  // still frame, so the run counts clock writes rather than racing the test timeout through 1,800 field frames.
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The fake clock runs 30 s of timers and animation frames in one go, the hero field's frames included.
+  test.setTimeout(90_000);
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#contact [data-clock]")).toHaveText(/^\d\d:\d\d$/);
