@@ -63,6 +63,9 @@ function drive(list: HTMLElement): () => void {
     list.style.removeProperty("--tl-p");
     list.style.removeProperty("--tl-h");
     for (const li of items) li.classList.remove("tl-lit");
+    // A lit dot goes back to plain at once, without its fade.
+    for (const a of list.getAnimations({ subtree: true }))
+      if (a instanceof CSSTransition && items.includes((a.effect as KeyframeEffect | null)?.target as HTMLElement)) a.cancel();
   };
 }
 

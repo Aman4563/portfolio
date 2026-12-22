@@ -2,7 +2,7 @@
 // up nearest the pointer (its ::after, src/styles/motion.css), the tile lifts (.is-lit) and tilts toward the pointer by
 // at most MAX_TILT degrees. The pointer position goes to --mx/--my, eased on the shared loop; the tilt is an inline
 // transform, eased in and out with it. A tile still rising into view (.rv) is not tilted, so the two never fight.
-import { add, follow } from "./loop.ts";
+import { add, follow, remove } from "./loop.ts";
 import { finePointer } from "./pointer.ts";
 import { tiltAngles } from "./schedule.ts";
 
@@ -86,14 +86,20 @@ function track(tile: HTMLElement): () => void {
   tile.addEventListener("pointerenter", enter);
   tile.addEventListener("pointermove", move);
   tile.addEventListener("pointerleave", leave);
+  // Stopping (reduced motion switched on mid-session): flat and unlit at once, with no easing back and no transition
+  // left running from the class change (the lift, the ring and the glow fading out).
   return () => {
-    leave();
     tile.removeEventListener("pointerenter", enter);
     tile.removeEventListener("pointermove", move);
     tile.removeEventListener("pointerleave", leave);
+    removeEventListener("resize", forget);
+    if (running) remove(step);
+    running = lit = false;
+    tile.classList.remove("is-lit");
     tile.style.removeProperty("--mx");
     tile.style.removeProperty("--my");
     tile.style.removeProperty("transform");
+    for (const a of tile.getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.cancel();
   };
 }
 
