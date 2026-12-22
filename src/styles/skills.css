@@ -1,3 +1,7 @@
+/* The turning words reach past the edge on narrow screens. The section cuts them off: some browsers would make the page wider. */
+#skills {
+  overflow-x: clip;
+}
 #skills .hd {
   display: grid;
   grid-template-columns: auto 400px;
