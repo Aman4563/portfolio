@@ -2,10 +2,12 @@
   cursor: pointer;
   outline: 0;
 }
+/* A gradient, because not every browser blurs shapes in a drawing. */
+.nd stop {
+  stop-color: #4c78ff;
+}
 .nd .gl {
-  fill: #4c78ff;
   opacity: 0;
-  filter: blur(16px);
   transition: opacity 0.3s;
 }
 .nd .l {
@@ -53,8 +55,10 @@
 .nd.hit .r {
   fill: #943416;
 }
+.nd.hit stop {
+  stop-color: #ff6a3d;
+}
 .nd.hit .gl {
-  fill: #ff6a3d;
   opacity: 0.9;
 }
 .nd:focus-visible .t {

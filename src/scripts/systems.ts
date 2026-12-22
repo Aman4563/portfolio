@@ -32,7 +32,7 @@ export function systems(root: HTMLElement, id: string) {
     const h = w * 0.52;
     const t = small ? 26 : 34;
     const top = (k: number) => `M${x} ${y - h * k}L${x + w * k} ${y}L${x} ${y + h * k}L${x - w * k} ${y}Z`;
-    return `<g class="nd" data-i="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="${steps[i].name}: ${steps[i].line}"><ellipse class="gl" cx="${x}" cy="${y + t + 4}" rx="${w * 1.35}" ry="${h * 1.35}"/><path class="l" d="M${x - w} ${y}v${t}L${x} ${y + h + t}V${y + h}Z"/><path class="r" d="M${x + w} ${y}v${t}L${x} ${y + h + t}V${y + h}Z"/><path class="t" d="${top(1)}"/><path class="ti" d="${top(0.55)}"/></g>`;
+    return `<g class="nd" data-i="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="${steps[i].name}: ${steps[i].line}"><radialGradient id="gl-${id}-${i}"><stop offset=".45"/><stop offset="1" stop-opacity="0"/></radialGradient><ellipse class="gl" fill="url(#gl-${id}-${i})" cx="${x}" cy="${y + t + 4}" rx="${w * 1.85}" ry="${h * 2.1}"/><path class="l" d="M${x - w} ${y}v${t}L${x} ${y + h + t}V${y + h}Z"/><path class="r" d="M${x + w} ${y}v${t}L${x} ${y + h + t}V${y + h}Z"/><path class="t" d="${top(1)}"/><path class="ti" d="${top(0.55)}"/></g>`;
   };
   const label = ([x, y]: Point, i: number) => {
     const { name, line } = steps[i];

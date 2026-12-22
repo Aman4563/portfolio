@@ -31,6 +31,7 @@ header {
 }
 header.on {
   background: #fff;
+  box-shadow: 0 -4px #fff; /* Firefox can leave a sliver open above it */
 }
 header a[aria-current] {
   color: var(--blue);
