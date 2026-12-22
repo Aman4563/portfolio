@@ -529,7 +529,7 @@ export function mount(root, { flat } = {}) {
       early = box.value;
       return;
     }
-    const first = opening && box.value.trim(); // a visitor's question does not wait for the demo's own
+    const first = opening && document.activeElement === box && box.value.trim(); // Enter: a question does not wait for the demo's own. Stop only stops.
     if (busy) stop();
     else return send(box.value);
     if (first) send(box.value);
