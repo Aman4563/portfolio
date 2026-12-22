@@ -1,0 +1,376 @@
+#projects h2 {
+  max-width: 900px;
+}
+.pj h2 {
+  margin-bottom: 12px;
+}
+.lt {
+  background: radial-gradient(70% 90% at 95% 10%, #c7d6ff 0, transparent 70%), #e9efff;
+}
+.wm {
+  background: radial-gradient(70% 90% at 95% 20%, #ffe3c4 0, transparent 70%), #fbf3e9;
+}
+.dk {
+  background: radial-gradient(70% 90% at 92% 20%, #21419d 0, transparent 70%), #0a1533;
+  color: #fff;
+}
+.dk2 {
+  background: radial-gradient(70% 90% at 90% 80%, #2d5bf0 0, transparent 72%), #0f1f52;
+  color: #fff;
+}
+.dk p,
+.dk2 p,
+.dk dd,
+.dk2 dd {
+  color: #c9d5f3;
+}
+.card h3 {
+  font-size: 46px;
+  letter-spacing: -0.04em;
+}
+.stt {
+  font-weight: 600;
+  font-size: 16px;
+  opacity: 0.85;
+}
+.lt .sw {
+  background: #ffffff90;
+}
+.sw button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 16px "Hanken Grotesk";
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.see {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 56px;
+  flex: 1;
+  margin-top: 30px;
+  align-items: stretch;
+}
+.see .tx {
+  display: flex;
+  flex-direction: column;
+}
+.see .tx > p {
+  font-size: 20px;
+  line-height: 1.45;
+}
+.card dl {
+  margin: 28px 0;
+  display: grid;
+  gap: 14px;
+}
+.card dl div {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+.card dt {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  min-width: 86px;
+}
+.card dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--soft);
+}
+.card.dk dd,
+.card.dk2 dd {
+  color: #c9d5f3;
+}
+.lk {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.dk .btn,
+.dk2 .btn {
+  background: #fff;
+  color: var(--ink);
+}
+.dk a:not(.btn),
+.dk2 a:not(.btn) {
+  color: #fff;
+}
+.vis {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.vis svg {
+  width: 100%;
+  display: block;
+}
+.win {
+  width: 100%;
+}
+.card .win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% + 130px);
+}
+.win video {
+  width: 100%;
+  display: block;
+  border-radius: 16px;
+  box-shadow: 0 40px 90px -30px #0008;
+}
+.pj .top {
+  max-width: 620px;
+  margin-bottom: 46px;
+}
+.pj .top p {
+  font-size: 20px;
+  margin-top: 12px;
+}
+.card .hd {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+.card .stt {
+  margin-left: 0;
+  padding-top: 12px;
+}
+.sw {
+  display: flex;
+  background: #ffffff24;
+  border-radius: 12px;
+  padding: 4px;
+  margin-left: auto;
+}
+.sw button[aria-selected="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.lt .sw button[aria-selected="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+.pane {
+  flex: 1;
+}
+.pane[hidden] {
+  display: none !important;
+}
+.go {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 18px "Hanken Grotesk";
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+}
+.lt .go {
+  color: var(--blue);
+}
+.lab {
+  color: var(--ink);
+  padding-top: 24px;
+}
+.lab h4 {
+  font-size: 27px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 4px;
+}
+.dk .lab h4,
+.dk2 .lab h4 {
+  color: #fff;
+}
+.wm .sw {
+  background: #ffffff90;
+}
+.wm .sw button[aria-selected="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+.wm .go {
+  color: var(--blue);
+}
+.pj {
+  padding: 130px 0 0;
+  background: none;
+  padding-top: 90px;
+}
+.card {
+  position: sticky;
+  border-radius: 30px;
+  padding: 36px 44px 44px;
+  margin-bottom: 34px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -18px 50px -30px #0a1c5c66;
+  min-height: min(720px, calc(100vh - 110px));
+  top: calc(78px + var(--i) * 12px);
+  transform: scale(calc(1 - var(--k, 0) * 0.045));
+  transform-origin: 50% 0;
+  transition: none;
+}
+.card > .hd,
+.card > .pane {
+  opacity: calc(1 - var(--k, 0) * 1.25);
+}
+.vis.mn {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+@media (min-width: 861px) {
+  .pj .top {
+    max-width: 900px;
+  }
+  .pane.lab:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (max-width: 1240px) and (min-width: 861px) {
+  .see {
+    grid-template-columns: 270px 1fr;
+    gap: 34px;
+  }
+  .card h3 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 860px) {
+  .card .hd {
+    gap: 12px 16px;
+  }
+  .card h3 {
+    font-size: 34px;
+    flex-basis: 100%;
+  }
+  .card .win {
+    position: static;
+    width: 125%;
+  }
+  .card dl {
+    margin: 20px 0;
+  }
+  .card {
+    padding: 26px 22px;
+    border-radius: 24px;
+    position: relative;
+    margin-left: -8px;
+    margin-right: -8px;
+    min-height: 0;
+    top: 0;
+  }
+  .card .stt {
+    padding: 0;
+    margin: 0;
+  }
+  .sw {
+    margin: 4px 0 0;
+    width: 100%;
+  }
+  .sw button {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 14.5px;
+  }
+  .lab h4 {
+    font-size: 23px;
+  }
+  .see {
+    gap: 26px;
+    margin-top: 18px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card dt {
+    min-width: 72px;
+  }
+  .pj {
+    padding-top: 64px;
+  }
+}
+@media (max-width: 350px) {
+  .sw button {
+    font-size: 13px;
+  }
+}
+/* A still picture, with the recording over it once it plays. */
+.win img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+  box-shadow: 0 40px 90px -30px #0008;
+}
+.win video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.win video.on {
+  opacity: 1;
+}
+@media (max-width: 860px) {
+  .card .win {
+    position: relative;
+  }
+}
+/* Holds the space of a demo while its file arrives, so nothing below it jumps. */
+.lab.wait {
+  min-height: 900px;
+}
+.lab .off {
+  padding: 40px 0;
+}
+.lt .off,
+.wm .off {
+  color: var(--ink);
+}
+@media (min-width: 861px) {
+  .lab.wait {
+    min-height: 540px;
+  }
+}
+/* The Overview loops arrive when they come near, so their space is held at the height they will have. */
+@media (max-width: 860px) {
+  [data-mini="try"] {
+    min-height: 305px;
+  }
+  [data-mini="rbi"] {
+    min-height: 335px;
+  }
+  [data-mini="cha"] {
+    min-height: 500px;
+  }
+}
+@media (min-width: 708px) and (max-width: 860px) {
+  [data-mini="rbi"] {
+    min-height: 395px;
+  }
+}
+@media (max-width: 380px) {
+  [data-mini="rbi"] {
+    min-height: 357px;
+  }
+}
+@media (max-width: 345px) {
+  [data-mini="try"] {
+    min-height: 360px;
+  }
+}

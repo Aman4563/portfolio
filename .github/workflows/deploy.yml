@@ -2,8 +2,8 @@ name: Deploy
 
 # Rebuilds the site with fresh GitHub data, runs the unit tests on the built pages, deploys them to Vercel production,
 # then smoke-tests the live URL. Needs the repo secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Until
-# VERCEL_TOKEN is set, push and manual runs write a notice, skip the rest and still succeed; a scheduled run fails, so
-# GitHub emails the owner that the daily refresh is not happening. This workflow never commits.
+# VERCEL_TOKEN is set, every run writes a notice, skips the rest and still succeeds. The page does not depend on the
+# daily run: data.yml refreshes its GitHub numbers without a deploy. This workflow never commits.
 # The Vercel CLI is pinned to the version the first production deploy was made with.
 
 on:
@@ -24,8 +24,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      # onnxruntime-node (dev-only, for npm run galaxy) would download CUDA binaries on linux/x64; nothing here uses them.
-      ONNXRUNTIME_NODE_INSTALL: skip
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
@@ -38,9 +36,6 @@ jobs:
         run: |
           if [ -n "$VERCEL_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            echo "::error::VERCEL_TOKEN is not set, so the scheduled daily deploy cannot run. Add it as a repo secret (Settings > Secrets and variables > Actions)."
-            exit 1
           else
             echo "::notice::VERCEL_TOKEN not set; skipping deploy"
             echo "present=false" >> "$GITHUB_OUTPUT"

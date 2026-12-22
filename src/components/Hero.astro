@@ -1,193 +1,27 @@
 ---
-import NowLine from "../islands/NowLine.tsx";
-import Galaxy from "./Galaxy.astro";
-import { loadGithub, loadPolicy, loadRepos, loadResume } from "../lib/content.ts";
-import { feedCommits } from "../lib/github.ts";
-
-const resume = loadResume();
-const gh = loadGithub();
-const policy = loadPolicy();
-const repos = loadRepos().map((r) => r.name);
-// The same rule as the activity feed: real message, copy-safe, no merge commits.
-const latest = feedCommits(gh.commits, policy.bannedWords, 1)[0];
-const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`;
+import "../styles/hero.css";
+import { loadResume } from "../lib/content.ts";
+const r = loadResume();
+// The title breaks before its last word, so it stays large.
+const at = r.title.lastIndexOf(" ");
 ---
 
-<section class="hero" id="intro" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <p class="kicker hero-kicker" data-src="resume">{kicker}</p>
-    <h1 id="hero-title" data-src="resume">
-      {resume.hero.headline.map((s) => (s.em ? <em>{s.t}</em> : s.t))}
-    </h1>
-    <p class="lede" data-src="resume">{resume.hero.pitch}</p>
-    <div class="ctas">
-      <a class="btn primary" href="#runs" data-magnetic>See the work →</a>
-      <a class="btn ghost" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
+<div class="H" id="hero" data-src="resume">
+  <div class="sc" id="scene" aria-hidden="true"></div>
+  <div class="w">
+    <div class="rise">
+      <h1>{r.name}<span>{r.title.slice(0, at)}<br />{r.title.slice(at + 1)}</span></h1>
+      <p class="lede">
+        I test what AI agents can really do, and build graders that are hard to cheat. Now at {r.company.name} in {r.location}.
+      </p>
+      <div class="btns"><a class="btn" href="#projects">See my projects</a><a class="btn o" href={r.resumePdf}>Resume</a></div>
     </div>
-    <div class="contact" data-src="resume">
-      <span class="email">{resume.email}</span>
-      <button class="copy" type="button" data-copy={resume.email} aria-label="Copy email address">Copy</button>
-      <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-      <a href={resume.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
-      <a href={resume.github} target="_blank" rel="noopener">GitHub ↗</a>
-      {resume.openToRoles && <span class="chip">Open to new roles</span>}
+    <div class="jobs js" role="group" aria-label="What I do" data-src="simulation">
+      <button>Measure agents<span>64 tasks, 10 tries each. A tower grows each time its task is solved.</span></button>
+      <button>Build sealed benchmarks<span>The agent only ever sees the outside.</span></button>
+      <button>Design RL environments<span>Orange is cheating. Watch it take over, then vanish once tests are hidden.</span></button>
     </div>
-    {
-      latest && (
-        <NowLine client:idle initial={latest} repos={repos} login={policy.login} />
-      )
-    }
+    <div id="runs" class="js"></div>
   </div>
-  <div class="hero-galaxy" data-galaxy-slot data-src="galaxy">
-    <Galaxy />
-  </div>
-</section>
-
-<script>
-  import { initCopyEmail } from "../scripts/copy-email.ts";
-  // The hero's own button only; Contact wires its button itself.
-  const intro = document.getElementById("intro");
-  if (intro) initCopyEmail(intro);
-</script>
-
-<style>
-  .hero {
-    display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 48px;
-    align-items: center;
-    padding: 72px 0 40px;
-  }
-  .hero > * {
-    min-width: 0;
-  }
-  .hero-kicker {
-    text-transform: uppercase;
-  }
-  .hero :global(h1) {
-    margin: 18px 0 20px;
-  }
-  .hero :global(h1 em) {
-    font-style: italic;
-    color: var(--blue);
-  }
-  .lede {
-    max-width: 540px;
-    margin: 0;
-    color: color-mix(in srgb, var(--text) 82%, var(--bg));
-    font-size: 17px;
-    line-height: 1.6;
-  }
-  .ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 28px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 46px;
-    padding: 0 20px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    font-size: 14.5px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .primary {
-    background: var(--text);
-    color: var(--bg);
-  }
-  .ghost {
-    border-color: var(--line2);
-    color: var(--text);
-  }
-  .btn:hover {
-    transform: translateY(-1px);
-  }
-  .contact {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 18px;
-    margin-top: 22px;
-    color: var(--muted);
-    font: 13px var(--mono);
-  }
-  .contact a {
-    color: var(--muted);
-    text-decoration: none;
-  }
-  .contact a:hover {
-    color: var(--text);
-  }
-  .email {
-    overflow-wrap: anywhere;
-  }
-  .copy {
-    min-height: 28px;
-    padding: 4px 10px;
-    color: var(--blue);
-    background: none;
-    border: 1px solid var(--line2);
-    border-radius: 6px;
-    font: 12px var(--mono);
-    cursor: pointer;
-  }
-  .copy:focus-visible {
-    outline: 2px solid var(--blue);
-    outline-offset: 2px;
-  }
-  .chip {
-    padding: 3px 9px;
-    color: var(--pass);
-    border: 1px solid color-mix(in srgb, var(--pass) 30%, transparent);
-    background: color-mix(in srgb, var(--pass) 8%, transparent);
-    border-radius: 999px;
-    font: 11.5px var(--mono);
-  }
-  .hero :global(.now-line) {
-    margin: 26px 0 0;
-    /* Reserves room for the longest line (120-char message) so typing and live swaps never move the stats. */
-    min-height: 4.8em;
-    color: var(--muted);
-    font: 12.5px/1.6 var(--mono);
-    overflow-wrap: anywhere;
-    display: grid;
-  }
-  .hero :global(.now-line > *) {
-    grid-area: 1 / 1;
-  }
-  .hero :global(.now-full) {
-    visibility: hidden;
-  }
-  .hero :global(.now-caret) {
-    display: inline-block;
-    width: 7px;
-    height: 13px;
-    margin-left: 2px;
-    vertical-align: -2px;
-    background: var(--blue);
-  }
-  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
-  .hero-galaxy {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    aspect-ratio: 1 / 1;
-    justify-self: center;
-  }
-  @media (max-width: 900px) {
-    .hero :global(.now-line) {
-      min-height: 8em;
-    }
-    .hero {
-      grid-template-columns: 1fr;
-      padding-top: 44px;
-    }
-    .hero-galaxy {
-      max-width: 360px;
-    }
-  }
-</style>
+  <div class="read js"><b id="ra"></b><span id="rb"></span><em>Simulated. Drag to turn.</em></div>
+</div>

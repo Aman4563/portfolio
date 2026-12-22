@@ -1,36 +1,55 @@
 ---
-import { loadGithub, loadSkills } from "../lib/content.ts";
+// Every skill as one word, sized by the number of places it was used. The proofs are in the page, so the section works
+// as a list without JavaScript; src/scripts/skills.ts adds the filters and the flying words.
+import "../styles/skills.css";
+import { loadSkills } from "../lib/content.ts";
+import { words } from "../lib/skills.ts";
 
-const skills = loadSkills();
-const evidence = loadGithub().skillEvidence;
-// First verified evidence entry per skill; unverified or missing means plain text.
-const proof = new Map<string, { repo: string; path: string }>();
-for (const e of evidence) if (e.verified && !proof.has(e.skill)) proof.set(e.skill, e);
-const url = (p: { repo: string; path: string }) => `https://github.com/Aman4563/${p.repo}/blob/HEAD/${p.path}`;
+const s = loadSkills();
+const all = words(s);
+const proved = all.filter((w) => w.used);
 ---
 
-<div class="skills" data-src="skills">
-  <h3>Skills, with evidence</h3>
-  <p class="sk-note">Linked skills open the file in my repos that uses them.</p>
-  <div class="sk-groups" data-reveal>
-    {skills.groups.map((g, i) => (
-      <div class="sk-group">
-        <h4 id={`sk-${i}`}>{g.name}</h4>
-        <ul class="chips" aria-labelledby={`sk-${i}`}>
-          {g.items.map((it) => {
-            const p = proof.get(it.name);
-            return (
-              <li>
-                {p ? (
-                  <a href={url(p)} target="_blank" rel="noopener noreferrer" title={`${p.repo}/${p.path}`}>{it.name}</a>
-                ) : (
-                  <span>{it.name}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+<section id="skills" data-src="skills">
+  <div class="w">
+    <div class="top"><h2>Skills</h2><p>The bigger the word, the more places I have used it.<span class="js"> Pick one to see what I did.</span></p></div>
+    <div class="wp js" role="group" aria-label="Show skills used at">
+      <button data-m="all" aria-pressed="true">Everything</button>
+      {s.places.map((p) => <button data-m={p.id} aria-pressed="false">{p.name}</button>)}
+    </div>
+    <div class="wg">
+      <div class="wl">
+        {
+          all.map((w) =>
+            w.used ? (
+              <button class={`wd z${w.size}`} data-area={w.area} data-used={Object.keys(w.used).join(" ")} aria-pressed={w === all[0] ? "true" : "false"}>{w.name}</button>
+            ) : (
+              <span class={`wd z${w.size}`} data-area={w.area}>{w.name}</span>
+            ),
+          )
+        }
       </div>
-    ))}
+      <aside class="pf js" aria-label="Where I used it"></aside>
+    </div>
+    <div class="wa js" role="group" aria-label="Show one area">
+      {s.areas.map((a, i) => <button data-m={i} aria-pressed="false">{a.name}</button>)}
+    </div>
+    <div class="proofs">
+      {
+        proved.map((w) => (
+          <div>
+            <h3>{w.name}</h3>
+            <dl>
+              {Object.entries(w.used!).map(([id, text]) => (
+                <div data-place={id}>
+                  <dt>{id === "eth" ? s.places[0].name : <a href={`#p-${id}`}>{s.places.find((p) => p.id === id)!.name}</a>}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))
+      }
+    </div>
   </div>
-</div>
+</section>

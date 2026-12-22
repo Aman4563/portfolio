@@ -1,0 +1,38 @@
+name: Data
+
+# Reads the public GitHub numbers once a day and publishes them as github.json on the `data` branch. Pages that are
+# already deployed fetch that file, so the site stays current without a new deploy. It uses only the token GitHub gives
+# every run: no secret to add. The branch holds one file and one commit, and is replaced on every run.
+
+on:
+  schedule:
+    - cron: "10 1 * * *" # 06:40 IST, daily
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the data branch, and nothing else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Fails, and leaves the branch as it was, when an answer is missing, partial or malformed.
+      - run: npm run data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/publish-data.sh

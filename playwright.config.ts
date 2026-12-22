@@ -8,7 +8,8 @@ const siteUrl = process.env.SITE_URL;
 export default defineConfig({
   testDir: "tests/e2e",
   ...(siteUrl ? { testMatch: "smoke.spec.ts" } : { testIgnore: "smoke.spec.ts" }),
-  fullyParallel: true,
+  // One browser at a time: the scenes draw with the processor when there is no GPU.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
@@ -18,8 +19,7 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        // Headless Chromium has no GPU: pin WebGL2 to ANGLE's SwiftShader backend (Playwright already passes
-        // --enable-unsafe-swiftshader), so the galaxy's WebGL path renders the same way locally and in CI.
+        // Headless Chromium has no GPU: this makes the opening scene's WebGL draw the same way locally and in CI.
         launchOptions: { args: ["--use-angle=swiftshader"] },
       },
     },

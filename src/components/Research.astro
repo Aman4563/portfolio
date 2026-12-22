@@ -1,0 +1,89 @@
+---
+import "../styles/research.css";
+import { experiment } from "../lib/experiment.ts";
+import { CHART_HEIGHT, FIRST_SOLVE, rewardChart, solvedText, solvedWithin } from "../lib/figures.ts";
+
+const steps = [
+  { name: "Measure what it does", text: "I build evaluation harnesses for frontier models. One lucky answer proves little, so I measure how often a model succeeds across repeated tries, and what each success costs." },
+  { name: "Give it real work", text: "I turn merged pull requests into long software tasks. The agent gets the code as it was before the change, and the request. The tests that judge it stay sealed." },
+  { name: "Reward the right thing", text: "I design training environments and the graders inside them. Hidden tests, sandboxed runs and continuous rewards make shortcuts hard to profit from." },
+];
+const INK = "#0E1628", BLUE = "#1F4FE0", ORANGE = "#E4572E", PALE = "#D5DDF0", SOFT = "#4C576C", LIGHT = "#C9D3EC";
+const head = { "font-family": "Hanken Grotesk", "font-weight": 600, "font-size": 19 };
+const line = { "font-family": "Hanken Grotesk", "font-weight": 400, "font-size": 17 };
+const diff = [[126, 150, PALE], [146, 176, BLUE], [166, 120, BLUE], [186, 164, ORANGE], [206, 140, BLUE], [226, 96, PALE]] as const;
+const UP = "M236 160C300 160 300 76 372 76", DOWN = "M236 160C300 160 300 246 372 246";
+---
+
+<div class="wash">
+  <section class="w" id="research" data-src="simulation">
+    <div class="walk">
+      <div class="txs">
+        <h2>How I test AI systems</h2>
+        {steps.map((s, n) => <div class="st1" style={`--n:${n}`}><h3>{s.name}</h3><p>{s.text}</p></div>)}
+      </div>
+      <div class="figs">
+        <div class="fg" style="--n:0">
+          <div class="panel">
+            <div class="passk">
+              <svg id="grid" viewBox="0 0 320 320" role="img" aria-label="100 tasks">
+                {
+                  FIRST_SOLVE.map((f, i) => (
+                    <circle class="dot" cx={(i % 10) * 32 + 16} cy={Math.floor(i / 10) * 32 + 16} r="11.5" fill={f <= 1 ? BLUE : PALE} style={f <= 1 ? undefined : "transform:scale(.62)"} />
+                  ))
+                }
+              </svg>
+              <div>
+                <b id="pk">{solvedWithin(1)} of 100</b>
+                <p id="pt">{solvedText(1)}</p>
+                <label class="js" for="k">Tries per task: <span id="kv">1</span></label>
+                <input class="js" id="k" type="range" min="1" max="10" value="1" />
+                <p class="note">Simulated tasks, from easy to very hard. Each dot is one task.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="fg" style="--n:1">
+          <div class="panel">
+            <svg id="flow" viewBox="0 0 700 320" role="img" aria-label="A merged pull request splits into the task the agent sees and the hidden tests it does not">
+              <path class="wire" d={UP + DOWN} fill="none" stroke={INK} stroke-width="2.5"></path>
+              <g>
+                <rect x="6" y="66" width="230" height="188" rx="14" fill="#fff"></rect>
+                <text x="26" y="102" {...head} fill={INK}>Merged pull request</text>
+                {diff.map(([y, w, c]) => <rect x="26" y={y} width={w} height="9" rx="4.5" fill={c} />)}
+              </g>
+              <g id="seen" class="fl">
+                <rect x="372" y="8" width="322" height="136" rx="14" fill="#fff"></rect>
+                <text x="394" y="42" {...head} fill={INK}>What the agent gets</text>
+                <text x="394" y="74" {...line} fill={SOFT}>The code before the change</text>
+                <text x="394" y="100" {...line} fill={SOFT}>The request, in plain words</text>
+                <text x="394" y="126" {...line} fill={SOFT}>A clean container</text>
+              </g>
+              <g id="hid" class="fl">
+                <rect x="372" y="176" width="322" height="136" rx="14" fill={INK}></rect>
+                <text x="394" y="210" {...head} fill="#fff">What it never sees</text>
+                <text x="394" y="242" {...line} fill={LIGHT}>The hidden tests</text>
+                <text x="394" y="268" {...line} fill={LIGHT}>The original fix</text>
+                <g transform="translate(634 210)" fill="none" stroke="#fff" stroke-width="4">
+                  <path d="M8 22V12a12 12 0 0 1 24 0v10"></path>
+                  <rect x="0" y="22" width="40" height="30" rx="6" fill="#fff" stroke="none"></rect>
+                </g>
+              </g>
+              <circle class="go2" r="6" fill={BLUE}><animateMotion dur="2.2s" begin="0s" repeatCount="indefinite" path={UP}></animateMotion></circle>
+              <circle class="go2" r="6" fill={ORANGE}><animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path={DOWN}></animateMotion></circle>
+            </svg>
+          </div>
+        </div>
+        <div class="fg" style="--n:2">
+          <div class="panel">
+            <div class="seg js" role="group" aria-label="Grader">
+              <button data-h="0" aria-pressed="true">Visible tests only</button><button data-h="1" aria-pressed="false">With hidden tests</button>
+            </div>
+            <svg id="lines" viewBox={`0 0 640 ${CHART_HEIGHT}`} role="img" aria-label="Test score climbs to the top while the work really done falls, because the visible tests can be cheated" set:html={rewardChart(experiment().visible, { width: 640, sealed: false, runs: false })} />
+            <p class="note">Average of 20 simulated agents trained with and without hidden tests.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,339 @@
+.nd {
+  cursor: pointer;
+  outline: 0;
+}
+.nd .gl {
+  fill: #4c78ff;
+  opacity: 0;
+  filter: blur(16px);
+  transition: opacity 0.3s;
+}
+.nd .l {
+  fill: #16306f;
+}
+.nd .r {
+  fill: #10255a;
+}
+.nd .t {
+  fill: #2a4ca8;
+}
+.nd .ti {
+  fill: #3a62cc;
+}
+.nd path {
+  transition: fill 0.25s;
+}
+.nd:hover .t {
+  fill: #3a62cc;
+}
+.nd.on .gl {
+  opacity: 0.75;
+}
+.nd.on .t {
+  fill: #5b86ff;
+}
+.nd.on .ti {
+  fill: #dce6ff;
+}
+.nd.on .l {
+  fill: #2f57c8;
+}
+.nd.on .r {
+  fill: #2447ab;
+}
+.nd.hit .t {
+  fill: #ff6a3d;
+}
+.nd.hit .ti {
+  fill: #ffe1d6;
+}
+.nd.hit .l {
+  fill: #b8431f;
+}
+.nd.hit .r {
+  fill: #943416;
+}
+.nd.hit .gl {
+  fill: #ff6a3d;
+  opacity: 0.9;
+}
+.nd:focus-visible .t {
+  fill: #3a62cc;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.ln {
+  stroke: #3b5bb0;
+  stroke-width: 2;
+  fill: none;
+}
+.pk {
+  pointer-events: none;
+}
+.n1 {
+  font: 700 18px "Hanken Grotesk";
+  fill: #fff;
+}
+.n2 {
+  font: 400 15px "Hanken Grotesk";
+  fill: #aebde4;
+}
+.insp {
+  min-height: 236px;
+}
+.insp h3 {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+.insp p {
+  margin-bottom: 10px;
+  max-width: 520px;
+}
+.insp b {
+  color: #fff;
+}
+.faults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.faults button {
+  border: 0;
+  background: #ff6a3d;
+  color: #1b0a04;
+  font: 700 16px "Hanken Grotesk";
+  padding: 12px 16px;
+  border-radius: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.faults button:hover {
+  background: #ff8460;
+}
+.faults button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.log {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+  min-height: 112px;
+}
+.log li {
+  color: #c4d0ee;
+  padding: 3px 0;
+}
+.log .bad {
+  color: #ffb199;
+}
+.log .ok {
+  color: #fff;
+  font-weight: 600;
+}
+.how [hidden] {
+  display: none !important;
+}
+.how .insp p + p:before {
+  content: " ";
+}
+.how {
+  display: none;
+}
+.how svg {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  max-height: 400px;
+}
+.how .faults {
+  justify-content: center;
+}
+.how .log {
+  margin: 0 auto;
+  min-height: 32px;
+  text-align: center;
+}
+.how .log li:not(:last-child) {
+  display: none;
+}
+.how .log li {
+  font-size: 19px;
+}
+.how .insp h3,
+.how .insp p:nth-of-type(n + 3) {
+  display: none;
+}
+.how .insp p {
+  margin: 0 auto;
+  max-width: none;
+  display: inline;
+}
+.lt .how {
+  background: #0a1533;
+  color: #fff;
+  margin: 26px -44px -44px;
+  padding: 26px 44px 34px;
+}
+.lt .how p {
+  color: #c4d0ee;
+}
+.pane .how {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  height: 100%;
+}
+.how .hint {
+  text-align: center;
+  margin: 6px 0 0;
+}
+.pane .how .insp {
+  margin-top: 6px;
+  min-height: 150px;
+}
+.pane .how .insp h3 {
+  display: block;
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+.pane .how .insp p,
+.pane .how .insp p:nth-of-type(n + 3) {
+  display: block;
+}
+.lt .pane .how {
+  margin: 26px -44px -44px;
+  height: auto;
+}
+.how .insp {
+  min-height: 0;
+  text-align: center;
+  margin: 4px auto 0;
+  max-width: 760px;
+}
+.wm .pane .how {
+  background: #0a1533;
+  color: #fff;
+  margin: 26px -44px -44px;
+  padding: 26px 44px 34px;
+  height: auto;
+}
+.wm .how p {
+  color: #c4d0ee;
+}
+.try2[hidden] {
+  display: none;
+}
+.try2 .faults {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.try2 .faults button {
+  border: 0;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  background: #ff6a3d;
+  color: #1b0a04;
+  font: 600 16px "Hanken Grotesk";
+  cursor: pointer;
+}
+.try2 .faults button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #fff;
+}
+.try2 .log li {
+  font-weight: 600;
+  font-size: 17px;
+  color: #fff;
+  animation: rise 0.3s both;
+}
+.try2 .log li.bad {
+  color: #ffb199;
+}
+.try2 {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 2px 0 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.try2 .log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 260px;
+  min-height: 26px;
+  flex: 0 1 480px;
+}
+@media (min-width: 861px) {
+  .pane .how svg {
+    max-height: 352px;
+  }
+  .pane .how .insp {
+    min-height: 132px;
+  }
+  .how .hint {
+    margin: 0;
+  }
+  .lt .pane .how,
+  .wm .pane .how {
+    padding-top: 16px;
+    padding-bottom: 20px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 861px) {
+  .n1 {
+    font-size: 20px;
+  }
+  .n2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 860px) {
+  .n1 {
+    font-size: 18px;
+  }
+  .n2 {
+    font-size: 15px;
+  }
+  .lt .how {
+    margin: 20px -22px -26px;
+    padding: 22px;
+  }
+  .how svg {
+    max-height: none;
+  }
+  .how .insp {
+    display: none;
+  }
+  .lt .pane .how {
+    margin: 20px -22px -26px;
+    padding: 18px;
+  }
+  .pane .how .insp {
+    display: block;
+  }
+  .pane .how {
+    height: auto;
+  }
+  .wm .pane .how {
+    margin: 20px -22px -26px;
+    padding: 18px;
+  }
+  .try2 .faults button {
+    font-size: 15px;
+    padding: 0 12px;
+  }
+  .try2 .log {
+    min-height: 52px;
+    text-align: center;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}

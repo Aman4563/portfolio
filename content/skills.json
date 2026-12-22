@@ -1,46 +1,107 @@
 {
-  "source": "Aman4563/Aman4563 README, Technical Stack table at commit 0399432",
-  "groups": [
+  "source": "Owner's resume and public repositories; each proof describes work in the place it names",
+  "places": [
     {
-      "name": "Languages",
-      "items": [
+      "id": "eth",
+      "name": "Ethara AI"
+    },
+    {
+      "id": "fin",
+      "name": "finresearch"
+    },
+    {
+      "id": "rbi",
+      "name": "RBI rule finder"
+    },
+    {
+      "id": "try",
+      "name": "Coding-agent tester"
+    },
+    {
+      "id": "cha",
+      "name": "Chatbot"
+    }
+  ],
+  "areas": [
+    {
+      "name": "Testing AI",
+      "skills": [
         {
-          "name": "Python",
-          "evidence": [
-            {
-              "repo": "finresearch",
-              "path": "pyproject.toml",
-              "needle": "requires-python = \">=3.12\""
-            }
-          ]
+          "name": "Evaluation design",
+          "used": {
+            "eth": "Built evaluation harnesses that benchmark reasoning, planning and tool use on long tasks.",
+            "fin": "Every forecast is logged and scored once the real result is known.",
+            "try": "Measures pass rate, cost per solved task, time and failure type."
+          }
         },
         {
-          "name": "TypeScript",
-          "evidence": [
-            {
-              "repo": "chatbot",
-              "path": "client/package.json",
-              "needle": "\"typescript\""
-            }
-          ]
+          "name": "Graders that resist cheating",
+          "used": {
+            "eth": "Hardened graders against reward hacking with hidden tests and sandboxed runs.",
+            "try": "Hidden tests never enter the agent’s container."
+          }
         },
         {
-          "name": "JavaScript"
+          "name": "Long agent benchmarks",
+          "used": {
+            "eth": "Built multi-issue software tasks from real merged pull requests.",
+            "try": "Turns a team’s own merged work into sealed tasks."
+          }
         },
         {
-          "name": "C++"
+          "name": "Pass@K and statistics",
+          "used": {
+            "eth": "Compared cost with accuracy across model settings, using Pass@K.",
+            "fin": "Brier scores, calibration and pre-registered tests for signals."
+          }
         },
         {
-          "name": "SQL"
+          "name": "Harbor"
         },
         {
-          "name": "Bash"
+          "name": "OpenHands"
+        },
+        {
+          "name": "LangSmith"
         }
       ]
     },
     {
-      "name": "AI / ML & Deep Learning",
-      "items": [
+      "name": "Training and fine-tuning",
+      "skills": [
+        {
+          "name": "RL environments",
+          "used": {
+            "eth": "Designed environments and verifiers with continuous rewards for RLVR training."
+          }
+        },
+        {
+          "name": "RLVR",
+          "used": {
+            "eth": "Built verifiers that check a result directly and turn it into a reward."
+          }
+        },
+        {
+          "name": "RLHF",
+          "used": {
+            "eth": "Rated model answers on instruction following, truthfulness and completeness, with a shared rubric."
+          }
+        },
+        {
+          "name": "GRPO"
+        },
+        {
+          "name": "DPO"
+        },
+        {
+          "name": "LoRA and QLoRA"
+        },
+        {
+          "name": "PEFT"
+        },
+        {
+          "name": "TRL"
+        },
         {
           "name": "PyTorch"
         },
@@ -49,6 +110,185 @@
         },
         {
           "name": "Keras"
+        }
+      ]
+    },
+    {
+      "name": "Agents and retrieval",
+      "skills": [
+        {
+          "name": "Multi-agent systems",
+          "used": {
+            "eth": "Analysed how agents fail at multi-step reasoning and tool use.",
+            "fin": "Planner, researchers, verifiers, bull and bear analysts, synthesiser and critic."
+          }
+        },
+        {
+          "name": "MCP and tool use",
+          "used": {
+            "fin": "Agents work only through its own MCP server: search, tables, calculations and the claim ledger."
+          }
+        },
+        {
+          "name": "RAG and vector search",
+          "used": {
+            "eth": "Used embeddings and vector search to ground model answers.",
+            "fin": "Searches filings with pgvector in Postgres.",
+            "rbi": "Clause search with quotes that code checks."
+          }
+        },
+        {
+          "name": "Prompt design",
+          "used": {
+            "eth": "Tested few-shot and step-by-step prompts to raise accuracy and cut tokens."
+          }
+        },
+        {
+          "name": "LangGraph"
+        },
+        {
+          "name": "LangChain"
+        },
+        {
+          "name": "CrewAI"
+        },
+        {
+          "name": "AutoGen"
+        },
+        {
+          "name": "LiteLLM"
+        },
+        {
+          "name": "Qdrant"
+        }
+      ]
+    },
+    {
+      "name": "Language and vision",
+      "skills": [
+        {
+          "name": "Reading documents",
+          "used": {
+            "fin": "Offer documents and annual reports, with OCR and table rebuilding.",
+            "rbi": "Reads years of RBI page layouts into clauses.",
+            "cha": "Turns PDFs, Word files and CSV tables into text a model can use."
+          }
+        },
+        {
+          "name": "OCR",
+          "used": {
+            "fin": "Reads scanned pages in offer documents."
+          }
+        },
+        {
+          "name": "Transformers",
+          "used": {
+            "rbi": "Measured small language models running inside the browser."
+          }
+        },
+        {
+          "name": "BERT"
+        },
+        {
+          "name": "FinBERT"
+        },
+        {
+          "name": "DistilBERT"
+        },
+        {
+          "name": "TF-IDF"
+        },
+        {
+          "name": "YOLO"
+        },
+        {
+          "name": "OpenCV"
+        },
+        {
+          "name": "CLIP"
+        },
+        {
+          "name": "SAM"
+        },
+        {
+          "name": "Grounding DINO"
+        },
+        {
+          "name": "Image to 3D"
+        }
+      ]
+    },
+    {
+      "name": "Voice and real time",
+      "skills": [
+        {
+          "name": "Voice agents",
+          "used": {
+            "eth": "Connected speech and phone services to conversational agents."
+          }
+        },
+        {
+          "name": "ElevenLabs",
+          "used": {
+            "eth": "Added speech to agents in customer-facing apps."
+          }
+        },
+        {
+          "name": "Twilio",
+          "used": {
+            "eth": "Connected agents to phone calls and SMS."
+          }
+        },
+        {
+          "name": "Streaming replies",
+          "used": {
+            "cha": "Sends each part of an answer to the browser as it is written."
+          }
+        },
+        {
+          "name": "Speech to text"
+        },
+        {
+          "name": "Text to speech"
+        },
+        {
+          "name": "LiveKit"
+        },
+        {
+          "name": "WebRTC"
+        },
+        {
+          "name": "WebSockets"
+        },
+        {
+          "name": "Amazon Connect"
+        }
+      ]
+    },
+    {
+      "name": "Data and forecasting",
+      "skills": [
+        {
+          "name": "NumPy",
+          "used": {
+            "rbi": "Vector maths for clause search.",
+            "try": "Statistics on repeated runs."
+          }
+        },
+        {
+          "name": "SQL",
+          "used": {
+            "fin": "Every figure in a report is backed by a saved query."
+          }
+        },
+        {
+          "name": "Pandas"
+        },
+        {
+          "name": "PySpark"
+        },
+        {
+          "name": "Spark"
         },
         {
           "name": "scikit-learn"
@@ -67,162 +307,40 @@
         },
         {
           "name": "Holt-Winters"
-        },
-        {
-          "name": "PySpark"
-        },
-        {
-          "name": "NumPy"
-        },
-        {
-          "name": "Pandas"
         }
       ]
     },
     {
-      "name": "LLM Training, Evaluation & Agents",
-      "items": [
+      "name": "Cloud and serving",
+      "skills": [
         {
-          "name": "LoRA/QLoRA"
+          "name": "Docker and sandboxing",
+          "used": {
+            "eth": "Cut image build times by more than half.",
+            "try": "Runs untrusted agents in locked-down containers."
+          }
         },
         {
-          "name": "PEFT"
+          "name": "AWS EC2 and S3",
+          "used": {
+            "eth": "EC2 for evaluation runs and S3 for their results."
+          }
         },
         {
-          "name": "TRL"
+          "name": "GitHub Actions",
+          "used": {
+            "rbi": "Runs every test on each change.",
+            "try": "Runs unit and container tests on each change."
+          }
         },
         {
-          "name": "GRPO"
+          "name": "SageMaker"
         },
         {
-          "name": "DPO"
+          "name": "Lambda"
         },
         {
-          "name": "RLHF"
-        },
-        {
-          "name": "RLVR"
-        },
-        {
-          "name": "Pass@K evals"
-        },
-        {
-          "name": "LangGraph"
-        },
-        {
-          "name": "LangChain"
-        },
-        {
-          "name": "LangSmith"
-        },
-        {
-          "name": "LiteLLM"
-        },
-        {
-          "name": "RAG"
-        },
-        {
-          "name": "CrewAI"
-        },
-        {
-          "name": "AutoGen"
-        },
-        {
-          "name": "OpenHands"
-        },
-        {
-          "name": "Harbor"
-        },
-        {
-          "name": "MCP",
-          "evidence": [
-            {
-              "repo": "finresearch",
-              "path": "pyproject.toml",
-              "needle": "\"mcp>=1.2\""
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "NLP & Computer Vision",
-      "items": [
-        {
-          "name": "BERT"
-        },
-        {
-          "name": "FinBERT"
-        },
-        {
-          "name": "DistilBERT"
-        },
-        {
-          "name": "Transformers"
-        },
-        {
-          "name": "YOLO"
-        },
-        {
-          "name": "OpenCV"
-        },
-        {
-          "name": "Grounding DINO"
-        },
-        {
-          "name": "SAM"
-        },
-        {
-          "name": "CLIP"
-        },
-        {
-          "name": "vLLM"
-        },
-        {
-          "name": "OCR"
-        },
-        {
-          "name": "TF-IDF"
-        }
-      ]
-    },
-    {
-      "name": "Voice AI & Real-Time",
-      "items": [
-        {
-          "name": "LiveKit"
-        },
-        {
-          "name": "ElevenLabs"
-        },
-        {
-          "name": "Twilio"
-        },
-        {
-          "name": "ASR"
-        },
-        {
-          "name": "TTS"
-        },
-        {
-          "name": "WebRTC"
-        },
-        {
-          "name": "Amazon Connect"
-        },
-        {
-          "name": "WebSockets"
-        },
-        {
-          "name": "Streaming Pipelines"
-        }
-      ]
-    },
-    {
-      "name": "Cloud, Inference & DevOps",
-      "items": [
-        {
-          "name": "AWS (SageMaker, Lambda, EC2, S3, ECR, Bedrock)"
+          "name": "Bedrock"
         },
         {
           "name": "GCP"
@@ -231,37 +349,7 @@
           "name": "Azure AI Foundry"
         },
         {
-          "name": "FastAPI",
-          "evidence": [
-            {
-              "repo": "finresearch",
-              "path": "pyproject.toml",
-              "needle": "\"fastapi>=0.141.1\""
-            }
-          ]
-        },
-        {
-          "name": "Next.js",
-          "evidence": [
-            {
-              "repo": "finresearch",
-              "path": "web/package.json",
-              "needle": "\"next\": \"16.4.1\""
-            }
-          ]
-        },
-        {
-          "name": "React",
-          "evidence": [
-            {
-              "repo": "lumen-ai-notes",
-              "path": "package.json",
-              "needle": "\"react\": \"19.2.8\""
-            }
-          ]
-        },
-        {
-          "name": "Docker"
+          "name": "vLLM"
         },
         {
           "name": "ONNX"
@@ -270,39 +358,85 @@
           "name": "TensorRT"
         },
         {
-          "name": "Apache Kafka"
-        },
-        {
-          "name": "Apache Spark"
-        },
-        {
-          "name": "GitHub Actions CI/CD"
+          "name": "Kafka"
         }
       ]
     },
     {
-      "name": "Databases & Vector Search",
-      "items": [
+      "name": "Software and databases",
+      "skills": [
         {
-          "name": "Qdrant"
+          "name": "Python",
+          "used": {
+            "eth": "Evaluation frameworks and backend services.",
+            "fin": "The whole research engine and its API.",
+            "rbi": "Fetching, parsing and the rule graph.",
+            "try": "Task building, containers and grading.",
+            "cha": "The backend."
+          }
         },
         {
-          "name": "OpenSearch"
+          "name": "TypeScript and React",
+          "used": {
+            "fin": "The Next.js app.",
+            "rbi": "The browser search work.",
+            "cha": "The chat interface, with Redux Toolkit."
+          }
         },
         {
-          "name": "PostgreSQL"
+          "name": "FastAPI",
+          "used": {
+            "fin": "The local API behind the app.",
+            "cha": "Streams answers to the browser."
+          }
         },
         {
-          "name": "MongoDB"
+          "name": "Next.js",
+          "used": {
+            "fin": "The app you read reports in."
+          }
         },
         {
-          "name": "Elasticsearch"
+          "name": "PostgreSQL",
+          "used": {
+            "fin": "Holds the documents, claims and search index."
+          }
+        },
+        {
+          "name": "Property-based testing",
+          "used": {
+            "try": "Generates odd inputs to break the code before users do."
+          }
+        },
+        {
+          "name": "Odoo",
+          "used": {
+            "eth": "Backend services for a CRM and ERP system."
+          }
+        },
+        {
+          "name": "JavaScript"
+        },
+        {
+          "name": "C++"
+        },
+        {
+          "name": "Bash"
         },
         {
           "name": "Redis"
         },
         {
+          "name": "MongoDB"
+        },
+        {
           "name": "Firebase"
+        },
+        {
+          "name": "Elasticsearch"
+        },
+        {
+          "name": "OpenSearch"
         }
       ]
     }

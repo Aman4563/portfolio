@@ -1,0 +1,372 @@
+#skills .hd {
+  display: grid;
+  grid-template-columns: auto 400px;
+  justify-content: space-between;
+  align-items: end;
+  gap: 60px;
+}
+#skills h2 {
+  color: #fff;
+}
+#skills .top {
+  max-width: 640px;
+}
+#skills .top p {
+  color: #c9d5f3;
+  font-size: 20px;
+  margin-top: 12px;
+}
+.pf h3 {
+  font-size: 29px;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin-bottom: 18px;
+}
+.pf dl {
+  margin: 0;
+}
+.pf dl div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.25s;
+}
+.pf .off {
+  opacity: 0.45;
+}
+.pf dt {
+  font-weight: 700;
+  font-size: 17px;
+}
+.pf dt a {
+  color: var(--blue);
+}
+.pf dd {
+  margin: 3px 0 0;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.42;
+}
+.pf {
+  position: sticky;
+  top: 100px;
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 28px 28px 12px;
+  min-height: 420px;
+  scroll-margin: 90px 0 24px;
+  background: linear-gradient(170deg, #fff, #e3ebff);
+}
+.wp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 34px 0 26px;
+}
+.wa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+.wp button {
+  border: 0;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 0 18px;
+  background: #ffffff1f;
+  color: #fff;
+  font: 600 17px "Hanken Grotesk";
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.wa button {
+  border: 0;
+  border-radius: 12px;
+  min-height: 46px;
+  color: #fff;
+  font: 600 17px "Hanken Grotesk";
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #ffffff3d;
+  font-weight: 500;
+  font-size: 16px;
+  padding: 0 15px;
+}
+.wp button:hover,
+.wa button:hover {
+  background: #ffffff33;
+}
+.wp [aria-pressed="true"],
+.wa [aria-pressed="true"] {
+  background: #fff !important;
+  color: var(--ink) !important;
+}
+.wg {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 44px;
+  align-items: start;
+}
+.wl i {
+  flex-basis: 100%;
+  height: 14px;
+}
+.wd {
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 700 22px/1.08 "Hanken Grotesk";
+  letter-spacing: -0.035em;
+  padding: 4px 9px;
+  margin-left: -5px;
+  border-radius: 11px;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.wd:is(button) {
+  cursor: pointer;
+  min-height: 36px;
+}
+.wd:is(button):hover {
+  background: #2c57da;
+}
+.wd[aria-pressed="true"] {
+  background: #fff !important;
+  color: var(--ink) !important;
+}
+.z4 {
+  font-size: 64px;
+}
+.z0 {
+  font-size: 16.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #93a8e2;
+}
+.zh {
+  font-size: 44px;
+}
+.zt {
+  font-size: 26px;
+  font-weight: 500;
+  color: #c9d5f3;
+}
+.zr {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #7f95d3;
+}
+.wg .pf {
+  position: relative;
+  top: 0;
+  min-height: 430px;
+  align-self: center;
+  padding: 30px 30px 18px;
+  border-radius: 24px;
+}
+.wg .pf h3 {
+  font-size: 30px;
+}
+#skills {
+  background:
+    radial-gradient(50% 60% at 88% 8%, #2450d8 0, transparent 70%),
+    radial-gradient(45% 50% at 4% 100%, #1b3da8 0, transparent 70%), #0a1533;
+  color: #fff;
+  padding: 100px 0 110px;
+}
+.z5 {
+  font-size: 76px;
+}
+.z3 {
+  letter-spacing: -0.045em;
+  font-size: 50px;
+}
+.z2 {
+  color: #dce6ff;
+  font-size: 34px;
+}
+.z1 {
+  color: #a9c1ff;
+  font-size: 23px;
+}
+.wl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 5px 16px;
+  min-height: 560px;
+  row-gap: 3px;
+}
+@media (min-width: 861px) {
+  #skills .top {
+    max-width: 900px;
+  }
+  #skills .top p {
+    max-width: 640px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 861px) {
+  #skills .hd {
+    grid-template-columns: auto 320px;
+    gap: 32px;
+  }
+  .pf {
+    padding: 22px 22px 8px;
+  }
+  .wg {
+    grid-template-columns: 1fr 290px;
+    gap: 26px;
+  }
+  .z4 {
+    font-size: 42px;
+  }
+  .zh {
+    font-size: 34px;
+  }
+  .wg .pf {
+    padding: 24px 22px 14px;
+  }
+  .z5 {
+    font-size: 58px;
+  }
+  .z3 {
+    font-size: 39px;
+  }
+  .z2 {
+    font-size: 27px;
+  }
+  .z1 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 860px) {
+  #skills .hd {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .pf {
+    order: -1;
+    position: relative;
+    top: 0;
+    min-height: 0;
+    border-radius: 18px;
+    padding: 22px 22px 8px;
+  }
+  #skills {
+    padding: 76px 0 80px;
+  }
+  .wa {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -20px;
+    margin-right: -20px;
+    padding: 4px 20px;
+    scrollbar-width: none;
+  }
+  .wp {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -20px;
+    margin-right: -20px;
+    padding: 4px 20px;
+    scrollbar-width: none;
+    margin-top: 22px;
+    margin-bottom: 14px;
+  }
+  .wp button,
+  .wa button {
+    flex: none;
+    font-size: 16px;
+    padding: 0 15px;
+  }
+  .wg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .wg .pf {
+    order: -1;
+    min-height: 270px;
+    padding: 22px 22px 8px;
+  }
+  .wg .pf h3 {
+    font-size: 26px;
+  }
+  .z4 {
+    font-size: 33px;
+  }
+  .z0,
+  .zr {
+    font-size: 15px;
+  }
+  .zh {
+    font-size: 27px;
+  }
+  .zt {
+    font-size: 19px;
+  }
+  .wd {
+    padding: 3px 6px;
+    white-space: normal;
+    text-align: left;
+  }
+  .wl {
+    gap: 3px 8px;
+    min-height: 0;
+  }
+  .wl .pf {
+    order: 0;
+    flex: 0 0 100%;
+    min-height: 0;
+    margin: 8px 0 12px;
+    white-space: normal;
+  }
+  .z5 {
+    font-size: 46px;
+  }
+  .z3 {
+    font-size: 30px;
+  }
+  .z2 {
+    font-size: 23px;
+  }
+  .z1 {
+    font-size: 18px;
+  }
+}
+/* The proofs, for readers without JavaScript. With it, the panel shows one at a time. */
+.proofs {
+  display: none;
+}
+@media (scripting: none) {
+  .wg {
+    grid-template-columns: 1fr;
+  }
+  .proofs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 28px 40px;
+    margin-top: 40px;
+  }
+  .proofs h3 {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .proofs dt,
+  .proofs a {
+    color: #fff;
+    font-weight: 600;
+  }
+  .proofs dd {
+    margin: 0 0 10px;
+    color: #c9d5f3;
+  }
+}

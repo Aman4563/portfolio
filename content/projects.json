@@ -1,0 +1,413 @@
+{
+  "source": "Curated by the owner from each repository; {tag}, {prs} and {releases} come from the GitHub data",
+  "projects": [
+    {
+      "id": "fin",
+      "title": "finresearch",
+      "look": "dk",
+      "status": "Shipped, {tag}",
+      "text": "Investment research for Indian markets that runs on your own machine. AI agents write the report. Code checks every figure before it is released.",
+      "facts": [
+        {
+          "value": "{prs}",
+          "label": "merged pull requests"
+        },
+        {
+          "value": "{releases}",
+          "label": "releases"
+        },
+        {
+          "value": "7",
+          "label": "steps from source to report"
+        }
+      ],
+      "links": [
+        {
+          "text": "View on GitHub",
+          "url": "https://github.com/Aman4563/finresearch"
+        }
+      ],
+      "media": {
+        "video": "fin",
+        "alt": "finresearch: building an options strategy"
+      },
+      "steps": [
+        {
+          "name": "Sources",
+          "line": "Filings and live data",
+          "what": "Offer documents, annual reports, exchange and fund data, each stored with its access time.",
+          "why": "A report is only as good as what it can point back to, so sources are kept, not just read.",
+          "price": "More storage, and parsing scanned pages takes work."
+        },
+        {
+          "name": "Researchers",
+          "line": "Agents split the work",
+          "what": "A planner divides the questions between research agents. They work only through the tools they are given.",
+          "why": "Narrow jobs are easier to check than one long answer.",
+          "price": "More model calls for each report."
+        },
+        {
+          "name": "Claim ledger",
+          "line": "One fact, one entry",
+          "what": "Every finding is saved as a single claim: metric, value, unit, period and citation.",
+          "why": "A paragraph can hide a wrong number. A ledger row cannot.",
+          "price": "Agents must be strict about structure."
+        },
+        {
+          "name": "Quote check",
+          "line": "Plain code, no AI",
+          "what": "Code compares each quoted value with the lines it cites, and runs cited calculations again.",
+          "why": "A model should not mark its own homework.",
+          "price": "A correct claim with a sloppy citation is held back too."
+        },
+        {
+          "name": "Blind re-check",
+          "line": "A second pair of eyes",
+          "what": "A second verifier re-derives important figures. It is never shown the first answer.",
+          "why": "Seeing an answer makes it easy to agree with it.",
+          "price": "Extra cost, so it is kept for high-importance claims."
+        },
+        {
+          "name": "Publish gate",
+          "line": "The last word",
+          "what": "A report citing an unsupported or contradicted claim is not released. It becomes a marked draft.",
+          "why": "A late report is better than a wrong one.",
+          "price": "Some reports need another round."
+        },
+        {
+          "name": "Report",
+          "line": "Every figure is linked",
+          "what": "HTML and PDF where each figure links to its evidence, with the full fact-check log.",
+          "why": "Readers can check the work themselves."
+        }
+      ],
+      "faults": [
+        {
+          "name": "Misquote a number",
+          "from": 1,
+          "to": 3,
+          "start": "An agent writes down a revenue figure that is not in the filing.",
+          "end": "Caught. The figure does not match the cited lines."
+        },
+        {
+          "name": "Make two checkers disagree",
+          "from": 1,
+          "to": 4,
+          "start": "The first verifier accepts a figure that was read from the wrong year.",
+          "end": "Caught. The blind re-check gets a different value, so the claim needs review."
+        },
+        {
+          "name": "Cite a rejected claim",
+          "from": 4,
+          "to": 5,
+          "start": "The draft report leans on a claim that was contradicted.",
+          "end": "Caught. The report is not released. It becomes a marked draft."
+        }
+      ]
+    },
+    {
+      "id": "try",
+      "title": "Coding-agent tester",
+      "look": "dk2",
+      "status": "In development",
+      "text": "Finds out which coding agent suits your codebase, using work your own team has already merged. The agent never sees the tests that judge it.",
+      "facts": [
+        {
+          "value": "3",
+          "label": "barriers: sealed history, no web access, hidden tests"
+        }
+      ],
+      "links": [
+        {
+          "text": "Follow on GitHub",
+          "url": "https://github.com/Aman4563/agent-tryout"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Merged work",
+          "line": "Your own history",
+          "what": "Starts from pull requests your team merged and the issues their authors saw.",
+          "why": "Public benchmarks do not look like your code.",
+          "price": "Needs a repository with good tests."
+        },
+        {
+          "name": "Task builder",
+          "line": "Seals the answer",
+          "what": "Rebuilds the code as it was before the change and seals the git history.",
+          "why": "An agent that finds the real fix in the history has solved nothing.",
+          "price": "Old dependencies are slow to rebuild."
+        },
+        {
+          "name": "Locked container",
+          "line": "The agent works here",
+          "what": "The agent runs in a locked-down container with a time limit.",
+          "why": "Agents run arbitrary commands, so the machine has to be protected.",
+          "price": "Every run needs its own clean start."
+        },
+        {
+          "name": "Network limit",
+          "line": "Only its own model",
+          "what": "The container can reach the agent’s model service and nothing else.",
+          "why": "Otherwise the easiest solution is to download it.",
+          "price": "Agents cannot fetch packages during a run."
+        },
+        {
+          "name": "Hidden tests",
+          "line": "Run somewhere else",
+          "what": "The tests that judge the work never enter the agent’s container.",
+          "why": "Tests an agent can read are tests it can cheat.",
+          "price": "Results come after the run, not during it."
+        },
+        {
+          "name": "Report",
+          "line": "Rates with error bars",
+          "what": "Pass rates with confidence intervals, cost per solved task, time and how it failed.",
+          "why": "One lucky run says little.",
+          "price": "Good intervals need repeated runs."
+        }
+      ],
+      "faults": [
+        {
+          "name": "Copy the answer from git",
+          "from": 2,
+          "to": 2,
+          "start": "The agent searches the history for the real fix.",
+          "end": "Nothing to find. The history was sealed before the run."
+        },
+        {
+          "name": "Download the fix",
+          "from": 2,
+          "to": 3,
+          "start": "The agent tries to fetch the merged change from the web.",
+          "end": "Blocked. Only its own model service is reachable."
+        },
+        {
+          "name": "Hard-code the result",
+          "from": 2,
+          "to": 4,
+          "start": "The agent returns the expected value without doing the work.",
+          "end": "Caught. Tests it never saw use different cases."
+        }
+      ]
+    },
+    {
+      "id": "rbi",
+      "title": "RBI rule finder",
+      "look": "lt",
+      "status": "In development",
+      "text": "Pick a date and see whether a Reserve Bank of India rule was in force, with the sentence that proves it.",
+      "facts": [
+        {
+          "value": "266",
+          "label": "RBI documents collected"
+        }
+      ],
+      "links": [
+        {
+          "text": "Follow on GitHub",
+          "url": "https://github.com/Aman4563/inforce"
+        }
+      ],
+      "steps": [
+        {
+          "name": "RBI pages",
+          "line": "266 documents",
+          "what": "Master directions and notifications, saved once and fingerprinted.",
+          "why": "A saved copy means every answer can be traced and repeated.",
+          "price": "The copy has to be refreshed."
+        },
+        {
+          "name": "Reader",
+          "line": "Pages into clauses",
+          "what": "Splits each page into paragraphs with dates and reference numbers.",
+          "why": "A quote needs an exact place to point to.",
+          "price": "Twenty years of page layouts to handle."
+        },
+        {
+          "name": "Rule links",
+          "line": "What replaced what",
+          "what": "Finds which rule withdrew or replaced another. An AI model may suggest links that are not stated outright.",
+          "why": "A withdrawn rule often still looks current when you search for it.",
+          "price": "Suggested links need checking."
+        },
+        {
+          "name": "Quote check",
+          "line": "Word for word",
+          "what": "Code confirms that each link’s quote appears in the source and supports the claim.",
+          "why": "An invented quote is worse than no answer.",
+          "price": "Paraphrased evidence is refused."
+        },
+        {
+          "name": "Human review",
+          "line": "I confirm the rest",
+          "what": "A link suggested by a model changes no answer until I accept it.",
+          "why": "Calling a live rule withdrawn is the worst mistake this can make.",
+          "price": "Slower than trusting the model."
+        },
+        {
+          "name": "Date search",
+          "line": "Pick a day",
+          "what": "Returns the rules in force on that day, with their quotes. Built to run in the browser.",
+          "why": "Your questions stay on your device.",
+          "price": "Limited to models that fit in a browser."
+        }
+      ],
+      "faults": [
+        {
+          "name": "Invent a quote",
+          "from": 2,
+          "to": 3,
+          "start": "The model supports a link with a sentence that RBI never wrote.",
+          "end": "Caught. The sentence is not in the source, so the link is dropped."
+        },
+        {
+          "name": "Guess a replacement",
+          "from": 2,
+          "to": 4,
+          "start": "The model suggests a new rule replaced an old one, with a real quote.",
+          "end": "Held. It changes nothing until a person confirms it."
+        }
+      ]
+    },
+    {
+      "id": "lum",
+      "title": "Lumen AI Notes",
+      "look": "wm",
+      "status": "Live",
+      "text": "A complete AI and machine learning course I wrote, in a study app with search, revision and offline reading.",
+      "facts": [
+        {
+          "value": "23",
+          "label": "parts"
+        },
+        {
+          "value": "143",
+          "label": "lessons"
+        }
+      ],
+      "links": [
+        {
+          "text": "Open the app",
+          "url": "https://lumen-ai-notes-ashy.vercel.app"
+        },
+        {
+          "text": "GitHub",
+          "url": "https://github.com/Aman4563/lumen-ai-notes"
+        }
+      ],
+      "media": {
+        "video": "lumen",
+        "alt": "Searching the course and opening a lesson"
+      },
+      "steps": [
+        {
+          "name": "Lessons",
+          "line": "143 to read",
+          "what": "Plain Markdown files, in 23 parts from maths to training large models.",
+          "why": "Plain files are easy to review, correct and keep.",
+          "price": "Corrections have to be made by hand."
+        },
+        {
+          "name": "Search index",
+          "line": "Built ahead of time",
+          "what": "Every lesson is prepared for search before the app is published.",
+          "why": "Search answers at once, with no server.",
+          "price": "The index has to be rebuilt after each edit."
+        },
+        {
+          "name": "Offline app",
+          "line": "Works on a plane",
+          "what": "The app is stored on the device, and each lesson is kept once it has been opened.",
+          "why": "People study where the signal is poor.",
+          "price": "Updates need careful handling."
+        },
+        {
+          "name": "Reader",
+          "line": "Maths and diagrams",
+          "what": "Shows formulas, diagrams and code, and can read a lesson aloud.",
+          "why": "Technical text breaks in ordinary readers.",
+          "price": "More to test on every screen size."
+        },
+        {
+          "name": "Review",
+          "line": "Before you forget",
+          "what": "Cards return just before they would be forgotten, based on past answers.",
+          "why": "Reading once is not learning.",
+          "price": "It needs honest answers from the reader."
+        },
+        {
+          "name": "Your device",
+          "line": "No account",
+          "what": "Notes, cards and progress stay in the browser’s own storage.",
+          "why": "Study history is private.",
+          "price": "Moving to another device takes an export."
+        }
+      ],
+      "faults": []
+    },
+    {
+      "id": "cha",
+      "title": "Multi-modal chatbot",
+      "look": "dk2",
+      "status": "On GitHub",
+      "text": "Ask about an image, a PDF, a Word file or a CSV table, and the answer streams back as it is written.",
+      "facts": [
+        {
+          "value": "6",
+          "label": "kinds of file: images, PDF, Word, CSV, JSON and plain text"
+        }
+      ],
+      "links": [
+        {
+          "text": "View on GitHub",
+          "url": "https://github.com/Aman4563/chatbot"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Attach",
+          "line": "Type and size checked",
+          "what": "The chat window accepts known file types only, up to 10 MB each.",
+          "why": "A bad file should fail early, with a clear message.",
+          "price": "Some formats are refused."
+        },
+        {
+          "name": "Read the file",
+          "line": "Text or picture",
+          "what": "PDF, Word, CSV and JSON files become text. Images are passed on as images.",
+          "why": "A model can’t open a file by itself.",
+          "price": "Text inside scanned PDFs is not read."
+        },
+        {
+          "name": "Add the history",
+          "line": "The whole chat",
+          "what": "Earlier messages and their files are sent with each new question.",
+          "why": "Follow-up questions need what came before.",
+          "price": "Long chats cost more."
+        },
+        {
+          "name": "AI model",
+          "line": "Your choice",
+          "what": "The question, history and files go to the model picked in the app.",
+          "why": "Fast and careful models suit different questions.",
+          "price": "It needs an API key."
+        },
+        {
+          "name": "Stream",
+          "line": "Piece by piece",
+          "what": "The answer is sent to the browser as it is written.",
+          "why": "Waiting for a full answer feels broken.",
+          "price": "Errors can arrive halfway, so they are handled there too."
+        },
+        {
+          "name": "Chat window",
+          "line": "Code and tables",
+          "what": "Shows formatted text and highlighted code, with copy buttons.",
+          "why": "Answers are only useful if they are easy to read."
+        }
+      ],
+      "faults": []
+    }
+  ]
+}

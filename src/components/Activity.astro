@@ -1,278 +1,33 @@
 ---
-import Section from "./Section.astro";
-import PushFeed from "../islands/PushFeed.tsx";
-import { loadGithub, loadPolicy, loadRepos } from "../lib/content.ts";
-import { feedCommits, heatmap, languageMix } from "../lib/github.ts";
-import { truncate } from "../lib/copy.ts";
-import { formatDate } from "../lib/time.ts";
-
-const TZ = "Asia/Kolkata";
-const CELL = 11;
-const STEP = 14;
-const LEFT = 30;
-const TOP = 18;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// GitHub activity. The figures and the month tables are in the page; the chart is drawn by src/scripts/activity.ts from
+// the same data, which is also in the page as JSON.
+import "../styles/activity.css";
+import { loadGithub, loadResume } from "../lib/content.ts";
+import { chartNote, monthLabel, periodLabel, periodTotals, thousands } from "../lib/format.ts";
+import { byMonth, periodKeys } from "../lib/snapshot.ts";
 
 const gh = loadGithub();
-const policy = loadPolicy();
-const repoNames = loadRepos().map((r) => r.name);
-const fmt = (n: number) => n.toLocaleString("en-US");
-
-// Heatmap: 365 days laid out in week columns (Sunday first), padded only at the start.
-const days = heatmap(gh.commits, new Date(gh.fetchedAt), TZ);
-const total = days.reduce((a, d) => a + d.count, 0);
-const pad = new Date(`${days[0].date}T00:00:00Z`).getUTCDay();
-const cols = Math.ceil((days.length + pad) / 7);
-const nonZero = days.map((d) => d.count).filter((n) => n > 0).sort((a, b) => a - b);
-const q = (p: number) => nonZero[Math.min(nonZero.length - 1, Math.floor(p * nonZero.length))] ?? 0;
-const [q1, q2, q3] = [q(0.25), q(0.5), q(0.75)];
-const level = (n: number) => (n === 0 ? 0 : n <= q1 ? 1 : n <= q2 ? 2 : n <= q3 ? 3 : 4);
-const cells = days.map((d, i) => {
-  const slot = i + pad;
-  const when = formatDate(`${d.date}T12:00:00+05:30`);
-  return {
-    x: LEFT + Math.floor(slot / 7) * STEP,
-    y: TOP + (slot % 7) * STEP,
-    level: level(d.count),
-    title: `${fmt(d.count)} ${d.count === 1 ? "commit" : "commits"} on ${when}`,
-  };
-});
-const monthLabels: { x: number; text: string }[] = [];
-let lastCol = -9;
-days.forEach((d, i) => {
-  const slot = i + pad;
-  const col = Math.floor(slot / 7);
-  const month = Number(d.date.slice(5, 7)) - 1;
-  const prev = i === 0 ? -1 : Number(days[i - 1].date.slice(5, 7)) - 1;
-  if ((i === 0 || month !== prev) && col - lastCol >= 3 && (d.date.slice(8) <= "07" || i === 0)) {
-    monthLabels.push({ x: LEFT + col * STEP, text: MONTHS[month] });
-    lastCol = col;
-  }
-});
-const width = LEFT + cols * STEP;
-const height = TOP + 7 * STEP;
-const busiest = days.reduce((a, d) => (d.count > a.count ? d : a), days[0]);
-const summary = `${fmt(total)} commits in the last 12 months`;
-const activeDays = nonZero.length;
-
-// Feed: snapshot rows without merge noise, copy-filtered, newest first. Times stay absolute until the client knows "now".
-const feed = feedCommits(gh.commits, policy.bannedWords, 8).map((c) => ({ ...c, message: truncate(c.message ?? "", 72) }));
-
-// Language mix: percentages rounded to one decimal that add up to exactly 100.0 (largest remainder).
-const mix = languageMix(gh.repos);
-const tenths = mix.map((m) => Math.floor(m.share * 1000));
-let left = 1000 - tenths.reduce((a, b) => a + b, 0);
-mix
-  .map((m, i) => ({ i, r: m.share * 1000 - tenths[i] }))
-  .sort((a, b) => b.r - a.r)
-  .forEach(({ i }) => {
-    if (left > 0) {
-      tenths[i] += 1;
-      left -= 1;
-    }
-  });
-const langs = mix.map((m, i) => ({
-  ...m,
-  pct: tenths[i] === 0 ? "<0.1%" : `${(tenths[i] / 10).toFixed(1)}%`,
-  slot: m.language === "Other" ? "other" : String(Math.min(i + 1, 6)),
-}));
-
-interface Props {
-  /** The section number (src/lib/sections.ts). */
-  index: number;
-}
-const { index } = Astro.props;
+const keys = periodKeys(gh);
 ---
 
-<Section
-  id="activity"
-  index={index}
-  kicker="Activity"
-  title={[{ t: "Built in the " }, { t: "open,", em: true }, { t: " week after week." }]}
-  intro="My commits to the public projects above over the last 12 months, refreshed daily."
-  src="github"
->
-  <div class="viz" data-src="github" data-reveal>
-    <p class="hm-summary">
-      <strong>{summary}</strong>
-      {`, on ${activeDays} active days. Busiest day: ${fmt(busiest.count)} commits on ${formatDate(`${busiest.date}T12:00:00+05:30`)}.`}
-    </p>
-    <div class="hm-scroll" tabindex="0" role="region" aria-label="Commit heatmap, scrollable">
-      <svg class="heatmap" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`${summary}. Each square is one day.`}>
-        {monthLabels.map((m) => <text class="hm-lab" x={m.x} y={11}>{m.text}</text>)}
-        {[1, 3, 5].map((r) => <text class="hm-lab" x={0} y={TOP + r * STEP + 9}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][r]}</text>)}
-        {cells.map((c) => <rect class={`hm-cell l${c.level}`} x={c.x} y={c.y} width={CELL} height={CELL} rx="2"><title>{c.title}</title></rect>)}
-      </svg>
+<div class="city" data-src="github">
+  <div class="yr">
+    {periodTotals("recent", gh.act.recent).map(([n, t], i) => <div class={i ? undefined : "tot"}><b>{thousands(n)}</b><span>{t}</span></div>)}
+  </div>
+  <div class="actl js">
+    <div class="rgx" role="group" aria-label="Period">
+      {keys.map((k) => <button data-k={k} aria-pressed={k === "recent" ? "true" : "false"}>{periodLabel(k)}</button>)}
     </div>
-    <div class="hm-legend" aria-hidden="true">
-      <span>Fewer</span>
-      {[0, 1, 2, 3, 4].map((l) => <svg width={CELL} height={CELL}><rect class={`hm-cell l${l}`} width={CELL} height={CELL} rx="2" /></svg>)}
-      <span>More</span>
+    <div class="byx" role="group" aria-label="Blocks show">
+      <button data-b="week" aria-pressed="true">Weeks</button><button data-b="day" aria-pressed="false">Days</button>
     </div>
   </div>
-
-  <div class="cols" data-reveal>
-    <div class="feed-wrap" data-src="github">
-      <h3 class="sub">Latest commits</h3>
-      <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} />
-    </div>
-    <div class="langs" data-src="github">
-      <h3 class="sub">Language mix</h3>
-      <div class="lang-bar" role="img" aria-label={`Language mix: ${langs.map((l) => `${l.language} ${l.pct}`).join(", ")}`}>
-        {langs.map((l) => <span class={`seg s-${l.slot}`} style={`flex-grow:${l.share}`} />)}
-      </div>
-      <ul class="lang-legend">
-        {langs.map((l) => (
-          <li>
-            <span class={`sw s-${l.slot}`} aria-hidden="true" />
-            <span class="lang-name">{l.language}</span>
-            <span class="lang-pct">{l.pct}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
-</Section>
-
-<script>
-  import { applyRelativeTimes } from "../lib/relative-times.ts";
-  applyRelativeTimes(document);
-</script>
-
-<style is:global>
-  #activity {
-    --lvl-0: var(--panel2);
-    --lvl-1: color-mix(in srgb, var(--blue) 30%, var(--bg));
-    --lvl-2: color-mix(in srgb, var(--blue) 52%, var(--bg));
-    --lvl-3: color-mix(in srgb, var(--blue) 76%, var(--bg));
-    --lvl-4: var(--blue);
-    /* Categorical slots 1-6 of the reference palette (validated, adjacent pairs) + neutral for Other. */
-    --c-1: #338ced;
-    --c-2: #e76624;
-    --c-3: #00a888;
-    --c-4: #d28e05;
-    --c-5: #e24d8b;
-    --c-6: #0aac23;
-    --c-other: var(--dim);
-  }
-  /* Light: slots 2-5 of the reference light set (#f47230, #00b894, #f2a600, #ee7fac) fell below 3:1 on the page, so
-     they are re-stepped darker in the same hues. The set still passes the palette validator on #f7f8fa: adjacent CVD
-     delta E 11.0 or more, normal vision 18.2 or more, every slot at least 3:1. */
-  :root[data-theme="light"] #activity {
-    --c-1: #257de0;
-    --c-2: #d9601f;
-    --c-3: #00957d;
-    --c-4: #b07c00;
-    --c-5: #db4a86;
-    --c-6: #008a17;
-  }
-  #activity .hm-summary {
-    margin: 28px 0 14px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  #activity .hm-summary strong {
-    color: var(--text);
-    font-weight: 500;
-  }
-  /* rtl on the scroller starts it at the right edge (latest weeks); the SVG is reset to ltr. */
-  #activity .hm-scroll {
-    direction: rtl;
-    overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--panel);
-    padding: 14px 14px 10px;
-  }
-  #activity .heatmap {
-    direction: ltr;
-    display: block;
-    margin-left: 0;
-    margin-right: auto;
-    max-width: none;
-  }
-  #activity .hm-lab {
-    fill: var(--muted);
-    font: 400 10px var(--mono);
-  }
-  #activity .hm-cell {
-    stroke: var(--line);
-    stroke-width: 1;
-  }
-  #activity .hm-cell.l0 { fill: var(--lvl-0); }
-  #activity .hm-cell.l1 { fill: var(--lvl-1); stroke: none; }
-  #activity .hm-cell.l2 { fill: var(--lvl-2); stroke: none; }
-  #activity .hm-cell.l3 { fill: var(--lvl-3); stroke: none; }
-  #activity .hm-cell.l4 { fill: var(--lvl-4); stroke: none; }
-  #activity .hm-legend {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    justify-content: flex-end;
-    margin-top: 10px;
-    color: var(--muted);
-    font: 400 11px var(--mono);
-  }
-  #activity .hm-legend span:first-child { margin-right: 4px; }
-  #activity .hm-legend span:last-child { margin-left: 4px; }
-  #activity .cols {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 32px;
-    margin-top: 40px;
-  }
-  #activity .sub {
-    margin: 0 0 14px;
-    font: 500 12px var(--mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  #activity .lang-bar {
-    display: flex;
-    gap: 2px;
-    height: 14px;
-    border-radius: 7px;
-    overflow: hidden;
-  }
-  #activity .seg {
-    flex-basis: 0;
-    min-width: 3px;
-  }
-  #activity .s-1 { background: var(--c-1); }
-  #activity .s-2 { background: var(--c-2); }
-  #activity .s-3 { background: var(--c-3); }
-  #activity .s-4 { background: var(--c-4); }
-  #activity .s-5 { background: var(--c-5); }
-  #activity .s-6 { background: var(--c-6); }
-  #activity .s-other { background: var(--c-other); }
-  #activity .lang-legend {
-    list-style: none;
-    margin: 16px 0 0;
-    padding: 0;
-    display: grid;
-    gap: 8px;
-  }
-  #activity .lang-legend li {
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-  }
-  #activity .sw {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-  }
-  #activity .lang-pct {
-    font-family: var(--mono);
-    color: var(--muted);
-    font-size: 13px;
-  }
-  @media (max-width: 900px) {
-    #activity .cols {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>
+  <div class="cv js"><canvas role="img" tabindex="0"></canvas><div class="tip" aria-live="polite"></div></div>
+  <p class="asof">{chartNote(gh.at, "week", true)}</p>
+  <a href={loadResume().github}>See my GitHub</a>
+  <table class="vh">
+    <caption>Contributions by month</caption>
+    <tbody>{byMonth(gh.act.recent).map(([m, n]) => <tr><th scope="row">{monthLabel(m)}</th><td>{n}</td></tr>)}</tbody>
+  </table>
+  <script is:inline type="application/json" id="github-data" set:html={JSON.stringify(gh).replace(/</g, "\\u003c")} />
+</div>

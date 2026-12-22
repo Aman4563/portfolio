@@ -1,0 +1,45 @@
+---
+// A small city of blocks, as in the opening scene, for pages without scripts: the share card and the 404 page.
+interface Props {
+  /** One row per string, one block per digit: its height. "x" is an orange block, "." an empty place. */
+  plan: string[];
+  label?: string;
+}
+const { plan, label } = Astro.props;
+const W = 34;
+const D = 18;
+const UP = 19;
+const cells = plan.flatMap((row, r) =>
+  [...row].flatMap((c, i) => {
+    if (c === ".") return [];
+    const orange = c === "x";
+    const h = (orange ? 2 : Number(c)) * UP;
+    const x = (i - r) * W;
+    const y = (i + r) * D;
+    const s = W * 0.92;
+    const d = D * 0.92;
+    return [
+      {
+        orange,
+        left: `M${x - s} ${y - h}V${y}L${x} ${y + d}V${y + d - h}Z`,
+        right: `M${x + s} ${y - h}V${y}L${x} ${y + d}V${y + d - h}Z`,
+        top: `M${x} ${y - d - h}L${x + s} ${y - h}L${x} ${y + d - h}L${x - s} ${y - h}Z`,
+      },
+    ];
+  }),
+);
+const cols = Math.max(...plan.map((r) => r.length));
+const box = [-plan.length * W, -9 * UP, (cols + plan.length) * W, (cols + plan.length) * D + 9 * UP];
+---
+
+<svg viewBox={box.join(" ")} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}>
+  {
+    cells.map((c) => (
+      <g>
+        <path d={c.left} fill={c.orange ? "#F0693F" : "#3C6CF0"} />
+        <path d={c.right} fill={c.orange ? "#C2441F" : "#1F4FE0"} />
+        <path d={c.top} fill={c.orange ? "#FFB396" : "#A9C0FF"} />
+      </g>
+    ))
+  }
+</svg>

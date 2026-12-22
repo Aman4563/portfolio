@@ -4,7 +4,18 @@
   "description": "Portfolio of Aman Yadav, AI Research Engineer.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0a0b0d",
-  "theme_color": "#0a0b0d",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#f3f6ff",
+  "theme_color": "#f3f6ff",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
 }

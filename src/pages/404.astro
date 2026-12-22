@@ -1,44 +1,52 @@
 ---
 import Base from "../layouts/Base.astro";
+import Blocks from "../components/Blocks.astro";
 import { loadResume } from "../lib/content.ts";
 
 const r = loadResume();
 ---
 
-<Base title={`Page not found · ${r.name}`} description={`This page does not exist on the portfolio of ${r.name}.`} path="/404" noindex>
-  <main id="main" tabindex="-1" class="nf">
-    <p class="kicker" data-src="ui">404 / NOT FOUND</p>
-    <h1>This page <em>does not exist.</em></h1>
-    <p class="nf-text">The address may be mistyped, or the page may have moved.</p>
-    <a class="nf-home" href="/">Back to the portfolio →</a>
+<Base title={`Page not found, ${r.name}`} description={`This page does not exist on the portfolio of ${r.name}.`} path="/404" noindex>
+  <main class="lost">
+    <div>
+      <h1>This page does not exist</h1>
+      <p>The address may be mistyped, or the page may have moved.</p>
+      <a class="btn" href="/">Go to the portfolio</a>
+    </div>
+    <Blocks plan={["4321", "32.1", "2x11", "1111"]} />
   </main>
 </Base>
 
 <style>
-  .nf {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  .lost {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 520px);
+    gap: 40px;
+    align-items: center;
+    max-width: 1280px;
     min-height: 100vh;
-    min-height: 100dvh;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 40px;
   }
-  .nf h1 em {
-    font-style: italic;
-    color: var(--blue);
+  h1 {
+    font-size: clamp(40px, 6vw, 76px);
+    text-wrap: balance;
   }
-  .nf-text {
-    margin: 0;
-    color: var(--muted);
-    font-size: 17px;
+  p {
+    margin: 20px 0 32px;
+    color: var(--soft);
+    font-size: 20px;
   }
-  .nf-home {
-    align-self: flex-start;
-    margin-top: 28px;
-    padding: 12px 20px;
-    border-radius: 999px;
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 600;
-    text-decoration: none;
+  @media (max-width: 860px) {
+    .lost {
+      grid-template-columns: 1fr;
+      align-content: center;
+      padding: 32px 20px;
+    }
+    .lost > :global(svg) {
+      order: -1;
+      max-width: 360px;
+    }
   }
 </style>

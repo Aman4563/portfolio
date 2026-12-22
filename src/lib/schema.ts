@@ -51,38 +51,59 @@ export const ResumeSchema = z.object({
 });
 export type Resume = z.infer<typeof ResumeSchema>;
 
+const Step = z.object({ name: z.string(), line: z.string(), what: z.string(), why: z.string(), price: z.string().optional() });
+/** `from` and `to` are step numbers: where the fault enters and where it is stopped. */
+const Fault = z.object({ name: z.string(), from: z.number().int(), to: z.number().int(), start: z.string(), end: z.string() });
+
+export const ProjectsSchema = z.object({
+  source: z.string().min(1),
+  projects: z.array(
+    z.object({
+      id: z.enum(["fin", "try", "rbi", "lum", "cha"]),
+      title: z.string(),
+      /** The card's colour class. */
+      look: z.enum(["dk", "dk2", "lt", "wm"]),
+      status: z.string(),
+      text: z.string(),
+      facts: z.array(z.object({ value: z.string(), label: z.string() })),
+      links: z.array(z.object({ text: z.string(), url: z.url() })).min(1),
+      media: z.object({ video: z.string(), alt: z.string() }).optional(),
+      steps: z.array(Step).min(2),
+      faults: z.array(Fault),
+    }),
+  ),
+});
+export type Project = z.infer<typeof ProjectsSchema>["projects"][number];
+
 export const SkillsSchema = z.object({
   source: z.string().min(1),
-  groups: z.array(
+  /** Where a skill was used. Every id except "eth" is also a project id. */
+  places: z.array(z.object({ id: z.string(), name: z.string() })),
+  areas: z.array(
     z.object({
       name: z.string(),
-      items: z
-        .array(
-          z.object({
-            name: z.string(),
-            evidence: z
-              .array(z.object({ repo: z.string(), path: z.string(), needle: z.string() }))
-              .optional(),
-          }),
-        )
-        .min(1),
+      /** `used` maps a place to one sentence of proof. */
+      skills: z.array(z.object({ name: z.string(), used: z.record(z.string(), z.string()).optional() })).min(1),
     }),
   ),
 });
 export type Skills = z.infer<typeof SkillsSchema>;
 
-export const RepoEntrySchema = z.object({
-  name: z.string(),
-  title: z.string(),
-  summary: z.string(),
-  status: z.enum(["live", "shipped", "in-progress"]),
-  topic: z.string(),
-  stack: z.array(z.string()),
-  live: z.object({ url: z.url() }).optional(),
+export const FixesSchema = z.object({
+  source: z.string().min(1),
+  fixes: z.array(
+    z.object({
+      name: z.string(),
+      repo: z.string(),
+      number: z.number().int(),
+      about: z.string(),
+      before: z.string(),
+      after: z.string(),
+      also: z.object({ number: z.number().int(), text: z.string() }).optional(),
+    }),
+  ),
 });
-export type RepoEntry = z.infer<typeof RepoEntrySchema>;
-
-export const ReposFileSchema = z.object({ source: z.string().min(1), repos: z.array(RepoEntrySchema) });
+export type Fix = z.infer<typeof FixesSchema>["fixes"][number];
 
 export const PolicySchema = z.object({
   source: z.string().min(1),
@@ -92,106 +113,3 @@ export const PolicySchema = z.object({
   bannedWords: z.array(z.string()),
 });
 export type Policy = z.infer<typeof PolicySchema>;
-
-export const CommitSchema = z.object({
-  repo: z.string(),
-  sha: z.string(),
-  message: z.string().nullable(),
-  date: z.string(),
-  url: z.url(),
-});
-export type Commit = z.infer<typeof CommitSchema>;
-
-const RepoStatsSchema = z.object({
-  commitsTotal: z.number().int().nonnegative(),
-  commitsLastYear: z.number().int().nonnegative(),
-  mergedPrs: z.number().int().nonnegative(),
-  stars: z.number().int().nonnegative(),
-  pushedAt: z.string(),
-  releases: z.object({
-    count: z.number().int().nonnegative(),
-    latest: z.object({ tag: z.string(), publishedAt: z.string(), url: z.url() }).optional(),
-  }),
-  ci: z.object({ conclusion: z.string(), url: z.url(), updatedAt: z.string() }).optional(),
-  languages: z.record(z.string(), z.number()),
-});
-
-export const GithubSnapshotSchema = z.object({
-  fetchedAt: z.string(),
-  login: z.string(),
-  repos: z.record(z.string(), RepoStatsSchema),
-  commits: z.array(CommitSchema),
-  externalPrs: z.array(
-    z.object({
-      repo: z.string(),
-      number: z.number().int(),
-      title: z.string(),
-      url: z.url(),
-      mergedAt: z.string(),
-      additions: z.number().int().nonnegative(),
-      deletions: z.number().int().nonnegative(),
-    }),
-  ),
-  openExternalPrs: z.array(
-    z.object({
-      repo: z.string(),
-      number: z.number().int(),
-      title: z.string(),
-      url: z.url(),
-      createdAt: z.string(),
-    }),
-  ),
-  skillEvidence: z.array(
-    z.object({ skill: z.string(), repo: z.string(), path: z.string(), verified: z.boolean() }),
-  ),
-});
-export type GithubSnapshot = z.infer<typeof GithubSnapshotSchema>;
-
-export const GALAXY_SOURCES = ["lumen", "finresearch", "project"] as const;
-export const GalaxySourceSchema = z.enum(GALAXY_SOURCES);
-export type GalaxySource = z.infer<typeof GalaxySourceSchema>;
-
-const PerSourceSchema = z.object({
-  lumen: z.number().int().nonnegative(),
-  finresearch: z.number().int().nonnegative(),
-  project: z.number().int().nonnegative(),
-});
-const Coord = z.number().min(-1).max(1);
-const AxisRange = z.tuple([z.number(), z.number()]);
-
-export const GalaxyItemSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  source: GalaxySourceSchema,
-  topic: z.string().min(1),
-  url: z.string().regex(/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//),
-  p: z.tuple([Coord, Coord, Coord]),
-});
-export type GalaxyItem = z.infer<typeof GalaxyItemSchema>;
-
-export const GalaxySchema = z.object({
-  provenance: z.object({
-    model: z.literal("Xenova/bge-small-en-v1.5"),
-    library: z.string().regex(/^@huggingface\/transformers@\d+\.\d+\.\d+/),
-    embedding: z.object({ dtype: z.string(), pooling: z.literal("mean"), normalize: z.literal(true) }),
-    umap: z.object({
-      nNeighbors: z.literal(15),
-      minDist: z.literal(0.1),
-      nComponents: z.literal(3),
-      seed: z.literal(4563),
-    }),
-    layout: z.object({
-      method: z.literal("UMAP output rotated onto its principal axes, each axis scaled to [-1, 1]"),
-      /** Each aligned axis's [min, max] before scaling to [-1, 1]. */
-      preScaleRanges: z.tuple([AxisRange, AxisRange, AxisRange]),
-    }),
-    sources: z.array(
-      z.object({ name: GalaxySourceSchema, repo: z.string(), sha: z.string().regex(/^[0-9a-f]{40}$/) }),
-    ),
-    counts: PerSourceSchema,
-    excluded: PerSourceSchema,
-    generatedAt: z.iso.datetime(),
-  }),
-  items: z.array(GalaxyItemSchema).min(1),
-});
-export type Galaxy = z.infer<typeof GalaxySchema>;

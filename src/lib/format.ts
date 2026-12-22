@@ -1,0 +1,30 @@
+// Dates and numbers as the page writes them. Shared by the HTML build and the browser, so both say the same thing.
+import type { Period } from "./snapshot.ts";
+
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "22 December 2026", on Gurugram's calendar for a timestamp. */
+export const longDate = (s: string): string =>
+  new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: s.length === 10 ? "UTC" : "Asia/Kolkata" });
+/** "22 December" */
+export const shortDate = (day: string): string =>
+  new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+/** "2025-04" becomes "April 2025"; no month means the role is current. */
+export const monthYear = (m: string | null): string => (m ? `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : "now");
+export const thousands = (n: number): string => n.toLocaleString("en-US");
+export const plural = (n: number, word: string): string => (n === 1 ? word : `${word}s`);
+/** 980 stays 980 below 950; 2997 becomes "3k", 1520 becomes "1.5k". */
+export const stars = (n: number): string => (n < 950 ? String(n) : `${(n / 1000).toFixed(n < 9950 && Math.round(n / 100) % 10 ? 1 : 0)}k`);
+
+export const periodLabel = (key: string): string => (key === "recent" ? "Since September" : key);
+/** The four figures above the chart. */
+export const periodTotals = (key: string, p: Period): [number, string][] => [
+  [p.total, `${plural(p.total, "contribution")}${key === "recent" ? " since September" : ` in ${key}`}`],
+  [p.commits, plural(p.commits, "commit")],
+  [p.prs, plural(p.prs, "pull request")],
+  [p.issues, plural(p.issues, "issue")],
+];
+export const monthLabel = (m: string): string => `${MONTHS[Number(m.slice(5)) - 1].slice(0, 3)} ${m.slice(0, 4)}`;
+export const numbersFrom = (at: string): string => `GitHub numbers from ${longDate(at)}.`;
+export const chartNote = (at: string, by: "week" | "day", marked: boolean): string =>
+  `Public GitHub count on ${longDate(at)}. One block per ${by}, to scale.${marked ? " Orange marks when a fix was merged into someone else’s project." : ""}`;

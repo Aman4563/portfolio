@@ -1,9 +1,11 @@
 ---
-import "../styles/global.css";
-import frauncesLight from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import "../styles/base.css";
+import regular from "../fonts/hanken-grotesk-latin-400-normal.woff2?url";
+import semibold from "../fonts/hanken-grotesk-latin-600-normal.woff2?url";
+import bold from "../fonts/hanken-grotesk-latin-700-normal.woff2?url";
 import { loadResume } from "../lib/content.ts";
+import { CSP } from "../lib/csp.ts";
 import { jsonLdText, personJsonLd } from "../lib/seo.ts";
-import { THEME_COLOR } from "../scripts/theme.ts";
 
 interface Props {
   title: string;
@@ -14,24 +16,27 @@ interface Props {
 }
 
 const { title, description, path, noindex = false } = Astro.props;
-const resume = loadResume();
+const r = loadResume();
 // Every absolute URL comes from `site` (SITE in astro.config.mjs).
 const canonical = new URL(path, Astro.site).href;
-const ogImage = new URL("/og.png", Astro.site).href;
-const ogImageAlt = `${resume.name}, ${resume.title} at ${resume.company.name}: ${resume.hero.headline.map((s) => s.t).join("")}`;
-const person = personJsonLd(resume, new URL("/", Astro.site).href);
+const image = new URL("/og.png", Astro.site).href;
+const imageAlt = `${r.name}, ${r.title}. I test what AI agents can really do, and build graders that are hard to cheat.`;
+const person = personJsonLd(r, new URL("/", Astro.site).href);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={CSP} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content={THEME_COLOR.dark} />
+    <meta name="theme-color" content="#f3f6ff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    {[bold, regular, semibold].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     {
       noindex ? (
         <meta name="robots" content="noindex" />
@@ -39,80 +44,25 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
         <>
           <link rel="canonical" href={canonical} />
           <meta property="og:type" content="website" />
-          <meta property="og:site_name" content={resume.name} />
+          <meta property="og:site_name" content={r.name} />
           <meta property="og:url" content={canonical} />
           <meta property="og:title" content={title} />
           <meta property="og:description" content={description} />
-          <meta property="og:image" content={ogImage} />
+          <meta property="og:image" content={image} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content={ogImageAlt} />
+          <meta property="og:image:alt" content={imageAlt} />
           <meta name="twitter:card" content="summary_large_image" />
           <meta name="twitter:title" content={title} />
           <meta name="twitter:description" content={description} />
-          <meta name="twitter:image" content={ogImage} />
-          <meta name="twitter:image:alt" content={ogImageAlt} />
+          <meta name="twitter:image" content={image} />
+          <meta name="twitter:image:alt" content={imageAlt} />
           <script is:inline type="application/ld+json" set:html={jsonLdText(person)} />
         </>
       )
     }
-    <link rel="preload" as="font" type="font/woff2" href={frauncesLight} crossorigin />
-    <script is:inline>
-      (function () {
-        var t = "dark";
-        try {
-          if (localStorage.getItem("theme") === "light") t = "light";
-        } catch (e) {}
-        document.documentElement.setAttribute("data-theme", t);
-        // The browser UI follows the theme (THEME_COLOR.light in src/scripts/theme.ts).
-        if (t === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f7f8fa");
-      })();
-    </script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
-    <!-- Decoration only: dot grid and a slow blue glow, behind everything (src/styles/global.css). -->
-    <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>
     <slot />
-    <script>
-      // The motion layer is an enhancement, never fetched under reduced motion. Its chunk is not even requested until
-      // the hero galaxy has had its first seconds on screen: on a busy CPU, fetching and starting it alongside the
-      // galaxy's first frames starves them. Then it waits for idle. A galaxy with no data says so (mode "none") and
-      // motion starts at once; a page without a galaxy starts at idle after load; a timer covers a galaxy script that
-      // never ran. The grace outlasts the first second as an observer sees it (up to about 1.5 s after ready, measured
-      // under load), and the timer outlasts the slowest ready seen under heavy load (about 9.6 s after load).
-      import { prefersReducedMotion } from "../lib/motion-pref.ts";
-      const GALAXY_GRACE = 2000; // ms after the galaxy reports ready
-      const FALLBACK = 12000; // ms after load
-      let begun = false;
-      const begin = () => {
-        if (begun) return;
-        begun = true;
-        const go = () => void import("../scripts/motion/index.ts").then((m) => m.initMotion(document));
-        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(go, { timeout: 3000 });
-        else setTimeout(go, 300); // Safari before 18 has no requestIdleCallback
-      };
-      const afterLoad = () => {
-        if (!document.querySelector("[data-galaxy]")) return begin();
-        const state = () =>
-          document.querySelector("[data-galaxy-ready]") ? "ready" : document.querySelector('[data-galaxy-mode="none"]') ? "none" : "";
-        const fallback = setTimeout(begin, FALLBACK);
-        const settle = (s: string) => {
-          if (!s) return;
-          watch.disconnect();
-          clearTimeout(fallback);
-          if (s === "ready") setTimeout(begin, GALAXY_GRACE);
-          else begin();
-        };
-        const watch = new MutationObserver(() => settle(state()));
-        watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready", "data-galaxy-mode"] });
-        settle(state());
-      };
-      if (!prefersReducedMotion()) {
-        if (document.readyState === "complete") afterLoad();
-        else addEventListener("load", afterLoad, { once: true });
-      }
-    </script>
   </body>
 </html>

@@ -1,8 +1,9 @@
-// Writes data/github.json from the live GitHub API. Usage: node scripts/fetch-github.ts [--out <path>]
+// Writes the GitHub snapshot. Usage: node scripts/fetch-github.ts [--out <path>]   (default data/github.json)
 import { spawnSync } from "node:child_process";
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { GithubSnapshotSchema } from "../src/lib/schema.ts";
+import { loadPolicy } from "../src/lib/content.ts";
+import { parseSnapshot } from "../src/lib/snapshot.ts";
 import { fetchSnapshot, type FetchOptions } from "./github-fetch.ts";
 
 function resolveToken(): string | undefined {
@@ -11,22 +12,22 @@ function resolveToken(): string | undefined {
   return r.status === 0 ? r.stdout.trim() || undefined : undefined;
 }
 
-export async function main(
-  argv: string[],
-  deps: Pick<FetchOptions, "fetchImpl" | "now" | "content" | "token"> = {},
-): Promise<number> {
+export async function main(argv: string[], deps: Partial<FetchOptions> = {}): Promise<number> {
   const i = argv.indexOf("--out");
   const out = resolve(i >= 0 && argv[i + 1] ? argv[i + 1] : "data/github.json");
   const tmp = `${out}.${process.pid}.tmp`;
   try {
     const token = deps.token ?? resolveToken();
-    if (!token) throw new Error("no GitHub token: set GITHUB_TOKEN or log in with `gh auth login` as Aman4563");
-    const snapshot = GithubSnapshotSchema.parse(await fetchSnapshot({ ...deps, token }));
+    if (!token) throw new Error("no GitHub token: set GITHUB_TOKEN, or log in with `gh auth login` as Aman4563");
+    const now = deps.now ?? new Date();
+    // The same check the browser runs, so a file the page would refuse is never written.
+    const snapshot = parseSnapshot(await fetchSnapshot({ policy: loadPolicy(), ...deps, now, token }), now.getTime());
+    if (!snapshot) throw new Error("the answers from GitHub do not make a valid snapshot");
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(tmp, JSON.stringify(snapshot, null, 2) + "\n");
+    writeFileSync(tmp, JSON.stringify(snapshot) + "\n");
     renameSync(tmp, out);
-    const n = Object.keys(snapshot.repos).length;
-    console.log(`wrote ${out}: ${n} repos, ${snapshot.commits.length} commits, ${snapshot.externalPrs.length} external PRs`);
+    const totals = Object.entries(snapshot.act).map(([k, p]) => `${k} ${p.total}`);
+    console.log(`wrote ${out}: ${totals.join(", ")}; ${snapshot.merged.length} merged fixes; finresearch ${snapshot.fin.tag}`);
     return 0;
   } catch (e) {
     rmSync(tmp, { force: true });

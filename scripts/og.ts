@@ -1,13 +1,14 @@
-// Screenshots the share card (/og, src/pages/og.astro) at 1200x630 into public/og.png.
-// `npm run og` builds first; this script only serves dist/ and takes the picture. Commit the result.
+// Takes the picture of the share card (/og, src/pages/og.astro) into public/og.png, and draws the home screen icon from
+// the favicon. `npm run og` builds first; this script only serves dist/. Commit the results.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 
 const PORT = 4329;
 const URL = `http://localhost:${PORT}/og/`;
 const OUT = "public/og.png";
+const ICON = "public/icon-180.png";
 
 if (!existsSync("dist/og/index.html")) {
   console.error("dist/og/index.html is missing: run npm run build first (npm run og does).");
@@ -39,11 +40,10 @@ try {
       viewport: { width: 1200, height: 630 },
       deviceScaleFactor: 1,
       reducedMotion: "reduce",
-      colorScheme: "dark",
     });
     await page.goto(URL, { waitUntil: "load" });
     // Every face on the card must be the real web font, not a fallback: load() resolves to [] for an unknown family.
-    const faces = ["300 64px 'Fraunces Variable'", "italic 300 64px 'Fraunces Variable'", "400 14px 'Inter Variable'", "500 18px 'JetBrains Mono Variable'"];
+    const faces = ["400 30px 'Hanken Grotesk'", "600 23px 'Hanken Grotesk'", "700 104px 'Hanken Grotesk'"];
     const missing = await page.evaluate(async (list) => {
       const out: string[] = [];
       for (const f of list) if ((await document.fonts.load(f, "Making 98%")).length === 0) out.push(f);
@@ -52,7 +52,12 @@ try {
     }, faces);
     if (missing.length) throw new Error(`fonts did not load: ${missing.join(", ")}`);
     await page.locator("[data-og-card]").screenshot({ path: OUT });
-    console.log(`wrote ${OUT}`);
+    const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });
+    // Phones cut the corners themselves, so the square is filled.
+    const svg = readFileSync("public/favicon.svg", "utf8").replace(' rx="7"', "");
+    await icon.setContent(`<style>body{margin:0}svg{display:block;width:180px}</style>${svg}`);
+    await icon.screenshot({ path: ICON });
+    console.log(`wrote ${OUT} and ${ICON}`);
   } finally {
     await browser.close();
   }

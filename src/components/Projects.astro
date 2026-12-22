@@ -1,0 +1,85 @@
+---
+// Five project cards. The overview is here; "How it works" and "Try it" are drawn when they are first opened
+// (src/scripts/projects.ts), each from its own file.
+import "../styles/projects.css";
+import "../styles/system.css";
+import { loadGithub, loadProjects } from "../lib/content.ts";
+import type { Snapshot } from "../lib/snapshot.ts";
+
+const projects = loadProjects();
+const { fin } = loadGithub();
+const TABS = ["Overview", "How it works", "Try it"];
+/** Splits "Shipped, {tag}" so the GitHub figure sits in its own element and can be refreshed. */
+const parts = (s: string) =>
+  s.split(/(\{\w+\})/).filter(Boolean).map((t) => {
+    const key = /^\{(\w+)\}$/.exec(t)?.[1] as keyof Snapshot["fin"] | undefined;
+    return key ? { key, text: String(fin[key]) } : { text: t };
+  });
+---
+
+<section class="pj" id="projects">
+  <div class="w">
+    <div class="top"><h2>Projects</h2><p>Tools I designed and built. Each one has a part you can try right here.</p></div>
+    <div id="pj" data-src="projects">
+      {
+        projects.map((p, i) => (
+          <article class={`card ${p.look}`} id={`p-${p.id}`} style={`--i:${i}`} aria-labelledby={`h-${p.id}`}>
+            <div class="hd">
+              <h3 id={`h-${p.id}`}>{p.title}</h3>
+              <span class="stt">{parts(p.status).map((x) => (x.key ? <span data-fin={x.key} data-src="github">{x.text}</span> : x.text))}</span>
+              <div class="sw js" role="tablist" aria-label={p.title}>
+                {TABS.map((t, n) => (
+                  <button role="tab" id={`t-${p.id}-${n}`} aria-controls={`v-${p.id}-${n}`} aria-selected={n === 0 ? "true" : "false"} tabindex={n === 0 ? 0 : -1} data-v={n}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="pane see" role="tabpanel" id={`v-${p.id}-0`} aria-labelledby={`t-${p.id}-0`}>
+              <div class="tx">
+                <p>{p.text}</p>
+                <dl>
+                  {p.facts.map((f) => (
+                    <div>
+                      <dt>{parts(f.value).map((x) => (x.key ? <span data-fin={x.key} data-src="github">{x.text}</span> : x.text))}</dt>
+                      <dd>{f.label}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div class="lk">
+                  {p.links.map((l, n) => <a class={n ? undefined : "btn"} href={l.url}>{l.text}</a>)}
+                  <button class="go js" data-v="2">Try it</button>
+                </div>
+              </div>
+              <div class:list={["vis", { mn: !p.media }]} data-mini={p.media ? undefined : p.id}>
+                {p.media && (
+                  <div class="win">
+                    <img src={`/media/${p.media.video}.webp`} alt={p.media.alt} width="1600" height="1000" loading="lazy" decoding="async" />
+                    <video muted loop playsinline preload="none" width="1600" height="1000" aria-hidden="true" tabindex="-1">
+                      <source src={`/media/${p.media.video}.mp4`} type="video/mp4" />
+                      <source src={`/media/${p.media.video}.webm`} type="video/webm" />
+                    </video>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div class="pane" role="tabpanel" id={`v-${p.id}-1`} aria-labelledby={`t-${p.id}-1`} hidden>
+              <div class="how">
+                <p class="hint">Select a step to see why it is there.</p>
+                <svg role="group" aria-label="System steps" />
+                <div class="try2" hidden={p.faults.length === 0}>
+                  <div class="faults" role="group" aria-label="Send a fault through">
+                    {p.faults.map((f, n) => <button data-f={n} aria-pressed="false">{f.name}</button>)}
+                  </div>
+                  <ul class="log" aria-live="polite" />
+                </div>
+                <div class="insp" aria-live="polite" />
+              </div>
+            </div>
+            <div class="pane lab" role="tabpanel" id={`v-${p.id}-2`} aria-labelledby={`t-${p.id}-2`} hidden />
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

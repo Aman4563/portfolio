@@ -1,215 +1,128 @@
-// Network side of the GitHub snapshot. Pure helpers live in src/lib/github.ts.
-import { isCopySafe, truncate } from "../src/lib/copy.ts";
-import { commitsInWindow, dateInZone, isShownRepo, windowStart } from "../src/lib/github.ts";
-import type { Commit, GithubSnapshot, Policy, RepoEntry, Skills } from "../src/lib/schema.ts";
+// Gathers every GitHub number on the page into one snapshot (src/lib/snapshot.ts). Only public data is read, and a
+// partial answer is an error: the caller keeps the file it already has.
+import { isCopySafe } from "../src/lib/copy.ts";
+import type { Policy } from "../src/lib/schema.ts";
+import { RECENT_FROM, addDays, prUrl, type Merged, type Period, type Snapshot } from "../src/lib/snapshot.ts";
 
 const API = "https://api.github.com";
-const TZ = "Asia/Kolkata";
-const MAX_PAGES = 50;
+const MAX_PAGES = 10; // the search API stops at 1,000 results
+
+type Json = any; // GitHub answers are checked where they are used, and the whole snapshot again before it is written.
 
 export interface FetchOptions {
-  token?: string;
+  token: string;
+  policy: Policy;
   fetchImpl?: typeof fetch;
   now?: Date;
-  content?: { repos: RepoEntry[]; skills: Skills; policy: Policy };
 }
 
-type Json = any; // GitHub payloads are validated field-by-field where used.
-
-export function lastPage(link: string | null): number | undefined {
-  const m = link?.match(/<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/);
-  return m ? Number(m[1]) : undefined;
-}
-export function nextLink(link: string | null): string | undefined {
-  return link?.match(/<([^>]+)>;\s*rel="next"/)?.[1];
-}
+/** Today's date in Gurugram, the calendar GitHub files my own work under. */
+export const today = (now: Date): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 
 class Client {
-  token: string | undefined;
+  token: string;
   fetchImpl: typeof fetch;
-  constructor(token: string | undefined, fetchImpl: typeof fetch) {
+  constructor(token: string, fetchImpl: typeof fetch) {
     this.token = token;
     this.fetchImpl = fetchImpl;
   }
 
-  async raw(url: string): Promise<Response> {
-    const headers: Record<string, string> = {
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "portfolio-snapshot",
-    };
-    if (this.token) headers.Authorization = `Bearer ${this.token}`;
-    const res = await this.fetchImpl(url.startsWith("http") ? url : API + url, { headers });
+  async call(path: string, body?: unknown): Promise<Json> {
+    const res = await this.fetchImpl(API + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "portfolio-snapshot",
+        Authorization: `Bearer ${this.token}`,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
     if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0") {
-      const reset = res.headers.get("x-ratelimit-reset");
-      const when = reset ? ` (resets ${new Date(Number(reset) * 1000).toISOString()})` : "";
-      throw new Error(`GitHub API rate limit exhausted${when}: ${new URL(res.url || API + url, API).pathname}`);
+      const reset = Number(res.headers.get("x-ratelimit-reset"));
+      throw new Error(`GitHub API rate limit reached${reset ? `, resets ${new Date(reset * 1000).toISOString()}` : ""}: ${path}`);
     }
-    return res;
+    if (!res.ok) throw new Error(`GitHub API ${res.status} for ${path}`);
+    return res.json();
   }
 
-  /** GET one JSON document. Returns undefined when the status is one of `allow` (e.g. 404, 409). */
-  async get(url: string, allow: readonly number[] = []): Promise<{ body: Json; link: string | null } | undefined> {
-    const res = await this.raw(url);
-    if (allow.includes(res.status)) return undefined;
-    if (!res.ok) throw new Error(`GitHub API ${res.status} for ${url.replace(API, "")}`);
-    return { body: await res.json(), link: res.headers.get("link") };
+  async query(query: string): Promise<Json> {
+    const { data, errors } = await this.call("/graphql", { query });
+    if (errors?.length || !data?.user) throw new Error(`GitHub GraphQL: ${errors?.[0]?.message ?? "no user in the answer"}`);
+    return data.user.contributionsCollection;
   }
 
-  /** GET every page of a list, following the Link header. `pick` extracts the array from a page. */
-  async all(url: string, pick: (b: Json) => Json[] = (b) => b): Promise<Json[]> {
+  async search(q: string): Promise<Json[]> {
     const out: Json[] = [];
-    let next: string | undefined = url;
-    for (let i = 0; next; i++) {
-      if (i >= MAX_PAGES) throw new Error(`pagination exceeded ${MAX_PAGES} pages for ${url}`);
-      const page = (await this.get(next))!;
-      out.push(...pick(page.body));
-      next = nextLink(page.link);
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const body = await this.call(`/search/issues?q=${q}&per_page=100&page=${page}`);
+      if (body.incomplete_results) throw new Error(`GitHub search timed out: ${q}`);
+      out.push(...body.items);
+      if (out.length >= body.total_count || body.items.length === 0) break;
     }
     return out;
   }
+
+  async count(q: string): Promise<number> {
+    const body = await this.call(`/search/issues?q=${q}&per_page=1`);
+    if (body.incomplete_results) throw new Error(`GitHub search timed out: ${q}`);
+    return body.total_count;
+  }
 }
 
-function toCommit(repo: string, raw: Json, policy: Policy): Commit {
-  const first: string = String(raw.commit.message ?? "").split("\n")[0].trim();
+/** One period's contributions. The total is the sum of the days shown, so the chart and the figure always agree. */
+async function period(client: Client, login: string, from: string, to: string): Promise<Period> {
+  const c = await client.query(
+    `query{user(login:"${login}"){contributionsCollection(from:"${from}T00:00:00Z",to:"${to}T23:59:59Z"){totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}`,
+  );
+  const days = new Map<string, number>(
+    c.contributionCalendar.weeks.flatMap((w: Json) => w.contributionDays.map((d: Json) => [d.date, d.contributionCount])),
+  );
+  const n: number[] = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const count = days.get(day);
+    if (count === undefined) throw new Error(`GitHub returned no count for ${day}`);
+    n.push(count);
+  }
   return {
-    repo,
-    sha: raw.sha,
-    message: first && isCopySafe(first, policy) ? truncate(first, 120) : null,
-    date: raw.commit.author?.date ?? raw.commit.committer.date,
-    url: raw.html_url,
+    total: n.reduce((a, b) => a + b, 0),
+    commits: c.totalCommitContributions,
+    prs: c.totalPullRequestContributions,
+    issues: c.totalIssueContributions,
+    from,
+    n,
   };
 }
 
-const splitRepoUrl = (u: string) => u.replace(/^.*\/repos\//, "");
-
-export async function fetchSnapshot(opts: FetchOptions = {}): Promise<GithubSnapshot> {
-  const now = opts.now ?? new Date();
-  const client = new Client(opts.token, opts.fetchImpl ?? fetch);
-  const content = opts.content ?? (await loadContent());
-  const { policy } = content;
+export async function fetchSnapshot({ token, policy, fetchImpl = fetch, now = new Date() }: FetchOptions): Promise<Snapshot> {
+  const client = new Client(token, fetchImpl);
   const me = policy.login;
-  const since = windowStart(now, TZ).toISOString().replace(".000Z", "Z");
+  const end = today(now);
 
-  const repos: GithubSnapshot["repos"] = {};
-  const commits: Commit[] = [];
+  const act: Snapshot["act"] = { recent: await period(client, me, RECENT_FROM, end) };
+  const { contributionYears } = await client.query(`query{user(login:"${me}"){contributionsCollection{contributionYears}}}`);
+  for (const y of contributionYears as number[]) act[y] = await period(client, me, `${y}-01-01`, `${y}-12-31` < end ? `${y}-12-31` : end);
 
-  for (const entry of content.repos) {
-    const r = entry.name;
-    const meta = (await client.get(`/repos/${me}/${r}`, [404]))?.body;
-    if (!meta) throw new Error(`allowlisted repo not found: ${r}`);
-    if (meta.private) throw new Error(`allowlisted repo is private: ${r}`);
-    if (meta.fork || !isShownRepo(`${me}/${r}`, policy)) continue;
-
-    // An empty repo answers 409 ("Git Repository is empty"): it has no commits, which is not a failure.
-    const one = await client.get(`/repos/${me}/${r}/commits?author=${me}&per_page=1`, [409]);
-    const commitsTotal = one ? (lastPage(one.link) ?? (Array.isArray(one.body) ? one.body.length : 0)) : 0;
-
-    const rawCommits = one ? await client.all(`/repos/${me}/${r}/commits?author=${me}&since=${since}&per_page=100`) : [];
-    const repoCommits = commitsInWindow(
-      rawCommits.map((c) => toCommit(r, c, policy)),
-      now,
-      TZ,
-    );
-    commits.push(...repoCommits);
-
-    // The owner's own merged PRs only (not Dependabot's or other contributors').
-    const merged = (await client.get(`/search/issues?q=repo:${me}/${r}+is:pr+is:merged+author:${me}`))!.body;
-    const releases = (await client.all(`/repos/${me}/${r}/releases?per_page=100`)).filter((x) => !x.draft);
-    const latest = [...releases].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
-    // The CI chip reads the ci.yml workflow only: its newest completed run on the default branch. Other workflows
-    // (CodeQL, Dependabot, scheduled jobs) never set it. No ci.yml (404) or no completed run means no chip.
-    const ciRuns = await client.get(
-      `/repos/${me}/${r}/actions/workflows/ci.yml/runs?branch=${meta.default_branch}&status=completed&exclude_pull_requests=true&per_page=1`,
-      [404],
-    );
-    const run = ciRuns?.body.workflow_runs?.[0];
-    const languages = (await client.get(`/repos/${me}/${r}/languages`))!.body;
-
-    repos[r] = {
-      commitsTotal,
-      commitsLastYear: repoCommits.length,
-      mergedPrs: merged.total_count,
-      stars: meta.stargazers_count,
-      pushedAt: meta.pushed_at,
-      releases: {
-        count: releases.length,
-        ...(latest ? { latest: { tag: latest.tag_name, publishedAt: latest.published_at, url: latest.html_url } } : {}),
-      },
-      ...(run?.conclusion
-        ? { ci: { conclusion: run.conclusion, url: run.html_url, updatedAt: run.updated_at } }
-        : {}),
-      languages,
-    };
+  // Repository names and titles are written by other people and shown on the page, so both go through the copy filter.
+  // A repository that is private, or whose owner is on the exclude list, is never shown.
+  const merged: Merged[] = [];
+  const stars: Snapshot["stars"] = {};
+  const hidden = new Set(policy.excludeOwners.map((o) => o.toLowerCase()));
+  for (const i of await client.search(`author:${me}+type:pr+is:merged+-user:${me}`)) {
+    const r = String(i.repository_url).replace(/^.*\/repos\//, "");
+    if (hidden.has(r.split("/")[0].toLowerCase()) || !isCopySafe(`${r} ${i.title}`, policy)) continue;
+    if (!Object.hasOwn(stars, r)) {
+      const repo = await client.call(`/repos/${r}`);
+      if (repo.private) continue;
+      stars[r] = repo.stargazers_count;
+    }
+    merged.push({ r, n: i.number, d: i.closed_at.slice(0, 10), t: String(i.title).slice(0, 300), u: prUrl(r, i.number) });
   }
+  merged.sort((a, b) => b.d.localeCompare(a.d) || a.r.localeCompare(b.r) || b.n - a.n);
 
-  // External PRs: skip excluded owners and anything in a private repo. The repo name and the title are both written by
-  // other people and both shown, so both go through the copy filter.
-  const externalSearch = async (state: "merged" | "open") =>
-    (await client.all(`/search/issues?q=author:${me}+is:pr+is:${state}+-user:${me}&per_page=100`, (b) => b.items)).filter(
-      (i) => {
-        const repo = splitRepoUrl(i.repository_url);
-        const [owner] = repo.split("/");
-        return (
-          !policy.excludeOwners.some((o) => o.toLowerCase() === owner.toLowerCase()) && isCopySafe(`${repo} ${i.title}`, policy)
-        );
-      },
-    );
-
-  const externalPrs: GithubSnapshot["externalPrs"] = [];
-  for (const i of await externalSearch("merged")) {
-    const repo = splitRepoUrl(i.repository_url);
-    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, [404]))?.body;
-    if (!pr || pr.base?.repo?.private || !pr.merged_at) continue;
-    externalPrs.push({
-      repo,
-      number: i.number,
-      title: i.title,
-      url: i.html_url,
-      mergedAt: pr.merged_at,
-      additions: pr.additions,
-      deletions: pr.deletions,
-    });
-  }
-  externalPrs.sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt));
-
-  const openExternalPrs: GithubSnapshot["openExternalPrs"] = [];
-  for (const i of await externalSearch("open")) {
-    const repo = splitRepoUrl(i.repository_url);
-    const pr = (await client.get(`/repos/${repo}/pulls/${i.number}`, [404]))?.body;
-    if (!pr || pr.base?.repo?.private) continue;
-    openExternalPrs.push({ repo, number: i.number, title: i.title, url: i.html_url, createdAt: i.created_at });
-  }
-
-  const skillEvidence: GithubSnapshot["skillEvidence"] = [];
-  for (const group of content.skills.groups)
-    for (const item of group.items)
-      for (const ev of item.evidence ?? []) {
-        const file = (await client.get(`/repos/${me}/${ev.repo}/contents/${ev.path}`, [404]))?.body;
-        const text =
-          file && typeof file.content === "string" ? Buffer.from(file.content, "base64").toString("utf8") : "";
-        skillEvidence.push({
-          skill: item.name,
-          repo: ev.repo,
-          path: ev.path,
-          verified: text.toLowerCase().includes(ev.needle.toLowerCase()),
-        });
-      }
-
-  return {
-    fetchedAt: now.toISOString(),
-    login: me,
-    repos,
-    commits: commits.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
-    externalPrs,
-    openExternalPrs,
-    skillEvidence,
-  };
+  // My own merged pull requests only, not the ones an update bot opened.
+  const prs = await client.count(`repo:${me}/finresearch+type:pr+is:merged+author:${me}`);
+  const releases = ((await client.call(`/repos/${me}/finresearch/releases?per_page=100`)) as Json[]).filter((x) => !x.draft);
+  if (!releases.length) throw new Error("finresearch has no release");
+  return { v: 1, at: now.toISOString(), act, merged, stars, fin: { prs, releases: releases.length, tag: releases[0].tag_name } };
 }
-
-async function loadContent() {
-  const { loadPolicy, loadRepos, loadSkills } = await import("../src/lib/content.ts");
-  return { repos: loadRepos(), skills: loadSkills(), policy: loadPolicy() };
-}
-
-export { dateInZone };
