@@ -319,9 +319,12 @@
   border-radius: 16px;
   box-shadow: 0 40px 90px -30px #0008;
 }
+/* The recording lies exactly over its still. Without a height its own height attribute would apply. */
 .win video {
   position: absolute;
   inset: 0;
+  height: 100%;
+  object-fit: cover;
   opacity: 0;
 }
 .win video.on {

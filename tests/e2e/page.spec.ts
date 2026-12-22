@@ -1,4 +1,4 @@
-import { data, expect, open, overflow, test, walk } from "./site.ts";
+import { arrive, data, expect, open, overflow, test, walk } from "./site.ts";
 
 for (const width of [320, 390, 768, 1024, 1440, 1920])
   test(`nothing is wider than the screen at ${width}`, async ({ page }) => {
@@ -155,6 +155,25 @@ test("recordings play only while they are seen", async ({ page }) => {
   await page.locator("footer").scrollIntoViewIfNeeded();
   await expect.poll(paused).toBe(true);
 });
+
+for (const width of [390, 768, 1440, 1920])
+  test(`a playing recording covers its still picture exactly, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    for (const id of ["fin", "lum"]) {
+      await arrive(page, id);
+      const video = page.locator(`#p-${id} video`);
+      await video.scrollIntoViewIfNeeded();
+      await expect(video, id).toHaveClass(/on/);
+      expect(await video.evaluate((v: HTMLVideoElement) => v.paused), id).toBe(false);
+      const off = await video.evaluate((v) => {
+        const a = v.getBoundingClientRect();
+        const b = v.parentElement!.querySelector("img")!.getBoundingClientRect();
+        return Math.max(...(["left", "top", "width", "height"] as const).map((k) => Math.abs(a[k] - b[k])));
+      });
+      expect(off, `${id}: px between the recording's box and the picture's`).toBeLessThanOrEqual(1);
+    }
+  });
 
 test("reads in full without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
