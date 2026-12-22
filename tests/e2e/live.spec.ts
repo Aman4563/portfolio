@@ -134,7 +134,8 @@ for (const width of [320, 390, 1440])
     const at = "2027-10-15T06:00:00.000Z";
     await page.clock.setFixedTime(at);
     await serve(page, on(at, (s) => {
-      s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: filled(365) };
+      s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: [...filled(20), 40, ...filled(344)] };
+      s.act.recent.total = 404;
       whole2026(s);
       s.act["2027"] = { total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: filled(288) };
     }));
@@ -150,6 +151,10 @@ for (const width of [320, 390, 1440])
     const row = (await page.locator(".rgx").boundingBox())!;
     const card = (await page.locator(".city").boundingBox())!;
     expect(row.x + row.width).toBeLessThanOrEqual(card.x + card.width);
+    // The label of a tall block at the left stays clear of the buttons.
+    await buttons.first().click();
+    const tip = (await page.locator(".city .tip").boundingBox())!;
+    expect(tip.y).toBeGreaterThanOrEqual(row.y + row.height);
   });
 
 test("a year with nothing in it yet draws an empty chart and does not trip the keyboard", async ({ page }) => {
