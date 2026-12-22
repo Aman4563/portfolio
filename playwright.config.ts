@@ -27,7 +27,7 @@ export default defineConfig({
   webServer: siteUrl
     ? undefined
     : {
-        command: `${process.env.CI ? "" : "npm run build && "}npm run preview -- --port ${port}`,
+        command: `${process.env.CI ? "" : "npm run build && "}npm run preview -- --port ${port} --ignore-lock`,
         url: `http://localhost:${port}`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

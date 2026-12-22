@@ -31,13 +31,12 @@ for (const width of [390, 1440]) {
         [...document.querySelectorAll<HTMLElement>("button,a,select,input:not([type=range]),[role=button]")]
           .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip,.vh"))
           // A link inside a sentence keeps the height of its line, as the guidelines allow.
-          .filter((e) => !e.closest(".also,.more,p"))
+          .filter((e) => !e.closest(".more"))
           .flatMap((e) => {
             const around = getComputedStyle(e, "::after");
             const extra = around.content !== "none" && around.position === "absolute" ? parseFloat(around.height) || 0 : 0;
             const h = Math.max(e.getBoundingClientRect().height, extra);
-            const least = e.matches(".wd") && !matchMedia("(pointer: coarse)").matches ? 35.5 : 43.5;
-            return h && h < least ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
+            return h && h < 43.5 ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
           }),
       );
       expect(small, `tab ${n + 1}`).toEqual([]);

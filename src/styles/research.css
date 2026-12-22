@@ -95,11 +95,16 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  opacity: 0.35;
+}
+/* The step being read stands out. The others stay readable. */
+.st1 :is(h3, p) {
   transition: opacity 0.4s;
 }
-.st1.on {
-  opacity: 1;
+.st1:not(.on) h3 {
+  opacity: 0.6;
+}
+.st1:not(.on) p {
+  opacity: 0.9;
 }
 .st1 h3 {
   font-size: 42px;

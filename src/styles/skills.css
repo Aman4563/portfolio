@@ -370,7 +370,17 @@
     color: #c9d5f3;
   }
 }
-/* Skill words are 36 px high for a mouse. A finger gets 44. */
+/* Skill words look 36 px high. A mouse gets 44 px of invisible room, a finger gets it as real space. */
+.wd:is(button) {
+  position: relative;
+}
+.wd:is(button)::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
 @media (pointer: coarse) {
   .wd:is(button) {
     min-height: 44px;

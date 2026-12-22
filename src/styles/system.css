@@ -337,3 +337,9 @@
     transform: translateY(26px);
   }
 }
+/* On a phone this text sits on the brightest part of the card. */
+@media (max-width: 860px) {
+  .card:not(.lt, .wm) .how .insp p {
+    color: #f1f5ff;
+  }
+}
