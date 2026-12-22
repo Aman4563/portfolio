@@ -1,0 +1,7 @@
+{
+  "source": "Program rules (owner-defined)",
+  "login": "Aman4563",
+  "neverShow": ["Aman4563.github.io"],
+  "excludeOwners": [],
+  "bannedWords": ["GPT", "ChatGPT", "Gemini", "Claude", "OpenAI", "Anthropic", "Grok", "xAI", "Llama", "Mistral", "Qwen", "DeepSeek"]
+}

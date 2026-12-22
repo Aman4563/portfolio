@@ -1,0 +1,193 @@
+---
+import { STATUS_LABEL, fmt } from "../lib/runs.ts";
+import type { RepoEntry } from "../lib/schema.ts";
+import type { GithubSnapshot } from "../lib/schema.ts";
+
+interface Props {
+  repo: RepoEntry;
+  stats?: GithubSnapshot["repos"][string];
+  login: string;
+}
+
+const { repo, stats, login } = Astro.props;
+const ci = stats?.ci;
+const tag = stats?.releases.latest?.tag;
+---
+
+<article class="tile" data-spotlight data-repo={repo.name} data-src="repos">
+  <div class="tile-top">
+    <span class={`chip ${repo.status}`}>● {STATUS_LABEL[repo.status]}</span>
+  </div>
+  <h3>{repo.title}</h3>
+  <p class="summary">{repo.summary}</p>
+  {
+    stats && (
+      <p class="metrics" data-src="github">
+        <span class="m-commits">
+          <b>{fmt(stats.commitsTotal)}</b> {stats.commitsTotal === 1 ? "commit" : "commits"}
+        </span>
+        <span class="m-prs">
+          <b>{fmt(stats.mergedPrs)}</b> merged {stats.mergedPrs === 1 ? "PR" : "PRs"}
+        </span>
+        {tag && (
+          <span class="m-release">
+            release <b>{tag}</b>
+          </span>
+        )}
+        {ci && (
+          <span class={`m-ci ci-${ci.conclusion}`}>
+            CI <b>{ci.conclusion}</b>
+          </span>
+        )}
+      </p>
+    )
+  }
+  <ul class="stack" aria-label="Stack">
+    {repo.stack.map((s) => <li>{s}</li>)}
+  </ul>
+  <div class="tile-actions">
+    {
+      repo.live && (
+        <a class="rbtn primary" href={repo.live.url} target="_blank" rel="noopener noreferrer" data-magnetic>
+          Live demo
+        </a>
+      )
+    }
+    <a class="rbtn ghost" href={`https://github.com/${login}/${repo.name}`} target="_blank" rel="noopener noreferrer">
+      Code
+    </a>
+  </div>
+</article>
+
+<style>
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 20px 18px;
+    overflow: hidden;
+    min-width: 0;
+    isolation: isolate;
+  }
+  /* Spotlight: a soft blob behind the content, centred on the pointer. src/scripts/motion/spotlight.ts sets --mx/--my
+     (pointer position in the tile) and .is-lit, for fine pointers only; it moves by transform, so it never repaints. */
+  .tile::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -260px;
+    top: -260px;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    --mx: inherit;
+    --my: inherit;
+    transform: translate(var(--mx), var(--my));
+    transition: opacity 0.3s;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--blue) 13%, transparent), transparent);
+  }
+  .tile.is-lit::before {
+    opacity: 1;
+    will-change: transform;
+  }
+  .tile:hover {
+    border-color: var(--line2);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font: 11.5px var(--mono);
+  }
+  .chip.live {
+    color: var(--pass);
+    background: color-mix(in srgb, var(--pass) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--pass) 30%, transparent);
+  }
+  .chip.shipped {
+    color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--blue) 30%, transparent);
+  }
+  .chip.in-progress {
+    color: var(--fail);
+    background: color-mix(in srgb, var(--fail) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--fail) 30%, transparent);
+  }
+  h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 26px;
+    margin: 16px 0 8px;
+  }
+  .summary {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 16px 0 0;
+    font: 12px var(--mono);
+    color: var(--muted);
+  }
+  .metrics b {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .ci-success b {
+    color: var(--pass);
+  }
+  .ci-failure b {
+    color: var(--fail);
+  }
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    font: 11px var(--mono);
+    color: var(--muted);
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    padding: 2px 7px;
+  }
+  .tile-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 18px;
+  }
+  .rbtn {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font: 500 13px var(--sans);
+    text-decoration: none;
+    border: 1px solid var(--line2);
+    color: var(--text);
+  }
+  .rbtn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--blue-ink);
+  }
+  .rbtn:hover {
+    border-color: var(--blue);
+  }
+</style>

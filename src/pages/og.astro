@@ -1,0 +1,148 @@
+---
+// The share card. scripts/og.ts screenshots [data-og-card] at 1200x630 into public/og.png. Everything on it is real
+// content: the resume's headline and results, and the hero galaxy's own points (public/galaxy.json). Nothing here
+// changes daily (no clock, no GitHub counts), so the committed image does not go stale between releases.
+import Base from "../layouts/Base.astro";
+import { loadGalaxy, loadResume } from "../lib/content.ts";
+import { SOURCES } from "../scripts/galaxy-colors.ts";
+import { START_VIEW, cameraDistance, pointPx, projectPoint } from "../scripts/galaxy-scene.ts";
+
+const r = loadResume();
+const g = loadGalaxy();
+// The hero galaxy's opening frame, drawn the way its 2D renderer (src/scripts/galaxy-2d.ts) draws it: same camera and
+// view, point size by depth, farther points fainter, back to front.
+const STAGE = 380;
+const items = SOURCES.flatMap((s) => g.items.filter((i) => i.source === s));
+const radius = Math.max(...items.map((i) => Math.hypot(i.p[0], i.p[1], i.p[2])));
+const camZ = cameraDistance(radius);
+const dots = items
+  .map((i) => {
+    const s = projectPoint(i.p[0], i.p[1], i.p[2], START_VIEW.rotX, START_VIEW.rotY, camZ, STAGE, STAGE);
+    const far = Math.min(1, Math.max(0, (s.depth - (camZ - radius)) / (2 * radius)));
+    return {
+      source: i.source,
+      depth: s.depth,
+      cx: s.x.toFixed(1),
+      cy: s.y.toFixed(1),
+      r: (((pointPx(STAGE) * camZ) / s.depth / 2) * 0.88).toFixed(2),
+      o: (1 - 0.6 * far).toFixed(2),
+    };
+  })
+  .sort((a, b) => b.depth - a.depth);
+---
+
+<Base title={`${r.name} · ${r.title}`} description={`Share card for ${r.name}.`} path="/og" noindex>
+  <main id="main" class="og" data-og-card>
+    <div class="og-copy">
+      <p class="og-logo">aman.yadav<span class="og-caret" aria-hidden="true"></span></p>
+      <p class="og-kicker" data-src="resume">{`${r.title} · ${r.company.name} · ${r.location}`}</p>
+      <h1 data-src="resume">{r.hero.headline.map((s) => (s.em ? <em>{s.t}</em> : s.t))}</h1>
+      <ul class="og-stats" data-src="resume">
+        {
+          r.metrics.map((m) => (
+            <li>
+              <b>{`${m.prefix ?? ""}${m.value}${m.suffix ?? ""}`}</b>
+              <span>{m.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <figure class="og-galaxy" data-src="galaxy">
+      <svg viewBox={`0 0 ${STAGE} ${STAGE}`} role="img" aria-label="Embedding galaxy of the site's notes and projects">
+        {dots.map((d) => <circle class={`s-${d.source}`} cx={d.cx} cy={d.cy} r={d.r} fill-opacity={d.o} />)}
+      </svg>
+      <figcaption>{g.items.length} lectures, experiments and project sections, embedded and mapped with UMAP</figcaption>
+    </figure>
+  </main>
+</Base>
+
+<style>
+  .og {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 40px;
+    align-items: center;
+    box-sizing: border-box;
+    width: 1200px;
+    height: 630px;
+    max-width: none;
+    margin: 0;
+    padding: 56px 64px;
+    overflow: hidden;
+  }
+  .og-logo {
+    margin: 0 0 34px;
+    font: 500 18px var(--mono);
+  }
+  .og-caret {
+    display: inline-block;
+    width: 10px;
+    height: 20px;
+    margin-left: 5px;
+    vertical-align: -3px;
+    background: var(--blue);
+  }
+  .og-kicker {
+    margin: 0;
+    color: var(--muted);
+    font: 15px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .og h1 {
+    margin: 22px 0 34px;
+    font-size: 64px;
+    line-height: 1.04;
+  }
+  .og h1 em {
+    font-style: italic;
+    color: var(--blue);
+  }
+  .og-stats {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 26px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .og-stats li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+  .og-stats b {
+    font: 400 34px var(--serif-display);
+    font-variation-settings: "opsz" 144;
+  }
+  .og-stats span {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .og-galaxy {
+    margin: 0;
+  }
+  .og-galaxy svg {
+    display: block;
+    width: 380px;
+    height: 380px;
+  }
+  /* The hero galaxy's source colours. */
+  .s-lumen {
+    fill: var(--blue);
+  }
+  .s-finresearch {
+    fill: var(--pass);
+  }
+  .s-project {
+    fill: var(--fail);
+  }
+  .og-galaxy figcaption {
+    margin-top: 12px;
+    color: var(--muted);
+    font: 12px var(--mono);
+    text-align: center;
+  }
+</style>

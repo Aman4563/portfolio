@@ -1,0 +1,92 @@
+---
+// The hero's embedding galaxy. Tabs, legend, caption and the full List view are rendered here from the committed
+// public/galaxy.json, so the list works without JavaScript. src/scripts/galaxy.ts paints the canvas at idle.
+import { loadGalaxy } from "../lib/content.ts";
+import { SOURCES, SOURCE_LABEL, colorCss, topicHue } from "../scripts/galaxy-colors.ts";
+import "../styles/galaxy.css";
+
+const g = loadGalaxy();
+const ordered = SOURCES.flatMap((s) => g.items.filter((i) => i.source === s));
+const topics = [...new Set(ordered.map((i) => i.topic))];
+const hue = new Map(topics.map((t, k) => [t, topicHue(k, topics.length)]));
+const hues = `linear-gradient(90deg, ${topics.map((t) => colorCss({ source: "lumen", hue: hue.get(t)! }, "topic")).join(", ")})`;
+// Points in list order: row k of the list is point k.
+const points = JSON.stringify(ordered.map((i) => i.p));
+---
+
+<div class="galaxy" data-galaxy data-galaxy-color="source" data-nojs>
+  <span class="galaxy-probe" data-galaxy-probe aria-hidden="true"></span>
+  <div class="galaxy-bar">
+    <div class="galaxy-tabs" role="tablist" aria-label="Colour points">
+      <button type="button" role="tab" id="galaxy-tab-source" data-mode="source" aria-selected="true" aria-controls="galaxy-panel" tabindex="0">By source</button>
+      <button type="button" role="tab" id="galaxy-tab-topic" data-mode="topic" aria-selected="false" aria-controls="galaxy-panel" tabindex="-1">By topic</button>
+    </div>
+    <button type="button" class="galaxy-toggle" aria-pressed="false" data-galaxy-toggle>List view</button>
+  </div>
+  <!-- A plain container until src/scripts/galaxy.ts wires the tabs and makes it their tab panel. -->
+  <div class="galaxy-panel" id="galaxy-panel" data-galaxy-panel>
+    <div class="galaxy-stage" data-galaxy-stage aria-hidden="true"></div>
+    <div class="galaxy-legend" data-galaxy-legend>
+      <ul class="galaxy-legend-source">
+        {
+          SOURCES.map((s) => (
+            <li>
+              <i style={`background: ${colorCss({ source: s, hue: 0 }, "source")}`} />
+              {SOURCE_LABEL[s]} <b>{g.provenance.counts[s]}</b>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="galaxy-legend-topic">
+        <span class="galaxy-hues" aria-hidden="true" style={`background: ${hues}`}></span>
+        {topics.length} topics, one hue each · hover a point for its topic
+      </p>
+      <p class="galaxy-caption">{ordered.length} items · bge-small-en-v1.5 embeddings · UMAP to 3D, axes rescaled</p>
+    </div>
+    <div class="galaxy-list" data-galaxy-list>
+      {
+        SOURCES.map((s) => {
+          const rows = ordered.filter((i) => i.source === s);
+          return (
+            <div class="galaxy-group">
+              <p id={`galaxy-group-${s}`} class="galaxy-group-title">
+                {SOURCE_LABEL[s]} <b>{rows.length}</b>
+              </p>
+              <ul aria-labelledby={`galaxy-group-${s}`}>
+                {rows.map((i) => (
+                  <li data-source={s} data-topic={i.topic} data-h={hue.get(i.topic)} style={`--h: ${hue.get(i.topic)}`}>
+                    <i aria-hidden="true" />
+                    <a href={i.url} target="_blank" rel="noopener">
+                      {i.title}
+                    </a>
+                    <span class="galaxy-topic">{i.topic}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+  <script type="application/json" data-galaxy-points is:inline set:html={points} />
+</div>
+<script is:inline>
+  // Runs as the HTML parses, before first paint: with JavaScript on, the canvas view replaces the no-JS list.
+  // If src/scripts/galaxy.ts has not wired the galaxy by load (blocked, failed or threw), the no-JS list comes back.
+  (function (g) {
+    var list = g.querySelector("[data-galaxy-list]");
+    g.removeAttribute("data-nojs");
+    list.hidden = true;
+    addEventListener("load", function () {
+      if (g.hasAttribute("data-galaxy-wired")) return;
+      g.setAttribute("data-nojs", "");
+      list.hidden = false;
+    });
+  })(document.currentScript.previousElementSibling);
+</script>
+
+<script>
+  import { initGalaxy } from "../scripts/galaxy.ts";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-galaxy]")) initGalaxy(el);
+</script>

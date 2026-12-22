@@ -1,0 +1,36 @@
+---
+import { loadGithub, loadSkills } from "../lib/content.ts";
+
+const skills = loadSkills();
+const evidence = loadGithub().skillEvidence;
+// First verified evidence entry per skill; unverified or missing means plain text.
+const proof = new Map<string, { repo: string; path: string }>();
+for (const e of evidence) if (e.verified && !proof.has(e.skill)) proof.set(e.skill, e);
+const url = (p: { repo: string; path: string }) => `https://github.com/Aman4563/${p.repo}/blob/HEAD/${p.path}`;
+---
+
+<div class="skills" data-src="skills">
+  <h3>Skills, with evidence</h3>
+  <p class="sk-note">Linked skills open the file in my repos that uses them.</p>
+  <div class="sk-groups" data-reveal>
+    {skills.groups.map((g, i) => (
+      <div class="sk-group">
+        <h4 id={`sk-${i}`}>{g.name}</h4>
+        <ul class="chips" aria-labelledby={`sk-${i}`}>
+          {g.items.map((it) => {
+            const p = proof.get(it.name);
+            return (
+              <li>
+                {p ? (
+                  <a href={url(p)} target="_blank" rel="noopener noreferrer" title={`${p.repo}/${p.path}`}>{it.name}</a>
+                ) : (
+                  <span>{it.name}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</div>

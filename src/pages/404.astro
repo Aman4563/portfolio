@@ -1,0 +1,44 @@
+---
+import Base from "../layouts/Base.astro";
+import { loadResume } from "../lib/content.ts";
+
+const r = loadResume();
+---
+
+<Base title={`Page not found · ${r.name}`} description={`This page does not exist on the portfolio of ${r.name}.`} path="/404" noindex>
+  <main id="main" tabindex="-1" class="nf">
+    <p class="kicker" data-src="ui">404 / NOT FOUND</p>
+    <h1>This page <em>does not exist.</em></h1>
+    <p class="nf-text">The address may be mistyped, or the page may have moved.</p>
+    <a class="nf-home" href="/">Back to the portfolio →</a>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .nf h1 em {
+    font-style: italic;
+    color: var(--blue);
+  }
+  .nf-text {
+    margin: 0;
+    color: var(--muted);
+    font-size: 17px;
+  }
+  .nf-home {
+    align-self: flex-start;
+    margin-top: 28px;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

@@ -1,0 +1,134 @@
+---
+import Section from "./Section.astro";
+import { loadGithub, loadPolicy } from "../lib/content.ts";
+import { truncate } from "../lib/copy.ts";
+import { safeOpenSource } from "../lib/opensource.ts";
+import { formatDate } from "../lib/time.ts";
+
+const { merged, open } = safeOpenSource(loadGithub(), loadPolicy());
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
+---
+
+<Section
+  id="open-source"
+  index={index}
+  kicker="Open source"
+  title={[{ t: "Merged into " }, { t: "other people's", em: true }, { t: " code." }]}
+  intro="Pull requests accepted by open-source maintainers."
+  src="github"
+>
+  <div class="os-scroll" data-src="github" tabindex="0" role="region" aria-label="Merged pull requests, scrollable">
+    <table class="os-table">
+      <caption class="sr-only">Pull requests merged into other open-source projects</caption>
+      <thead>
+        <tr><th scope="col">Project</th><th scope="col">Pull request</th><th scope="col">Merged</th><th scope="col">Changes</th></tr>
+      </thead>
+      <tbody data-reveal>
+        {merged.map((p) => (
+          <tr>
+            <td class="os-repo">{p.repo}</td>
+            <td><a href={p.url} target="_blank" rel="noopener noreferrer">{truncate(p.title, 100)}</a></td>
+            <td class="os-date">{formatDate(p.mergedAt)}</td>
+            <td class="os-diff">
+              <span class="add" aria-hidden="true">{`+${fmt(p.additions)}`}</span>{" "}
+              <span class="del" aria-hidden="true">{`−${fmt(p.deletions)}`}</span>
+              <span class="sr-only">{`${fmt(p.additions)} additions, ${fmt(p.deletions)} deletions`}</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {open.length > 0 && (
+    <details class="os-more" data-src="github">
+      <summary>{`${open.length} more in review`}</summary>
+      <ul>
+        {open.map((p) => (
+          <li>
+            <span class="os-repo">{p.repo}</span>
+            <a href={p.url} target="_blank" rel="noopener noreferrer">{truncate(p.title, 100)}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+</Section>
+
+<style is:global>
+  #open-source .os-scroll {
+    position: relative; /* contains the absolutely positioned .sr-only text */
+    margin-top: 28px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  #open-source .os-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  #open-source th {
+    text-align: left;
+    font: 500 12px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #open-source th,
+  #open-source td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  #open-source tbody tr:last-child td { border-bottom: 0; }
+  #open-source .os-repo,
+  #open-source .os-date,
+  #open-source .os-diff {
+    font-family: var(--mono);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #open-source .os-repo,
+  #open-source .os-date { color: var(--muted); }
+  #open-source .add { color: var(--pass); }
+  #open-source .del { color: var(--fail); }
+  #open-source .os-more { margin-top: 18px; }
+  #open-source summary {
+    cursor: pointer;
+    color: var(--muted);
+    font: 500 13px var(--mono);
+  }
+  #open-source .os-more ul {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+  }
+  #open-source .os-more li { display: flex; gap: 14px; flex-wrap: wrap; }
+  #open-source .os-more .os-repo { min-width: 220px; }
+  /* Titles come from other people's repos and can hold long unbroken tokens: they wrap anywhere rather than widen the
+     table (they are cut to 100 characters at build time). */
+  #open-source td a,
+  #open-source .os-more a { overflow-wrap: anywhere; }
+  /* Narrow screens: tighter cells, and the repo, date and size may wrap, so the table fits without scrolling. */
+  @media (max-width: 600px) {
+    #open-source th,
+    #open-source td { padding: 10px 8px; }
+    #open-source th:first-child,
+    #open-source td:first-child { padding-left: 12px; }
+    #open-source .os-repo,
+    #open-source .os-date,
+    #open-source .os-diff { white-space: normal; }
+    #open-source .os-repo { overflow-wrap: anywhere; }
+    #open-source .os-more .os-repo { min-width: 0; }
+  }
+</style>

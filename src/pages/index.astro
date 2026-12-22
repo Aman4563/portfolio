@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import TopBar from "../components/TopBar.astro";
+import Hero from "../components/Hero.astro";
+import Stats from "../components/Stats.astro";
+import Runs from "../components/Runs.astro";
+import Activity from "../components/Activity.astro";
+import OpenSource from "../components/OpenSource.astro";
+import Experience from "../components/Experience.astro";
+import Contact from "../components/Contact.astro";
+import Summary from "../components/Summary.astro";
+import Footer from "../components/Footer.astro";
+import Rail from "../components/Rail.astro";
+import { loadGithub, loadPolicy, loadResume } from "../lib/content.ts";
+import { pageSections } from "../lib/sections.ts";
+
+const r = loadResume();
+// One list for the sections that render, their numbers, the top-bar links and the rail.
+const sections = pageSections(loadGithub(), loadPolicy());
+const at = new Map(sections.map((s) => [s.id, s.index]));
+const title = `${r.name} · ${r.title}`;
+const description = `${r.name}, ${r.title} at ${r.company.name}, ${r.location}. ${r.hero.pitch}`;
+---
+
+<Base title={title} description={description} path="/">
+  <TopBar sections={sections} />
+  <!-- tabindex -1: the skip link and the logo move focus here, not only the scroll position. -->
+  <main id="main" tabindex="-1">
+    <Hero />
+    <Stats />
+    <Runs index={at.get("runs")!} />
+    {at.has("activity") && <Activity index={at.get("activity")!} />}
+    {at.has("open-source") && <OpenSource index={at.get("open-source")!} />}
+    <Experience index={at.get("experience")!} />
+    <Contact index={at.get("contact")!} />
+  </main>
+  <Rail sections={sections} />
+  <Footer />
+  <Summary />
+</Base>
