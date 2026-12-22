@@ -4,6 +4,7 @@ import frauncesLight from "@fontsource-variable/fraunces/files/fraunces-latin-op
 import { loadResume } from "../lib/content.ts";
 import { jsonLdText, personJsonLd } from "../lib/seo.ts";
 import { THEME_COLOR } from "../scripts/theme.ts";
+import { grainTile } from "../visual/grain.ts";
 
 interface Props {
   title: string;
@@ -20,6 +21,8 @@ const canonical = new URL(path, Astro.site).href;
 const ogImage = new URL("/og.png", Astro.site).href;
 const ogImageAlt = `${resume.name}, ${resume.title} at ${resume.company.name}: ${resume.hero.headline.map((s) => s.t).join("")}`;
 const person = personJsonLd(resume, new URL("/", Astro.site).href);
+// Film grain tiles (inline SVG noise, about 400 bytes each), handed to the background as custom properties.
+const grain = `--grain-dark: ${grainTile("dark")}; --grain-light: ${grainTile("light")}`;
 ---
 
 <!doctype html>
@@ -72,8 +75,24 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
-    <!-- Decoration only: dot grid and a slow blue glow, behind everything (src/styles/global.css). -->
-    <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>
+    <!-- Decoration only, behind everything (src/styles/global.css): a dot grid, three slow blue and teal glows, a
+         spotlight on the grid that follows the pointer (src/visual/backdrop.ts) and fine film grain. -->
+    <div class="bg" aria-hidden="true" style={grain}>
+      <div class="bg-glow"></div>
+      <div class="bg-aurora bg-aurora-b"></div>
+      <div class="bg-aurora bg-aurora-c"></div>
+      <div class="bg-spot" data-bg-spot><div class="bg-spot-grid"></div></div>
+    </div>
+    <!-- The signal traces' stroke gradient (global.css); not display:none, so every browser resolves it. -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="trace-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" style="stop-color: var(--trace-a)"></stop>
+          <stop offset="0.55" style="stop-color: var(--trace-a)"></stop>
+          <stop offset="1" style="stop-color: var(--trace-b)"></stop>
+        </linearGradient>
+      </defs>
+    </svg>
     <slot />
     <script>
       // The motion layer is an enhancement, never fetched under reduced motion. Its chunk is not even requested until
@@ -89,7 +108,11 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
       const begin = () => {
         if (begun) return;
         begun = true;
-        const go = () => void import("../scripts/motion/index.ts").then((m) => m.initMotion(document));
+        // The background spotlight (src/visual/backdrop.ts) rides the same gate: an enhancement, never on reduced motion.
+        const go = () => {
+          void import("../scripts/motion/index.ts").then((m) => m.initMotion(document));
+          void import("../visual/backdrop.ts").then((m) => m.initBackdrop(document));
+        };
         if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(go, { timeout: 3000 });
         else setTimeout(go, 300); // Safari before 18 has no requestIdleCallback
       };

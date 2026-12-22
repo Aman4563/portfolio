@@ -557,17 +557,51 @@ main {
    the server HTML is complete and visible without it, and none of it runs under reduced motion.
    ------------------------------------------------------------------------------------------------------------------ */
 
+/* Background tokens. Glows are tints of the palette's blue and a teal between blue and pass; the light theme has its
+   own, softer washes and dark-ink grain rather than an inverted copy of the dark one. */
 :root,
 :root[data-theme="dark"] {
-  --grid-dot: rgb(255 255 255 / 0.07);
-  --glow: rgb(125 211 252 / 0.15);
+  --grid-dot: rgb(255 255 255 / 0.065);
+  --grid-dot-lit: rgb(125 211 252 / 0.62);
+  --aurora-a: rgb(56 189 248 / 0.17);
+  --aurora-b: rgb(45 212 191 / 0.085);
+  --aurora-c: rgb(125 211 252 / 0.07);
+  --grain-alpha: 0.045;
+  --section-glow: rgb(56 189 248 / 0.075);
+  --section-glow-alt: rgb(45 212 191 / 0.06);
+  --field-aura: rgb(56 189 248 / 0.11);
+  --trace-a: #7dd3fc;
+  --trace-b: #5eead4;
+  --trace-glow: rgb(56 189 248 / 0.6);
+  --trace-rest: 0.95;
 }
 :root[data-theme="light"] {
-  --grid-dot: rgb(15 19 24 / 0.09);
-  --glow: rgb(3 105 161 / 0.09);
+  --grid-dot: rgb(15 19 24 / 0.085);
+  --grid-dot-lit: rgb(3 105 161 / 0.5);
+  --aurora-a: rgb(56 189 248 / 0.085);
+  --aurora-b: rgb(45 212 191 / 0.07);
+  --aurora-c: rgb(14 165 233 / 0.06);
+  --grain-alpha: 0.03;
+  --section-glow: rgb(14 165 233 / 0.06);
+  --section-glow-alt: rgb(20 184 166 / 0.055);
+  --field-aura: rgb(14 165 233 / 0.08);
+  --trace-a: #0284c7;
+  --trace-b: #0d9488;
+  --trace-glow: rgb(2 132 199 / 0.32);
+  --trace-rest: 0.9;
 }
 
-/* Background: a dot grid fading out from the top right, and one blue glow that drifts slowly. */
+/* The hero field bleeds to the window's right edge. The body clips sideways overflow (clip, not hidden: no scroll
+   container, so the sticky header still sticks); the root's own overflow keeps the body's from moving to the
+   viewport, where clip would turn into hidden. */
+html {
+  overflow: auto;
+}
+body {
+  overflow-x: clip;
+}
+
+/* Background: a dot grid fading out from the top right, three slow glows, a cursor spotlight on the grid and grain. */
 .bg {
   position: fixed;
   inset: 0;
@@ -581,31 +615,173 @@ main {
   inset: 0;
   background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
   background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
-  mask-image: radial-gradient(70% 60% at 62% 18%, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(75% 65% at 64% 16%, #000 25%, transparent 82%);
+  mask-image: radial-gradient(75% 65% at 64% 16%, #000 25%, transparent 82%);
+}
+/* Grain: a static tile of fine noise over the glows; it also dithers their gradients, so they never band. */
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-dark);
+  background-size: 160px 160px;
+  opacity: var(--grain-alpha);
+}
+:root[data-theme="light"] .bg::after {
+  background-image: var(--grain-light);
+}
+/* Each glow eases out in several stops (closer to a gaussian than a two-stop ramp). */
+.bg-glow,
+.bg-aurora {
+  position: absolute;
+  border-radius: 50%;
+  --c: var(--aurora-a);
+  background: radial-gradient(
+    closest-side,
+    var(--c) 0%,
+    color-mix(in srgb, var(--c) 70%, transparent) 30%,
+    color-mix(in srgb, var(--c) 34%, transparent) 60%,
+    color-mix(in srgb, var(--c) 10%, transparent) 82%,
+    transparent 100%
+  );
 }
 .bg-glow {
-  position: absolute;
-  top: -260px;
-  right: -160px;
-  width: 720px;
-  height: 720px;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--glow), transparent);
+  top: -300px;
+  right: -220px;
+  width: 980px;
+  height: 900px;
+}
+.bg-aurora-b {
+  --c: var(--aurora-b);
+  top: 30%;
+  left: -340px;
+  width: 860px;
+  height: 760px;
+}
+.bg-aurora-c {
+  --c: var(--aurora-c);
+  bottom: -380px;
+  right: 8%;
+  width: 1100px;
+  height: 760px;
 }
 [data-motion="on"] .bg-glow {
-  animation: drift 26s ease-in-out infinite alternate;
+  animation: drift 34s ease-in-out infinite alternate;
 }
-[data-motion-paused] .bg-glow {
+[data-motion="on"] .bg-aurora-b {
+  animation: drift-b 47s ease-in-out infinite alternate;
+}
+[data-motion="on"] .bg-aurora-c {
+  animation: drift-c 61s ease-in-out infinite alternate;
+}
+[data-motion-paused] .bg-glow,
+[data-motion-paused] .bg-aurora {
   animation-play-state: paused;
+}
+/* Narrow screens: the top glow sits off the top-right corner and drifts less, so it never settles on the kicker and
+   headline, which stack across the full width there. */
+@media (max-width: 900px) {
+  .bg-glow {
+    top: -430px;
+    right: -400px;
+    width: 780px;
+    height: 720px;
+  }
+  [data-motion="on"] .bg-glow {
+    animation-name: drift-narrow;
+  }
+}
+@keyframes drift-narrow {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-50px, 40px) scale(1.06);
+  }
 }
 @keyframes drift {
   from {
-    transform: translate(0, 0);
+    transform: translate(0, 0) scale(1);
   }
   to {
-    transform: translate(-140px, 90px);
+    transform: translate(-160px, 110px) scale(1.08);
   }
+}
+@keyframes drift-b {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(180px, -90px) scale(1.12);
+  }
+}
+@keyframes drift-c {
+  from {
+    transform: translate(0, 0) scale(1.05);
+  }
+  to {
+    transform: translate(-220px, -60px) scale(0.95);
+  }
+}
+/* Spotlight (src/visual/backdrop.ts): a soft disc onto a brighter grid, moved by transform, faded by opacity. */
+.bg-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, rgb(0 0 0 / 0.15) 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, rgb(0 0 0 / 0.15) 72%, transparent 100%);
+  will-change: transform;
+}
+.bg-spot.is-lit {
+  opacity: 1;
+}
+.bg-spot-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-image: radial-gradient(var(--grid-dot-lit) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  will-change: transform;
+}
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Section ambience: one soft glow behind each section's heading, alternating sides, inside the section's own box. */
+.section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -24px;
+  right: 0;
+  width: min(72%, 820px);
+  height: 460px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    var(--section-glow) 0%,
+    color-mix(in srgb, var(--section-glow) 55%, transparent) 45%,
+    transparent 100%
+  );
+}
+main > .section:nth-of-type(odd)::before {
+  right: auto;
+  left: -6%;
+  background: radial-gradient(
+    closest-side,
+    var(--section-glow-alt) 0%,
+    color-mix(in srgb, var(--section-glow-alt) 55%, transparent) 45%,
+    transparent 100%
+  );
 }
 
 /* Reveal: only children of [data-reveal] that were below the fold at init ever get .rv. Start states use 2D
@@ -688,7 +864,7 @@ main {
   height: 120px;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: var(--trace-rest);
 }
 .trace-in {
   display: block;
@@ -701,12 +877,15 @@ main {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px var(--trace-glow));
 }
 .trace path {
   fill: none;
-  stroke: var(--blue);
-  stroke-opacity: 0.5;
-  stroke-width: 1.25;
+  stroke: url(#trace-grad) var(--trace-a);
+  stroke-opacity: 0.95;
+  stroke-width: 1.6;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .trace.is-pending {
@@ -731,7 +910,7 @@ main {
     opacity: 1;
   }
   100% {
-    opacity: 0.55;
+    opacity: var(--trace-rest);
   }
 }
 
@@ -743,6 +922,8 @@ main {
 }
 @media (prefers-reduced-motion: reduce) {
   .bg-glow,
+  .bg-aurora,
+  .bg-spot,
   .trace {
     animation: none !important;
     transition: none !important;
@@ -756,19 +937,22 @@ main {
     transition: none;
   }
   .trace.is-pending {
-    opacity: 0.55;
+    opacity: var(--trace-rest);
   }
 }
 @media (forced-colors: active) {
   .bg,
-  .trace {
+  .trace,
+  .section::before {
     display: none;
   }
 }
 @media print {
   .bg,
   .trace,
-  .rail {
+  .rail,
+  .section::before,
+  canvas {
     display: none !important;
   }
   .rv {

@@ -132,6 +132,8 @@ test("motion runs without reduced motion", async ({ page }) => {
   expect(await bg.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   const glow = page.locator(".bg-glow");
   expect(await glow.evaluate((el) => el.getAnimations().some((a) => a.playState === "running"))).toBe(true);
+  for (const aurora of await page.locator(".bg-aurora").all())
+    expect(await aurora.evaluate((el) => el.getAnimations().some((a) => a.playState === "running"))).toBe(true);
   await page.locator("#experience").scrollIntoViewIfNeeded();
   await expect(page.locator('.rail a[href="#experience"]')).toHaveAttribute("aria-current", "location");
 });
@@ -332,6 +334,8 @@ test.describe("coarse pointer", () => {
     await page.mouse.move(tb.x + 40, tb.y + 40, { steps: 3 });
     await page.waitForTimeout(300);
     expect(await tile.evaluate((el) => el.style.getPropertyValue("--mx"))).toBe("");
+    await expect(page.locator(".bg-spot")).not.toHaveClass(/is-lit/);
+    expect(await page.locator(".bg-spot").evaluate((el) => el.style.transform)).toBe("");
   });
 });
 
@@ -339,7 +343,11 @@ test("the glow pauses while the tab is hidden", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await motionReady(page);
-  const state = () => page.locator(".bg-glow").evaluate((el) => el.getAnimations()[0]?.playState);
+  const state = () =>
+    page.locator(".bg").evaluate((bg) => {
+      const states = [...bg.querySelectorAll(".bg-glow, .bg-aurora")].map((el) => el.getAnimations()[0]?.playState);
+      return new Set(states).size === 1 ? states[0] : states.join(",");
+    });
   expect(await state()).toBe("running");
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
@@ -456,7 +464,11 @@ test("turning on reduced motion mid-session stops the layer", async ({ page }) =
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await motionReady(page);
+  await page.mouse.move(600, 400);
+  await page.mouse.move(640, 420, { steps: 3 });
+  await expect(page.locator(".bg-spot")).toHaveClass(/is-lit/);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".bg-spot")).not.toHaveClass(/is-lit/);
   await expect(page.locator("html")).not.toHaveAttribute("data-motion", /.*/);
   await scrollThrough(page);
   await page.waitForTimeout(800);
@@ -494,3 +506,48 @@ for (const width of [1024, 1100]) {
     expect(gap).toBeGreaterThanOrEqual(16);
   });
 }
+
+test.describe("background", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the grid spotlight follows a fine pointer by transform alone, its dots locked to the page grid", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const spot = page.locator(".bg-spot");
+    await page.mouse.move(500, 300);
+    await page.mouse.move(700, 420, { steps: 5 });
+    await expect(spot).toHaveClass(/is-lit/);
+    const read = () =>
+      spot.evaluate((el) => {
+        const m = new DOMMatrix(getComputedStyle(el).transform);
+        const g = new DOMMatrix(getComputedStyle(el.firstElementChild!).transform);
+        const box = el as HTMLElement;
+        return { x: m.m41 + box.offsetWidth / 2, y: m.m42 + box.offsetHeight / 2, gx: m.m41 + g.m41, gy: m.m42 + g.m42 };
+      });
+    await expect.poll(async () => { const r = await read(); return Math.round(r.x) + "," + Math.round(r.y); }).toBe("700,420");
+    const r = await read();
+    expect(Math.abs(r.gx)).toBeLessThan(0.5); // the inner grid is counter-moved: its origin stays at the page's
+    expect(Math.abs(r.gy)).toBeLessThan(0.5);
+    // Only transform and opacity change: no animated filter, mask or background position.
+    expect(await spot.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("opacity");
+  });
+
+  test("grain, glows, section ambience and traces are all there, and stay decoration", async ({ page }) => {
+    await page.goto("/");
+    await motionReady(page);
+    const grain = await page.locator(".bg").evaluate((el) => getComputedStyle(el, "::after").backgroundImage);
+    expect(grain).toMatch(/^url\("data:image\/svg\+xml/);
+    expect(await page.locator(".bg-glow, .bg-aurora").count()).toBe(3);
+    const glows = await page.locator("main > .section").evaluateAll((els) => els.map((el) => getComputedStyle(el, "::before").backgroundImage));
+    expect(glows.length).toBeGreaterThan(3);
+    for (const g of glows) expect(g).toMatch(/radial-gradient/);
+    // The traces are clearly visible once drawn: near-full opacity, a gradient stroke with a soft glow.
+    const section = page.locator("#open-source");
+    await section.scrollIntoViewIfNeeded();
+    const trace = section.locator(":scope > .trace");
+    await expect.poll(() => trace.evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 5000 }).toBeGreaterThanOrEqual(0.9);
+    expect(await trace.locator("path").evaluate((el) => getComputedStyle(el).stroke)).toMatch(/url\(/);
+    expect(await trace.locator("svg").evaluate((el) => getComputedStyle(el).filter)).toMatch(/drop-shadow/);
+    for (const sel of [".bg", ".trace"]) expect(await page.locator(sel).first().evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+  });
+});
