@@ -30,8 +30,6 @@ for (const width of [390, 1440]) {
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("button,a,select,input:not([type=range]),[role=button]")]
           .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip,.vh"))
-          // A link inside a sentence keeps the height of its line, as the guidelines allow.
-          .filter((e) => !e.closest(".more"))
           .flatMap((e) => {
             const around = getComputedStyle(e, "::after");
             const extra = around.content !== "none" && around.position === "absolute" ? parseFloat(around.height) || 0 : 0;

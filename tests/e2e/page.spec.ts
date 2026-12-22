@@ -183,6 +183,7 @@ test("reads in full without JavaScript", async ({ browser }) => {
     await expect(page.getByText(text).first(), text).toBeVisible();
   await expect(page.locator(".wd")).toHaveCount(89);
   await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
+  await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
   await expect(page.locator(".js:visible")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await context.close();

@@ -5,6 +5,7 @@ import { hero } from "./hero.ts";
 import { readBuilt, refresh } from "./live.ts";
 import { projects } from "./projects.ts";
 import { results } from "./results.ts";
+import { since } from "./since.ts";
 import { skills } from "./skills.ts";
 import { again, during, near, travel } from "./view.ts";
 
@@ -63,6 +64,7 @@ travel();
 menu();
 drawIn();
 copyEmail();
+since();
 results(byId("results"));
 projects(byId("pj"));
 skills(byId("skills"));

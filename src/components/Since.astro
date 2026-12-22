@@ -1,0 +1,11 @@
+---
+// One fix in the "Merged since" list. The browser fills the same markup from the template (src/scripts/since.ts).
+import type { Row } from "../lib/since.ts";
+const { row } = Astro.props as { row?: Row };
+---
+
+<li>
+  <div class="oh"><b data-k="name">{row?.name}</b><span class="mg">Merged</span></div>
+  <a href={row?.url} data-k="title">{row?.title}</a>
+  <p data-k="where">{row?.where}</p>
+</li>

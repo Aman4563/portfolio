@@ -5,7 +5,8 @@
 import { longDate, numbersFrom, stars as short } from "../lib/format.ts";
 import { fetchLive, getJson, parseLive, type Live } from "../lib/live.ts";
 import { DATA_URL, newer, parseSnapshot, type Snapshot } from "../lib/snapshot.ts";
-import { all, byId, one } from "./env.ts";
+import { all, byId } from "./env.ts";
+import { showSince } from "./since.ts";
 
 const KEY = "github-live";
 
@@ -23,20 +24,7 @@ function show(checked?: number) {
     if (n !== undefined) e.textContent = `${short(n)} stars`;
   }
   for (const e of all(document, "[data-fin]")) e.textContent = String(current.fin[e.dataset.fin as keyof Snapshot["fin"]]);
-  const list = one(document, ".more");
-  const written = new Set(all<HTMLAnchorElement>(document, ".ofx a").map((a) => a.href));
-  const rest = current.merged.filter((m) => !written.has(m.u));
-  list.hidden = rest.length === 0;
-  list.replaceChildren(
-    ...rest.map((m) => {
-      const item = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = m.u;
-      a.textContent = m.t;
-      item.append(a, ` ${m.r}, ${longDate(m.d)}`);
-      return item;
-    }),
-  );
+  showSince(current.merged);
   const when = checked === undefined ? "" : Date.now() - checked < 600_000 ? "just now" : `on ${longDate(new Date(checked).toISOString())}`;
   const text = when ? `GitHub numbers checked ${when}. Contributions counted on ${longDate(current.at)}.` : numbersFrom(current.at);
   for (const e of all(document, "[data-at]")) e.textContent = text;
@@ -67,7 +55,7 @@ export async function refresh(): Promise<void> {
     if (saved !== null) live = parseLive(JSON.parse(saved), current);
     else {
       sessionStorage.setItem(KEY, "null"); // one try per session, whatever comes back
-      live = await fetchLive(current, new Set(one(document, ".more").dataset.skip!.split(" ").map(Number)));
+      live = await fetchLive(current, new Set(byId("since").dataset.skip!.split(" ").map(Number)));
       if (live) sessionStorage.setItem(KEY, JSON.stringify(live));
     }
   } catch {

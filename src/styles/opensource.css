@@ -151,18 +151,129 @@
 .ofx .in .b4x dd {
   background: linear-gradient(#e4572e, #e4572e) 0 58%/0 1.5px no-repeat;
 }
-.more {
-  list-style: none;
-  padding: 0;
-  margin: 20px 0 0;
-  display: grid;
-  gap: 8px;
+/* Fixes merged after the four cards were written: the same card, made small. */
+.since {
+  margin-top: 44px;
 }
-.more[hidden] {
+.since[hidden] {
   display: none;
 }
-.more a {
-  margin-right: 10px;
+.since h3 {
+  font-size: 27px;
+  letter-spacing: -0.03em;
+}
+.since ul {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+.since li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px 22px;
+  box-shadow:
+    0 24px 50px -42px #1f3f99aa,
+    inset 0 0 0 1px #dbe4f8;
+  transition: box-shadow 0.35s;
+}
+.since li:hover {
+  box-shadow:
+    0 30px 56px -40px #1f3f99cc,
+    inset 0 0 0 1px #b9cbf8;
+}
+.since .oh {
+  margin: 0;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.since .oh b {
+  min-width: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.since .mg {
+  flex: none;
+}
+.since a {
+  margin: 6px 0 10px;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration-color: #9db4f3;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.since li:hover a {
+  color: var(--blue);
+}
+/* The whole card opens the change. */
+.since a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.since a:focus-visible {
+  outline: none;
+}
+.since a:focus-visible::after {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.since li p {
+  margin-top: auto;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.since button {
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #e8efff;
+  color: var(--blue);
+  font: 600 16px/1 "Hanken Grotesk";
+  cursor: pointer;
+}
+.since button:hover {
+  background: #d9e4ff;
+}
+.since button[hidden] {
+  display: none;
+}
+@media (scripting: enabled) {
+  .since:not(.all) li:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .since {
+    margin-top: 32px;
+  }
+  .since ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .since li {
+    padding: 16px 18px;
+  }
+  .since h3 {
+    font-size: 23px;
+  }
 }
 @media (min-width: 861px) {
   #open .top {
