@@ -1,7 +1,7 @@
 ---
 // The share card. scripts/og.ts screenshots [data-og-card] at 1200x630 into public/og.png. Everything on it is real
-// content: the resume's headline and results, and the hero galaxy's own points (public/galaxy.json). Nothing here
-// changes daily (no clock, no GitHub counts), so the committed image does not go stale between releases.
+// content: the resume's headline and results, and the embedding galaxy's own points (public/galaxy.json). Nothing
+// here changes daily (no clock, no GitHub counts), so the committed image does not go stale between releases.
 import Base from "../layouts/Base.astro";
 import { loadGalaxy, loadResume } from "../lib/content.ts";
 import { SOURCES } from "../scripts/galaxy-colors.ts";
@@ -9,7 +9,7 @@ import { START_VIEW, cameraDistance, pointPx, projectPoint } from "../scripts/ga
 
 const r = loadResume();
 const g = loadGalaxy();
-// The hero galaxy's opening frame, drawn the way its 2D renderer (src/scripts/galaxy-2d.ts) draws it: same camera and
+// The galaxy's opening frame, drawn the way its 2D renderer (src/scripts/galaxy-2d.ts) draws it: same camera and
 // view, point size by depth, farther points fainter, back to front.
 const STAGE = 380;
 const items = SOURCES.flatMap((s) => g.items.filter((i) => i.source === s));
@@ -129,7 +129,7 @@ const dots = items
     width: 380px;
     height: 380px;
   }
-  /* The hero galaxy's source colours. */
+  /* The galaxy's source colours. */
   .s-lumen {
     fill: var(--blue);
   }

@@ -1,6 +1,6 @@
 // The motion layer. Everything here is an enhancement over complete server HTML: nothing starts hidden, and with
 // reduced motion this returns before touching the page (and undoes itself if the visitor turns it on later). Fetched
-// after the hero galaxy's first second, at idle (src/layouts/Base.astro).
+// once the hero's commit signal has written itself on, at idle (src/layouts/Base.astro).
 import { prefersReducedMotion } from "../../lib/motion-pref.ts";
 import { measureFold, start, type Below } from "./loop.ts";
 import { FOLD as REVEAL, init as reveal } from "./reveal.ts";

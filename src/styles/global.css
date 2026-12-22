@@ -193,8 +193,8 @@ kbd {
 
 /* Frosted header. It is near-opaque throughout, and blurs only once content has scrolled under it
    ([data-scrolled], set by src/scripts/header-glass.ts): at the top only the page background is beneath, so a blur
-   would look the same and still cost a filter pass on every frame (measured: it starved the hero galaxy's first
-   frames under software rendering). Without JavaScript the header stays near-opaque, unblurred.
+   would look the same and still cost a filter pass on every frame (measured: it starved the first frames of the
+   galaxy, then in the hero, under software rendering). Without JavaScript the header stays near-opaque, unblurred.
    The standard property and the -webkit- one live in separate rules: written side by side, the CSS minifier kept only
    whichever came last, and with the prefix last Chromium and Firefox lost the blur. Where neither form is supported,
    or the visitor asks for less transparency, the header is opaque, so content never shows through it. */
