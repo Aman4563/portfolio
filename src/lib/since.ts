@@ -28,7 +28,7 @@ export interface Carded {
   ids: ReadonlySet<number>;
   urls: ReadonlySet<string>;
 }
-const lines = (m: Merged): string[] => (m.a === undefined || m.x === undefined ? [] : [`${thousands(m.a)} lines added, ${thousands(m.x)} removed`]);
+const lines = (m: Merged): string[] => (m.a === undefined || m.x === undefined ? [] : [`${thousands(m.a)} ${m.a === 1 ? "line" : "lines"} added, ${thousands(m.x)} removed`]);
 
 /** Newest first, without the ones that have a card. */
 export const mergedSince = (s: Pick<Snapshot, "merged" | "stars" | "about">, carded: Carded): Row[] =>

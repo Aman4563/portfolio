@@ -40,4 +40,6 @@ it("knows a carded fix by its number on GitHub after its repository was renamed"
 
 it("offers the change itself when the title is left out", () => expect(mergedSince(data([fix("a/one", 1, "2026-12-20", { t: "" })]), nothing)[0].title).toBe("Read the change"));
 
+it("counts one line as a line", () => expect(mergedSince(data([fix("a/one", 1, "2026-12-20", { a: 1, x: 1 })]), nothing)[0].size).toBe("1 line added, 1 removed"));
+
 it("says how many more there are", () => expect(moreLabel(30)).toBe("Show 26 more"));
