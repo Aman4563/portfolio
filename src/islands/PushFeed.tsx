@@ -4,6 +4,7 @@ import { feedCommits } from "../lib/github.ts";
 import { fetchLiveCommits } from "../lib/live.ts";
 import { applyRelativeTimes } from "../lib/relative-times.ts";
 import { formatDate } from "../lib/time.ts";
+import policy from "../../content/policy.json";
 import type { Commit } from "../lib/schema.ts";
 
 const ROWS = 8;
@@ -13,27 +14,30 @@ interface Props {
   initial: Commit[];
   repos: string[];
   login: string;
-  bannedWords: string[];
 }
 
+// The filter list is bundled into the island's JS (as in NowLine), not passed as a prop: props are serialized into the
+// page HTML, and the HTML must not carry the banned words themselves.
+const { bannedWords } = policy;
+
 /** Snapshot plus live commits, de-duplicated, filtered, newest first. */
-function merge(a: Commit[], b: Commit[], bannedWords: string[]): Commit[] {
+function merge(a: Commit[], b: Commit[]): Commit[] {
   const seen = new Map<string, Commit>();
   for (const c of [...a, ...b]) seen.set(c.sha, c);
   return feedCommits([...seen.values()], bannedWords, ROWS);
 }
 
-export default function PushFeed({ initial, repos, login, bannedWords }: Props) {
+export default function PushFeed({ initial, repos, login }: Props) {
   const [commits, setCommits] = useState(initial);
 
   useEffect(() => {
     const ctl = new AbortController();
     fetchLiveCommits(repos, login, bannedWords, ctl.signal).then((live) => {
       if (!live) return;
-      setCommits(merge(initial, live, bannedWords));
+      setCommits(merge(initial, live));
     });
     return () => ctl.abort();
-  }, [initial, repos, login, bannedWords]);
+  }, [initial, repos, login]);
 
   // Rows render absolute dates (same as the server HTML); switch to relative once mounted and after each change.
   useEffect(() => {

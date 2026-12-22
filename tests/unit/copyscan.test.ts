@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isCopySafeWith } from "../../src/lib/copy";
-import { distPages, parsePage } from "./dist";
+import { distPages, parsePage, readDist } from "./dist";
 
 // The banned words come from the policy file, never from a list kept here.
 const { bannedWords } = JSON.parse(readFileSync("content/policy.json", "utf8")) as { bannedWords: string[] };
@@ -59,5 +59,11 @@ describe("copy scan", () => {
     const text = publicText(parsePage(page));
     expect(text.length).toBeGreaterThan(0);
     expect(findings(text)).toEqual([]);
+  });
+
+  // View-source too: island props are serialized into attributes, so a filter list passed as a prop would put the
+  // words themselves into the page. Islands import content/policy.json into their JS instead.
+  it.each(distPages())("%s raw HTML has no banned word", (page) => {
+    expect(findings(readDist(page))).toEqual([]);
   });
 });

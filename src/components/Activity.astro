@@ -110,7 +110,7 @@ const langs = mix.map((m, i) => ({
       <div class="cols" data-reveal>
         <div class="feed-wrap" data-src="github">
           <h3 class="sub">Latest commits</h3>
-          <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} bannedWords={policy.bannedWords} />
+          <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} />
         </div>
         <div class="langs" data-src="github">
           <h3 class="sub">Language mix</h3>
