@@ -31,7 +31,7 @@ export interface FieldHandle {
 const INTRO_MS = 1800;
 const PULSES: PulseOptions = { count: 14, speed: 0.55, minDur: 700, maxDur: 2200, maxHops: 5, rest: 900 };
 const PHONE_PULSES = 7;
-const MAX_BACKING = 4.2e6; // device pixels: past this the canvas lowers its resolution, not its size
+const MAX_BACKING = 2.6e6; // device pixels: past this the canvas lowers its resolution, not its size
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -146,7 +146,7 @@ export function startField(root: HTMLElement, items: FieldItem[], xyz: Float32Ar
     sigma = narrow ? 3.2 : clamp(frame.s * 0.0118, 3.6, 7.6);
     core = sigma * (narrow ? 0.42 : 0.34);
     interactive = !narrow && fineMq.matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2, Math.sqrt(MAX_BACKING / (w * h)));
+    const dpr = Math.min(window.devicePixelRatio || 1, r.software ? 1 : narrow ? 1.5 : 2, Math.sqrt(MAX_BACKING / (w * h)));
     r.resize(w, h, dpr);
     focusEl.toggleAttribute("hidden", narrow);
     return true;
@@ -328,7 +328,9 @@ export function startField(root: HTMLElement, items: FieldItem[], xyz: Float32Ar
   };
   const onClick = (e: MouseEvent) => {
     if (hover < 0 || hoverBy !== "pointer") return;
-    if ((e.target as Element).closest("a, button, input, textarea, [tabindex]")) return;
+    // Controls keep their own clicks; the field's own focus square (a tab stop over the points) does not count.
+    const control = (e.target as Element).closest("a, button, input, textarea, [tabindex]");
+    if (control && control !== focusEl) return;
     open(hover);
   };
   hero.addEventListener("pointermove", onMove);
@@ -391,6 +393,8 @@ export function startField(root: HTMLElement, items: FieldItem[], xyz: Float32Ar
     } else if (e.key === "Escape") setHover(-1, null);
   };
   const onFocus = () => {
+    // Only keyboard focus picks a point; a click focuses the square too, and must keep the point under the pointer.
+    if (!focusEl.matches(":focus-visible")) return;
     if (hover < 0 || hoverBy !== "key") setHover(nearestCentre(), "key");
   };
   const onBlur = () => {
@@ -420,10 +424,13 @@ export function startField(root: HTMLElement, items: FieldItem[], xyz: Float32Ar
   };
   reduceMq.addEventListener("change", onReduce);
   stage.classList.toggle("is-still", reduced);
+  // Redraw only when the layout really moved the field (a still frame stays one frame, fonts and all).
+  const layoutKey = () => [w, h, frame.cx, frame.cy, frame.s, intensity, ...dim].map((v) => v.toFixed(1)).join();
   const onLayout = () => {
+    const before = layoutKey();
     if (measure()) {
       enableKeys();
-      loop.invalidate();
+      if (layoutKey() !== before) loop.invalidate();
     }
   };
   const ro = new ResizeObserver(onLayout);

@@ -97,7 +97,8 @@ test("the field paints at idle in raw WebGL, frameless and full-bleed, inside th
   // The caption counts are the real ones.
   const counts = await page.locator(".galaxy-key b").allTextContents();
   expect(counts.map(Number).reduce((a, n) => a + n, 0)).toBe(N);
-  expect((await painted(page)).n).toBeGreaterThan(500);
+  // It fades in over its first second or so.
+  await expect.poll(async () => (await painted(page)).n, { timeout: 10_000 }).toBeGreaterThan(500);
 });
 
 test("the field's code is fetched only after load, and three.js never: not on load, hover, focus, scroll or the list", async ({ page }) => {
@@ -258,20 +259,27 @@ test("hovering a point shows its real title; clicking it opens its url in a new 
   const page = await context.newPage();
   await page.goto("/");
   await ready(page);
-  const at = await findPoint(page);
-  expect(at, "no point found under the pointer").not.toBeNull();
+  await page.waitForTimeout(1500); // past the intro
   const tip = page.locator(".galaxy-tip");
-  const title = (await tip.locator(".galaxy-tip-title").textContent()) ?? "";
-  expect(titles.has(title)).toBe(true);
+  const tipTitle = async () => ((await tip.isVisible()) ? ((await tip.locator(".galaxy-tip-title").textContent()) ?? "") : "");
+  expect(await findPoint(page), "no point found under the pointer").not.toBeNull();
+  expect(titles.has(await tipTitle())).toBe(true);
   await expect(page.locator(".hero")).toHaveCSS("cursor", "pointer");
-  const url = galaxy.items.find((i) => i.title === title)!.url;
+  // A click opens whatever point is named at that moment. The field keeps drifting under a still pointer, so press
+  // while a point is named (finding one again if it has drifted off).
+  let named = "";
+  for (let attempt = 0; attempt < 5 && !named; attempt++) {
+    if (!(await tipTitle())) await findPoint(page);
+    await page.mouse.down();
+    named = await tipTitle();
+    if (!named) await page.mouse.up();
+  }
+  expect(titles.has(named)).toBe(true);
   const popup = context.waitForEvent("page");
-  await page.mouse.click(at!.x, at!.y);
+  await page.mouse.up();
   const opened = await popup;
   await opened.waitForLoadState();
-  // The click may land on a neighbour if the field drifted under the pointer; it is always a real item.
-  expect(galaxy.items.map((i) => i.url)).toContain(opened.url());
-  void url;
+  expect(opened.url()).toBe(galaxy.items.find((i) => i.title === named)!.url);
   await context.close();
 });
 
@@ -494,7 +502,9 @@ async function worstContrast(page: Page) {
       ...pick(".hero .galaxy-toggle", "toggle"),
     ].filter((t) => t.r.w > 0 && t.r.h > 0);
   });
-  await page.addStyleTag({ content: ".hero-copy, .galaxy-meta { visibility: hidden !important; }", });
+  // The text is hidden to see what is behind it. So is the 1 px dot grid: texture from before this change, whose
+  // dots are a pixel wide (the field's points, links and glows are all wider).
+  await page.addStyleTag({ content: ".hero-copy, .galaxy-meta { visibility: hidden !important; } .bg::before { display: none !important; }" });
   const worst: Record<string, number> = {};
   for (let k = 0; k < 3; k++) {
     const png = (await page.screenshot({ fullPage: false })).toString("base64");
@@ -520,27 +530,13 @@ async function worstContrast(page: Page) {
           const L = lum(r, g, b);
           const y0 = t.r.y - scrollY;
           if (y0 + t.r.h < 0 || y0 > innerHeight) continue;
-          // The background a reader sees at the scale of a stroke: linear luminance averaged over 3x3 CSS px, so the
-          // 1 px grid dots and the grain (pixel texture, there before this change too) average out, while the
-          // field's points, links and glows, all wider than that, count in full.
-          const [x0, yy, ww, hh] = [Math.max(0, Math.round(t.r.x * scale) - 1), Math.max(0, Math.round(y0 * scale) - 1), Math.max(3, Math.round(t.r.w * scale) + 2), Math.max(3, Math.round(t.r.h * scale) + 2)];
-          const d = ctx.getImageData(x0, yy, ww, hh).data;
-          const Lb = new Float32Array(ww * hh);
-          for (let i = 0; i < Lb.length; i++) Lb[i] = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-          const k = Math.max(1, Math.round(scale)); // 1 CSS px in device px
+          // Strict: every pixel inside the text's box, field, glows and grain included.
+          const d = ctx.getImageData(Math.max(0, t.r.x * scale), Math.max(0, y0 * scale), Math.max(1, t.r.w * scale), Math.max(1, t.r.h * scale)).data;
           let min = 21;
-          for (let y = k; y < hh - k; y++)
-            for (let x = k; x < ww - k; x++) {
-              let sum = 0;
-              let cnt = 0;
-              for (let dy = -k; dy <= k; dy++)
-                for (let dx = -k; dx <= k; dx++) {
-                  sum += Lb[(y + dy) * ww + x + dx];
-                  cnt++;
-                }
-              const B = sum / cnt;
-              min = Math.min(min, (Math.max(L, B) + 0.05) / (Math.min(L, B) + 0.05));
-            }
+          for (let i = 0; i < d.length; i += 4) {
+            const B = lum(d[i], d[i + 1], d[i + 2]);
+            min = Math.min(min, (Math.max(L, B) + 0.05) / (Math.min(L, B) + 0.05));
+          }
           out[t.name] = Math.min(out[t.name] ?? 21, min);
         }
         return out;

@@ -240,6 +240,8 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
     powerPreference: "low-power",
   }) as GL | null;
   if (!gl) return null;
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const software = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "");
   let sprite: ReturnType<typeof program>;
   let line: ReturnType<typeof program>;
   try {
@@ -423,7 +425,10 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
   return {
     canvas,
     kind: "webgl",
+    software,
     resize(w, h, dpr) {
+      // Setting a canvas's size clears it, even to the same value: leave an unchanged canvas (and its still frame) be.
+      if (w === size.w && h === size.h && dpr === size.dpr) return;
       size = { w, h, dpr };
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));

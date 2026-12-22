@@ -52,6 +52,8 @@ export interface DrawState {
 export interface FieldRenderer {
   readonly canvas: HTMLCanvasElement;
   readonly kind: "webgl" | "2d";
+  /** WebGL running on the CPU (SwiftShader and the like, where the GPU is blocklisted): draw at 1x to keep up. */
+  readonly software: boolean;
   resize(width: number, height: number, dpr: number): void;
   setPalette(p: Palette): void;
   draw(s: DrawState): void;

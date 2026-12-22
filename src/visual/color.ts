@@ -114,6 +114,6 @@ export function phonePalette(p: Palette): Palette {
  * is the field's own blue). Checked against the measured page under the headline in tests/unit/field-color.test.ts.
  */
 export const PHONE_FIELD: Record<Theme, { opacity: number; wordKeep: number }> = {
-  dark: { opacity: 0.38, wordKeep: 0.7 },
+  dark: { opacity: 0.38, wordKeep: 0.6 },
   light: { opacity: 0.6, wordKeep: 0.06 },
 };
