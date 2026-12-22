@@ -39,3 +39,21 @@ test("heading", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#open-source h2")).toHaveText("Merged into other people's code.");
 });
+
+test("a 100-character unbroken PR title fits at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  // The longest title the build lets through (truncate(title, 100)), with no break opportunity at all.
+  const title = "x".repeat(100);
+  await page.evaluate((t) => {
+    document.querySelector("#open-source tbody tr a")!.textContent = t;
+    const more = document.querySelector<HTMLDetailsElement>("#open-source details");
+    if (more) {
+      more.open = true;
+      more.querySelector("li a")!.textContent = t;
+    }
+  }, title);
+  const table = page.locator("#open-source .os-scroll");
+  expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

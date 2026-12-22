@@ -1,6 +1,7 @@
 ---
 import Section from "./Section.astro";
 import { loadGithub, loadPolicy } from "../lib/content.ts";
+import { truncate } from "../lib/copy.ts";
 import { safeOpenSource } from "../lib/opensource.ts";
 import { formatDate } from "../lib/time.ts";
 
@@ -32,7 +33,7 @@ const { index } = Astro.props;
         {merged.map((p) => (
           <tr>
             <td class="os-repo">{p.repo}</td>
-            <td><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></td>
+            <td><a href={p.url} target="_blank" rel="noopener noreferrer">{truncate(p.title, 100)}</a></td>
             <td class="os-date">{formatDate(p.mergedAt)}</td>
             <td class="os-diff">
               <span class="add" aria-hidden="true">{`+${fmt(p.additions)}`}</span>{" "}
@@ -51,7 +52,7 @@ const { index } = Astro.props;
         {open.map((p) => (
           <li>
             <span class="os-repo">{p.repo}</span>
-            <a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a>
+            <a href={p.url} target="_blank" rel="noopener noreferrer">{truncate(p.title, 100)}</a>
           </li>
         ))}
       </ul>
@@ -114,4 +115,20 @@ const { index } = Astro.props;
   }
   #open-source .os-more li { display: flex; gap: 14px; flex-wrap: wrap; }
   #open-source .os-more .os-repo { min-width: 220px; }
+  /* Titles come from other people's repos and can hold long unbroken tokens: they wrap anywhere rather than widen the
+     table (they are cut to 100 characters at build time). */
+  #open-source td a,
+  #open-source .os-more a { overflow-wrap: anywhere; }
+  /* Narrow screens: tighter cells, and the repo, date and size may wrap, so the table fits without scrolling. */
+  @media (max-width: 600px) {
+    #open-source th,
+    #open-source td { padding: 10px 8px; }
+    #open-source th:first-child,
+    #open-source td:first-child { padding-left: 12px; }
+    #open-source .os-repo,
+    #open-source .os-date,
+    #open-source .os-diff { white-space: normal; }
+    #open-source .os-repo { overflow-wrap: anywhere; }
+    #open-source .os-more .os-repo { min-width: 0; }
+  }
 </style>
