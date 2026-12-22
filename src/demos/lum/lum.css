@@ -117,6 +117,18 @@
 .d-lum .l-b {
   transform: rotateY(180deg);
 }
+/* Only the side facing the reader exists. Some browsers draw the back of the card through its front. */
+.d-lum .l-f,
+.d-lum .l-b {
+  transition: visibility 0s 0.2s;
+}
+.d-lum .l-b,
+.d-lum .l-open .l-f {
+  visibility: hidden;
+}
+.d-lum .l-open .l-b {
+  visibility: visible;
+}
 .d-lum .l-in {
   height: calc(100% - 12px);
 }
