@@ -191,6 +191,8 @@ test("chatbot: a question being typed while the demo starts is kept, and answere
   const d = page.locator(".d-cha:not(.k-mini)");
   await expect(d.locator(".k-me1")).toHaveCount(1); // the demo has asked its own question
   await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march");
+  await d.getByRole("button", { name: "Stop" }).click();
+  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march"); // Stop does not send it
   await d.getByPlaceholder("Type a question").press("Enter");
   await expect(d).toContainText(/Total orders in March is/i);
 });
@@ -232,4 +234,19 @@ test("Lumen is named in its own project entry and nowhere else", async ({ page }
     return copy.innerHTML.match(/.{30}lumen.{30}/gi) ?? [];
   });
   expect(elsewhere).toEqual([]);
+});
+
+test("every demo says what in it is an example, simulated or real", async ({ page }) => {
+  await open(page);
+  for (const [id, words] of [
+    ["fin", "Example company, simplified checks."],
+    ["try", "Example agents, seeded chance"],
+    ["rbi", "Source: Reserve Bank of India"],
+    ["lum", "Simulated: "],
+    ["cha", "Answers come from code in this page."],
+  ] as const) {
+    await tab(page, id, 2);
+    expect(await page.locator(`#v-${id}-2 .d-${id}`).evaluate((e) => e.textContent), id).toContain(words);
+  }
+  await expect(page.locator("#hero")).toContainText("Simulated. Drag to turn.");
 });

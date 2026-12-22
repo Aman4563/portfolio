@@ -119,27 +119,59 @@ test("one repository that answers oddly keeps its stars, and the rest still refr
   await expect(page.locator("#since a", { hasText: "Something new" })).toBeVisible();
 });
 
-test("a new year gets its own button, a year the file lacks loses its button, and October 2027 reads well", async ({ page }) => {
-  const now = Date.parse("2027-10-15T06:00:00Z");
-  await page.clock.setFixedTime(now);
-  const day = (n: number) => Array(n).fill(1) as number[];
-  await serve(page, daily((s) => {
-    s.at = new Date(now).toISOString();
-    s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: day(365) };
-    const last = s.act["2026"];
-    const n = [...last.n, ...day(365 - last.n.length)];
-    s.act["2026"] = { ...last, n, total: n.reduce((a, b) => a + b) };
-    s.act["2027"] = { total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: day(288) };
+/** What a page built today meets later: the daily file of that day. */
+const on = (at: string, act: (s: Snapshot) => void) => daily((s) => ((s.at = at), act(s)));
+const filled = (n: number, each = 1) => Array(n).fill(each) as number[];
+const whole2026 = (s: Snapshot) => {
+  const last = s.act["2026"];
+  const n = [...last.n, ...filled(365 - last.n.length)];
+  s.act["2026"] = { ...last, n, total: n.reduce((a, b) => a + b) };
+};
+
+for (const width of [320, 390, 1440])
+  test(`a new year gets its own button, and October 2027 reads well, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const at = "2027-10-15T06:00:00.000Z";
+    await page.clock.setFixedTime(at);
+    await serve(page, on(at, (s) => {
+      s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: filled(365) };
+      whole2026(s);
+      s.act["2027"] = { total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: filled(288) };
+    }));
+    await settled(page);
+    const buttons = page.locator(".rgx button");
+    await expect(buttons).toHaveText(["Last 12 months", "2027", "2026", "2025", "2024", "2023"]);
+    await expect(page.locator(".yr .tot")).toContainText("contributions in the last 12 months");
+    for (const b of await buttons.all()) {
+      await b.click();
+      await expect(b).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    const row = (await page.locator(".rgx").boundingBox())!;
+    const card = (await page.locator(".city").boundingBox())!;
+    expect(row.x + row.width).toBeLessThanOrEqual(card.x + card.width);
+  });
+
+test("a year with nothing in it yet draws an empty chart and does not trip the keyboard", async ({ page }) => {
+  const at = "2027-01-01T01:30:00.000Z";
+  await page.clock.setFixedTime(at);
+  await serve(page, on(at, (s) => {
+    whole2026(s);
+    const n = [...s.act.recent.n, ...filled(123 - s.act.recent.n.length)];
+    s.act.recent = { ...s.act.recent, n, total: n.reduce((a, b) => a + b) };
+    s.act["2027"] = { total: 0, commits: 0, prs: 0, issues: 0, from: "2027-01-01", n: [0] };
   }));
   await settled(page);
-  const buttons = page.locator(".rgx button");
-  await expect(buttons).toHaveText(["Last 12 months", "2027", "2026", "2025", "2024", "2023"]);
-  await expect(page.locator(".yr .tot")).toContainText("contributions in the last 12 months");
-  for (const b of await buttons.all()) {
-    await b.click();
-    await expect(b).toHaveAttribute("aria-pressed", "true");
-  }
-  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.locator('.rgx [data-k="2027"]').click();
+  await expect(page.locator(".yr .tot b")).toHaveText("0");
+  await expect(page.locator("[data-kinds]")).toBeHidden();
+  const chart = page.locator(".city canvas");
+  await expect(chart).toHaveAttribute("aria-label", "0 contributions, 2027.");
+  await chart.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.locator('[data-b="day"]').click();
+  await page.locator('.rgx [data-k="recent"]').click();
+  await expect(page.locator(".yr .tot b")).not.toHaveText("0");
 });
 
 test("a year GitHub gives no details for says so", async ({ page }) => {
@@ -158,7 +190,7 @@ test("junk left in session storage is ignored", async ({ page }) => {
   expect(await star(page).innerText()).toBe(before.star);
 });
 
-const LONG = `fix(core): ${"x".repeat(289)}`; // 300 characters without a space
+const LONG = "x".repeat(300);
 const WORDS = "a very long title that keeps going ".repeat(9).slice(0, 299);
 /** The fixes that have a card, plus `n` newer ones. */
 const since = async (page: Page, n: number) => {
@@ -187,7 +219,7 @@ for (const width of [320, 390, 1440])
         continue;
       }
       await expect(box.locator("li:visible")).toHaveCount(Math.min(4, n));
-      await expect(rows.first().locator("a")).not.toContainText("fix(core)");
+      await expect(rows.first().locator("a")).toHaveText(LONG);
       const fits = async () => {
         expect(await overflow(page), `${n} at ${width}`).toBeLessThanOrEqual(0);
         const bad = await rows.evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > 300)).length);
