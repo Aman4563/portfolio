@@ -29,7 +29,7 @@ const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
       fixes.map((f) => (
         <article>
           <div class="oh"><h3>{f.name}</h3><span class="mg">Merged</span></div>
-          <p class="ods">{f.about}, <span data-star={f.repo} data-src="github">{stars(gh.stars[f.repo])} stars</span></p>
+          <p class="ods">{f.about}{gh.stars[f.repo] !== undefined && <>, <span data-star={f.repo} data-src="github">{stars(gh.stars[f.repo])} stars</span></>}</p>
           <dl>
             <div class="b4x"><dt>Before</dt><dd>{f.before}</dd></div>
             <div class="afx"><dt>After</dt><dd>{f.after}</dd></div>

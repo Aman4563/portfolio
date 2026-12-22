@@ -199,5 +199,5 @@ export function shown<T extends Pick<Snapshot, "merged" | "about">>(s: T, skip: 
 /** True when the repository's owner has one of these names in its own. */
 export const ownerSkipped = (repo: string, owners: readonly string[]): boolean => {
   const owner = repo.split("/")[0].toLowerCase();
-  return owners.some((o) => owner.includes(o.toLowerCase()));
+  return owners.some((o) => o !== "" && owner.includes(o.toLowerCase()));
 };

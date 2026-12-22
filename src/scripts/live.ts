@@ -41,7 +41,7 @@ export function readBuilt(): void {
 /** Layers 2 and 3. Text from either goes through the same filter as the build's. */
 export async function refresh(): Promise<void> {
   const { skip, owners } = byId("since").dataset;
-  const left = [new Set(skip!.split(" ").map(Number)), owners!.split(" ")] as const;
+  const left = [new Set(skip!.split(" ").filter(Boolean).map(Number)), owners!.split(" ").filter(Boolean)] as const;
   try {
     const next = newer(current, await getJson(DATA_URL));
     if (next) {

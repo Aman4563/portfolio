@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import policy from "../../content/policy.json";
 import { isCopySafeWith } from "../../src/lib/copy.ts";
-import { DATA_URL, addDays, byMonth, hasSkipped, implausible, indiaDay, newer, parseMerged, parseSnapshot, periodKeys, recentFrom, shown, wordHash } from "../../src/lib/snapshot.ts";
+import { DATA_URL, addDays, byMonth, hasSkipped, implausible, indiaDay, newer, ownerSkipped, parseMerged, parseSnapshot, periodKeys, recentFrom, shown, wordHash } from "../../src/lib/snapshot.ts";
 import { clone, sample } from "./sample.ts";
 
 const NOW = Date.parse("2026-09-03T12:00:00Z");
@@ -153,6 +153,7 @@ describe("what the page leaves out", () => {
     expect(s.merged[0].t).toBe("");
     expect(s.about).toEqual({ "c/d": "Fine" });
   });
+  it("hides nothing when the list of owners is empty", () => expect(ownerSkipped("a/b", [""])).toBe(false));
   it("names the employer's organisations in the real policy", () => expect(policy.excludeOwners).toContain("ethara"));
 });
 

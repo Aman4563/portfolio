@@ -37,9 +37,10 @@ export const mergedSince = (s: Pick<Snapshot, "merged" | "stars" | "about">, car
     .sort((a, b) => b.d.localeCompare(a.d))
     .map((m) => ({
       name: m.r.split("/")[1],
-      about: s.about[m.r] ?? "",
+      about: (m.t && s.about[m.r]) || "",
       title: cleanTitle(m.t) || "Read the change",
-      size: [...(s.stars[m.r] ? [`${short(s.stars[m.r])} stars`] : []), ...lines(m)].join(", "),
+      // Without its title a row is the name, the date and the link.
+      size: !m.t ? "" : [...(s.stars[m.r] ? [`${short(s.stars[m.r])} stars`] : []), ...lines(m)].join(", "),
       where: `${m.r}, ${longDate(m.d)}`,
       url: m.u,
     }));

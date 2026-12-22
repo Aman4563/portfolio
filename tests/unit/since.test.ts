@@ -38,7 +38,8 @@ it("knows a carded fix by its number on GitHub after its repository was renamed"
   expect(mergedSince(data([fix("new-owner/new-name", 1, "2026-12-20", { id: 77 })]), { ...nothing, ids: new Set([77]) })).toEqual([]);
 });
 
-it("offers the change itself when the title is left out", () => expect(mergedSince(data([fix("a/one", 1, "2026-12-20", { t: "" })]), nothing)[0].title).toBe("Read the change"));
+it("shows only name, date and link when the title is left out", () =>
+  expect(mergedSince(data([fix("b/two", 1, "2026-12-20", { t: "", a: 5, x: 2 })]), nothing)[0]).toMatchObject({ name: "two", about: "", title: "Read the change", size: "", where: "b/two, 20 December 2026" }));
 
 it("counts one line as a line", () => expect(mergedSince(data([fix("a/one", 1, "2026-12-20", { a: 1, x: 1 })]), nothing)[0].size).toBe("1 line added, 1 removed"));
 
