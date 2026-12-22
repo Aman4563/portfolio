@@ -258,6 +258,7 @@ for (const theme of ["dark", "light"] as const) {
       { width: 1440, height: 900 },
     ])
       test(`keeps at least 4.5:1 at ${vp.width} px`, async ({ page }) => {
+        test.setTimeout(60_000); // eight screenshots, every pixel read back
         await page.setViewportSize(vp);
         await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
         await page.goto("/");

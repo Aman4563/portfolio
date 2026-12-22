@@ -566,9 +566,8 @@ main {
   --aura-b: rgb(56 189 248 / 0.07);
   --ambient: rgb(125 211 252 / 0.06);
   --ambient-2: rgb(94 234 212 / 0.05);
-  --grain-opacity: 0.07;
   /* White grain: an SVG noise tile, about 400 bytes. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .063 -.0245'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 :root[data-theme="light"] {
   /* A deeper sky for the headline's emphasis: it sits over the sky wash and, on phones, the signal. */
@@ -580,14 +579,13 @@ main {
   --aura-b: rgb(125 211 252 / 0.16);
   --ambient: rgb(56 189 248 / 0.09);
   --ambient-2: rgb(45 212 191 / 0.08);
-  --grain-opacity: 0.05;
   /* Dark grain on paper. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .045 -.0175'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Background, back to front: three soft glows in sky and teal that drift slowly (transform only), a dot grid that a
-   fine pointer lights from beneath (src/visual/bg-spotlight.ts, also transform only), and a fixed film grain that
-   keeps the dark gradients from banding. Nothing here is blurred by a filter or blends with the page. */
+/* Background, back to front: a fixed film grain and dot grid in one painted layer, three soft glows in sky and teal
+   that drift slowly (transform only), and a disc of brighter dots that follows a fine pointer (src/visual/bg-spotlight.ts,
+   also transform only). Nothing here is blurred by a filter or blends with the page. */
 .bg {
   position: fixed;
   inset: 0;
@@ -595,22 +593,21 @@ main {
   overflow: hidden;
   pointer-events: none;
 }
+/* One painted layer, front to back: the grain (its strength is in the tile's alpha), a fade to the page colour that
+   vignettes the grid, and the dots. Neither a mask nor a separate grain layer: both would be composited again on
+   every frame of anything that moves above them. Under the glows' low alpha the grain still breaks up banding. */
 .bg::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(120% 95% at 72% 8%, #000 25%, transparent 85%);
-  mask-image: radial-gradient(120% 95% at 72% 8%, #000 25%, transparent 85%);
-}
-.bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--grain);
-  background-size: 180px 180px;
-  opacity: var(--grain-opacity);
+  background-image:
+    var(--grain),
+    radial-gradient(120% 95% at 72% 8%, transparent 25%, var(--bg) 85%),
+    radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
+  background-size:
+    180px 180px,
+    100% 100%,
+    22px 22px;
 }
 .bg-glow,
 .bg-aura {
