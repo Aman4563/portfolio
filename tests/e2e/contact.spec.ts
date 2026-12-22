@@ -105,6 +105,9 @@ test("every copy button is named for what it copies", async ({ page }) => {
 });
 
 test("one timer drives each clock", async ({ page }) => {
+  // The fake clock runs 30 s of timers and animation frames in one go; reduced motion keeps the hero field to its one
+  // still frame, so the run counts clock writes rather than racing the test timeout through 1,800 field frames.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#contact [data-clock]")).toHaveText(/^\d\d:\d\d$/);
