@@ -6,56 +6,58 @@ import { formatDate } from "../lib/time.ts";
 
 const { merged, open } = safeOpenSource(loadGithub(), loadPolicy());
 const fmt = (n: number) => n.toLocaleString("en-US");
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
 ---
 
-{
-  merged.length > 0 && (
-    <Section
-      id="open-source"
-      index={3}
-      kicker="Open source"
-      title={[{ t: "Merged into " }, { t: "other people's", em: true }, { t: " code." }]}
-      intro="Pull requests accepted by open-source maintainers."
-      src="github"
-    >
-      <div class="os-scroll" data-src="github" tabindex="0" role="region" aria-label="Merged pull requests, scrollable">
-        <table class="os-table">
-          <caption class="sr-only">Pull requests merged into other open-source projects</caption>
-          <thead>
-            <tr><th scope="col">Project</th><th scope="col">Pull request</th><th scope="col">Merged</th><th scope="col">Changes</th></tr>
-          </thead>
-          <tbody data-reveal>
-            {merged.map((p) => (
-              <tr>
-                <td class="os-repo">{p.repo}</td>
-                <td><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></td>
-                <td class="os-date">{formatDate(p.mergedAt)}</td>
-                <td class="os-diff">
-                  <span class="add" aria-hidden="true">{`+${fmt(p.additions)}`}</span>{" "}
-                  <span class="del" aria-hidden="true">{`−${fmt(p.deletions)}`}</span>
-                  <span class="sr-only">{`${fmt(p.additions)} additions, ${fmt(p.deletions)} deletions`}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {open.length > 0 && (
-        <details class="os-more" data-src="github">
-          <summary>{`${open.length} more in review`}</summary>
-          <ul>
-            {open.map((p) => (
-              <li>
-                <span class="os-repo">{p.repo}</span>
-                <a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </Section>
-  )
-}
+<Section
+  id="open-source"
+  index={index}
+  kicker="Open source"
+  title={[{ t: "Merged into " }, { t: "other people's", em: true }, { t: " code." }]}
+  intro="Pull requests accepted by open-source maintainers."
+  src="github"
+>
+  <div class="os-scroll" data-src="github" tabindex="0" role="region" aria-label="Merged pull requests, scrollable">
+    <table class="os-table">
+      <caption class="sr-only">Pull requests merged into other open-source projects</caption>
+      <thead>
+        <tr><th scope="col">Project</th><th scope="col">Pull request</th><th scope="col">Merged</th><th scope="col">Changes</th></tr>
+      </thead>
+      <tbody data-reveal>
+        {merged.map((p) => (
+          <tr>
+            <td class="os-repo">{p.repo}</td>
+            <td><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></td>
+            <td class="os-date">{formatDate(p.mergedAt)}</td>
+            <td class="os-diff">
+              <span class="add" aria-hidden="true">{`+${fmt(p.additions)}`}</span>{" "}
+              <span class="del" aria-hidden="true">{`−${fmt(p.deletions)}`}</span>
+              <span class="sr-only">{`${fmt(p.additions)} additions, ${fmt(p.deletions)} deletions`}</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {open.length > 0 && (
+    <details class="os-more" data-src="github">
+      <summary>{`${open.length} more in review`}</summary>
+      <ul>
+        {open.map((p) => (
+          <li>
+            <span class="os-repo">{p.repo}</span>
+            <a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+</Section>
 
 <style is:global>
   #open-source .os-scroll {

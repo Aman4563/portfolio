@@ -129,3 +129,18 @@ for (const width of [540, 560, 600, 901, 930, 960, 1001, 1024, 1100, 1120, 1140]
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test("every nav link target exists on the page, and the numbering has no gaps", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const hrefs = await page.locator("header nav a, nav.rail a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+  expect(hrefs.length).toBeGreaterThan(0);
+  for (const href of hrefs) {
+    expect(href.startsWith("#"), href).toBe(true);
+    await expect(page.locator(`[id="${href.slice(1)}"]`), href).toHaveCount(1);
+  }
+  const rail = await page.locator("nav.rail .rail-num").allTextContents();
+  expect(rail).toEqual(rail.map((_, i) => String(i).padStart(2, "0")));
+  const kickers = await page.locator("main section.section > .kicker").allTextContents();
+  expect(kickers.map((k) => k.slice(0, 2))).toEqual(rail.slice(1));
+});

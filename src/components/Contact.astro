@@ -3,14 +3,20 @@ import Section from "./Section.astro";
 import { loadResume } from "../lib/content.ts";
 
 const r = loadResume();
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
 ---
 
 <Section
   id="contact"
-  index={5}
+  index={index}
   kicker="Contact"
   title={[{ t: "Let's " }, { t: "talk.", em: true }]}
-  intro="Open to new roles."
+  intro={r.openToRoles ? "Open to new roles." : undefined}
   src="resume"
 >
   <div class="ct" data-src="resume">

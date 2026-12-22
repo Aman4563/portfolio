@@ -2,14 +2,17 @@
 import Section from "./Section.astro";
 import Skills from "./Skills.astro";
 import { loadResume } from "../lib/content.ts";
+import { durationWords, monthLabel as month, roleMonths } from "../lib/summary.ts";
 
 const r = loadResume();
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const month = (ym: string) => {
-  const [y, m] = ym.split("-").map(Number);
-  return `${MONTHS[m - 1]} ${y}`;
-};
 const range = (start: string, end: string | null) => `${month(start)} – ${end ? month(end) : "present"}`;
+
+// "AI Research Engineer at Ethara AI since Apr 2025, after 14 months as a Software Engineer, AI/ML.", from the dates.
+const current = r.roles.find((x) => x.end === null) ?? r.roles[0];
+const previous = r.roles.find((x) => x !== current && x.end !== null);
+const intro =
+  `${current.title} at ${r.company.name} since ${month(current.start)}` +
+  (previous ? `, after ${durationWords(roleMonths(previous.start, previous.end!))} as a ${previous.title}.` : ".");
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Splits bullet text around the metric's figure (with a leading "over " when present). */
@@ -21,14 +24,20 @@ function split(text: string, metricId?: string) {
   if (!hit) return null;
   return { pre: text.slice(0, hit.index), mid: hit[0], post: text.slice(hit.index + hit[0].length) };
 }
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
 ---
 
 <Section
   id="experience"
-  index={4}
+  index={index}
   kicker="Experience"
   title={[{ t: "Experience, with the " }, { t: "numbers.", em: true }]}
-  intro="AI Research Engineer at Ethara AI since April 2025, after fourteen months as a Software Engineer in AI/ML."
+  intro={intro}
   src="resume"
 >
   <div class="xp" data-src="resume">

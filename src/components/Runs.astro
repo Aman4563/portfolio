@@ -8,11 +8,17 @@ import { repoRows } from "../lib/runs.ts";
 const repos = loadRepos();
 const gh = loadGithub();
 const rows = repoRows(repos, gh);
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
 ---
 
 <Section
   id="runs"
-  index={1}
+  index={index}
   kicker="Runs"
   title={[{ t: "Shipped and " }, { t: "measured.", em: true }]}
   intro="Real applications with a system design and an evaluation behind them. A live demo appears only where the project truly runs in your browser."

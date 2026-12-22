@@ -1,26 +1,25 @@
 ---
 // Left-edge scroll rail: the page's sections as run steps. Real links, rendered on the server, so it works without
 // JavaScript and under reduced motion (as a static list). src/scripts/motion/rail.ts lights the current step.
-// Like the top bar, it lists the sections in index.astro order.
-const steps = [
-  ["intro", "Intro"],
-  ["runs", "Runs"],
-  ["activity", "Activity"],
-  ["open-source", "Open source"],
-  ["experience", "Experience"],
-  ["contact", "Contact"],
-];
+// Like the top bar, it lists the sections index.astro renders (src/lib/sections.ts), numbered as their kickers are.
+import type { PageSection } from "../lib/sections.ts";
+
+interface Props {
+  sections: PageSection[];
+}
+
+const { sections } = Astro.props;
 ---
 
 <nav class="rail" aria-label="Sections" data-src="ui">
   <ol>
     {
-      steps.map(([id, label], i) => (
+      sections.map(({ id, label, index }) => (
         <li>
           <a href={`#${id}`}>
             <span class="rail-dot" aria-hidden="true" />
             <span class="rail-text">
-              <span class="rail-num" aria-hidden="true">{String(i).padStart(2, "0")}</span>
+              <span class="rail-num" aria-hidden="true">{String(index).padStart(2, "0")}</span>
               {label}
             </span>
           </a>

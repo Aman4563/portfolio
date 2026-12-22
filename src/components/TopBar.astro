@@ -1,11 +1,15 @@
 ---
-const nav = [
-  ["Work", "#runs"],
-  ["Activity", "#activity"],
-  ["Open source", "#open-source"],
-  ["Experience", "#experience"],
-  ["Contact", "#contact"],
-];
+import { loadResume } from "../lib/content.ts";
+import type { PageSection } from "../lib/sections.ts";
+
+interface Props {
+  /** The sections that render (src/lib/sections.ts); the bar links those with a nav label. */
+  sections: PageSection[];
+}
+
+const { sections } = Astro.props;
+const resume = loadResume();
+const nav = sections.filter((s) => s.nav).map((s) => [s.nav!, `#${s.id}`]);
 ---
 
 <header class="site-header">
@@ -23,7 +27,7 @@ const nav = [
         <span class="clock-gap">· <span data-clock-gap></span></span>
       </span>
       <button type="button" class="pill" id="summary-open" aria-haspopup="dialog">Summary</button>
-      <a class="pill" href="/resume/aman-yadav-resume.pdf" target="_blank" rel="noopener">Resume</a>
+      <a class="pill" href={resume.resumePdf} target="_blank" rel="noopener">Resume</a>
       <button type="button" class="pill theme-toggle" id="theme-toggle" aria-label="Switch to light theme">Light</button>
       <script is:inline>
         (function () {

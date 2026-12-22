@@ -76,61 +76,63 @@ const langs = mix.map((m, i) => ({
   pct: tenths[i] === 0 ? "<0.1%" : `${(tenths[i] / 10).toFixed(1)}%`,
   slot: m.language === "Other" ? "other" : String(Math.min(i + 1, 6)),
 }));
+
+interface Props {
+  /** The section number (src/lib/sections.ts). */
+  index: number;
+}
+const { index } = Astro.props;
 ---
 
-{
-  total > 0 && (
-    <Section
-      id="activity"
-      index={2}
-      kicker="Activity"
-      title={[{ t: "Built in the " }, { t: "open,", em: true }, { t: " week after week." }]}
-      intro="My commits to the public projects above over the last 12 months, refreshed daily."
-      src="github"
-    >
-      <div class="viz" data-src="github" data-reveal>
-        <p class="hm-summary">
-          <strong>{summary}</strong>
-          {`, on ${activeDays} active days. Busiest day: ${fmt(busiest.count)} commits on ${formatDate(`${busiest.date}T12:00:00+05:30`)}.`}
-        </p>
-        <div class="hm-scroll" tabindex="0" role="region" aria-label="Commit heatmap, scrollable">
-          <svg class="heatmap" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`${summary}. Each square is one day.`}>
-            {monthLabels.map((m) => <text class="hm-lab" x={m.x} y={11}>{m.text}</text>)}
-            {[1, 3, 5].map((r) => <text class="hm-lab" x={0} y={TOP + r * STEP + 9}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][r]}</text>)}
-            {cells.map((c) => <rect class={`hm-cell l${c.level}`} x={c.x} y={c.y} width={CELL} height={CELL} rx="2"><title>{c.title}</title></rect>)}
-          </svg>
-        </div>
-        <div class="hm-legend" aria-hidden="true">
-          <span>Fewer</span>
-          {[0, 1, 2, 3, 4].map((l) => <svg width={CELL} height={CELL}><rect class={`hm-cell l${l}`} width={CELL} height={CELL} rx="2" /></svg>)}
-          <span>More</span>
-        </div>
-      </div>
+<Section
+  id="activity"
+  index={index}
+  kicker="Activity"
+  title={[{ t: "Built in the " }, { t: "open,", em: true }, { t: " week after week." }]}
+  intro="My commits to the public projects above over the last 12 months, refreshed daily."
+  src="github"
+>
+  <div class="viz" data-src="github" data-reveal>
+    <p class="hm-summary">
+      <strong>{summary}</strong>
+      {`, on ${activeDays} active days. Busiest day: ${fmt(busiest.count)} commits on ${formatDate(`${busiest.date}T12:00:00+05:30`)}.`}
+    </p>
+    <div class="hm-scroll" tabindex="0" role="region" aria-label="Commit heatmap, scrollable">
+      <svg class="heatmap" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`${summary}. Each square is one day.`}>
+        {monthLabels.map((m) => <text class="hm-lab" x={m.x} y={11}>{m.text}</text>)}
+        {[1, 3, 5].map((r) => <text class="hm-lab" x={0} y={TOP + r * STEP + 9}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][r]}</text>)}
+        {cells.map((c) => <rect class={`hm-cell l${c.level}`} x={c.x} y={c.y} width={CELL} height={CELL} rx="2"><title>{c.title}</title></rect>)}
+      </svg>
+    </div>
+    <div class="hm-legend" aria-hidden="true">
+      <span>Fewer</span>
+      {[0, 1, 2, 3, 4].map((l) => <svg width={CELL} height={CELL}><rect class={`hm-cell l${l}`} width={CELL} height={CELL} rx="2" /></svg>)}
+      <span>More</span>
+    </div>
+  </div>
 
-      <div class="cols" data-reveal>
-        <div class="feed-wrap" data-src="github">
-          <h3 class="sub">Latest commits</h3>
-          <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} />
-        </div>
-        <div class="langs" data-src="github">
-          <h3 class="sub">Language mix</h3>
-          <div class="lang-bar" role="img" aria-label={`Language mix: ${langs.map((l) => `${l.language} ${l.pct}`).join(", ")}`}>
-            {langs.map((l) => <span class={`seg s-${l.slot}`} style={`flex-grow:${l.share}`} />)}
-          </div>
-          <ul class="lang-legend">
-            {langs.map((l) => (
-              <li>
-                <span class={`sw s-${l.slot}`} aria-hidden="true" />
-                <span class="lang-name">{l.language}</span>
-                <span class="lang-pct">{l.pct}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+  <div class="cols" data-reveal>
+    <div class="feed-wrap" data-src="github">
+      <h3 class="sub">Latest commits</h3>
+      <PushFeed client:visible initial={feed} repos={repoNames} login={policy.login} />
+    </div>
+    <div class="langs" data-src="github">
+      <h3 class="sub">Language mix</h3>
+      <div class="lang-bar" role="img" aria-label={`Language mix: ${langs.map((l) => `${l.language} ${l.pct}`).join(", ")}`}>
+        {langs.map((l) => <span class={`seg s-${l.slot}`} style={`flex-grow:${l.share}`} />)}
       </div>
-    </Section>
-  )
-}
+      <ul class="lang-legend">
+        {langs.map((l) => (
+          <li>
+            <span class={`sw s-${l.slot}`} aria-hidden="true" />
+            <span class="lang-name">{l.language}</span>
+            <span class="lang-pct">{l.pct}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</Section>
 
 <script>
   import { applyRelativeTimes } from "../lib/relative-times.ts";
