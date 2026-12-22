@@ -72,7 +72,7 @@ for (const width of [390, 1440])
     await page.locator("#skills").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500); // the words turn out into place
     expect(await overflow(page), "while the skill words turn").toBeLessThanOrEqual(0);
-    await page.locator('.wd[data-area="1"]').filter({ hasText: "Transformers" }).click();
+    await page.locator("button.wd").filter({ hasText: "Transformers" }).click();
     await page.locator("[data-b=day]").click();
     await expect(page.locator("[data-b=day]")).toHaveAttribute("aria-pressed", "true");
   });

@@ -122,6 +122,8 @@ export function mount(root, { flat } = {}) {
     ctx,
     busy,
     opening = false, // the demo is still answering its own first question
+    loading = false, // the first file is not open yet; a question asked now waits for it
+    early = "",
     job = 0,
     opened = -1,
     asked;
@@ -523,6 +525,10 @@ export function mount(root, { flat } = {}) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
+    if (loading) {
+      early = box.value;
+      return;
+    }
     const first = opening && box.value.trim(); // a visitor's question does not wait for the demo's own
     if (busy) stop();
     else return send(box.value);
@@ -634,7 +640,12 @@ export function mount(root, { flat } = {}) {
     idle();
     bars();
     const f = FILES[0];
-    if (!(await pick(f))) return;
+    early = "";
+    loading = true;
+    const ready = await pick(f);
+    loading = false;
+    if (!ready) return;
+    if (early.trim()) return send(early);
     if (!user) {
       send(f.first);
       opening = !!busy;
