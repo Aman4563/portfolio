@@ -9,7 +9,7 @@ import {
   xOfDay,
   type Lanes,
 } from "../../src/visual/signal-geometry.ts";
-import { INTRO_MS, intro, playhead, pulse, PULSE_MS, REST_MS, slowRaster, SLOW_FRAME_MS, SLOW_WINDOW, SWEEP_MS } from "../../src/visual/signal-time.ts";
+import { INTRO_MS, intro, playhead, pulse, PULSE_MS, REST_MS, slowRaster, SLOW_FRAME_MS, SLOW_MIN_FRAMES, SLOW_SPAN_MS, SWEEP_MS } from "../../src/visual/signal-time.ts";
 
 const nums = (d: string) => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 
@@ -138,27 +138,31 @@ describe("timing", () => {
 });
 
 describe("slowRaster (adaptive quality)", () => {
-  const W = SLOW_WINDOW;
   const frames = (n: number, ms: number) => Array<number>(n).fill(ms);
   it("is false for a display-paced loop, at 60 and at 120 Hz, and at 30 fps", () => {
-    expect(slowRaster(frames(W, 16.7))).toBe(false);
-    expect(slowRaster(frames(W, 8.3))).toBe(false);
-    expect(slowRaster(frames(W, 33.4))).toBe(false);
+    expect(slowRaster(frames(120, 16.7))).toBe(false);
+    expect(slowRaster(frames(240, 8.3))).toBe(false);
+    expect(slowRaster(frames(60, 33.4))).toBe(false);
     expect(SLOW_FRAME_MS).toBeGreaterThan(33.4);
   });
-  it("is true when most of the last window's frames are slow (software raster, a weak phone)", () => {
-    expect(slowRaster(frames(W, 120))).toBe(true);
-    expect(slowRaster([...frames(W / 2 - 1, 16.7), ...frames(W / 2 + 1, 60)])).toBe(true);
-    // Only the last window counts: a fast start does not hide a slow present.
-    expect(slowRaster([...frames(3 * W, 16.7), ...frames(W, 90)])).toBe(true);
+  it("is true once the last second has been mostly slow frames (software raster, a weak phone)", () => {
+    expect(slowRaster(frames(5, 200))).toBe(true);
+    expect(slowRaster([...frames(4, 16.7), ...frames(12, 90)])).toBe(true);
+    // Only the last second counts: a fast start does not hide a slow present.
+    expect(slowRaster([...frames(120, 16.7), ...frames(6, 200)])).toBe(true);
   });
-  it("ignores a few long frames (a GC pause, a busy main thread), and exactly half", () => {
-    expect(slowRaster([...frames(W - 4, 16.7), 400, 250, 90, 300])).toBe(false);
-    expect(slowRaster([...frames(W / 2, 16.7), ...frames(W / 2, 60)])).toBe(false);
-    expect(slowRaster([...frames(W, 120), ...frames(W, 16.7)])).toBe(false);
+  it("ignores a long frame or two (a GC pause, a busy main thread), and exactly half", () => {
+    expect(slowRaster([1000, 16.7, 16.7, 16.7])).toBe(false);
+    expect(slowRaster([...frames(50, 16.7), 400, 250, ...frames(10, 16.7)])).toBe(false);
+    expect(slowRaster([600, 600, 16.7, 16.7])).toBe(false);
+    // Slow in the past, fast now.
+    expect(slowRaster([...frames(10, 200), ...frames(120, 16.7)])).toBe(false);
   });
-  it("needs a full window before deciding", () => {
-    expect(slowRaster(frames(W - 1, 500))).toBe(false);
+  it("decides nothing before a full second and a few frames", () => {
     expect(slowRaster([])).toBe(false);
+    expect(slowRaster(frames(3, 200))).toBe(false);
+    expect(slowRaster(frames(3, 900))).toBe(false);
+    expect(SLOW_SPAN_MS).toBe(1000);
+    expect(SLOW_MIN_FRAMES).toBe(4);
   });
 });

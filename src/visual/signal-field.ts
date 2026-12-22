@@ -4,7 +4,7 @@
 // synchronously, and stops (also when reduced motion is switched on mid-session).
 import { busiestOn, envelope, level, readoutAt, valueText, type Signal } from "./signal.ts";
 import { dayAtX, lanes, pickChannel, strand, VB_H } from "./signal-geometry.ts";
-import { intro, INTRO_MS, playhead, pulse, slowRaster, SLOW_WINDOW } from "./signal-time.ts";
+import { intro, INTRO_MS, playhead, pulse, slowRaster } from "./signal-time.ts";
 
 interface Data {
   start: string;
@@ -106,9 +106,9 @@ export function initSignal(root: HTMLElement) {
   let t0 = 0; // loop clock origin
   let lastT = 0; // the loop's last frame time
   let hover: { day: number; ch: number } | null = null;
-  // Adaptive quality: once written on, if most frames come slower than 24 a second (software raster, a weak phone),
-  // the loop draws every other strand at half the samples, without the glow pass: the same picture for about a third
-  // of the work. A display-paced GPU never trips it.
+  // Adaptive quality: from half a second in, if most frames of the last second came slower than 24 a second (software
+  // raster, a weak phone), the loop draws every other strand at half the samples, without the glow pass: the same
+  // picture for about a third of the work. A display-paced GPU never trips it.
   let lite = false;
   let lastNow = 0;
   const intervals: number[] = [];
@@ -254,9 +254,9 @@ export function initSignal(root: HTMLElement) {
     raf = 0;
     if (!t0) t0 = now;
     const t = now - t0;
-    if (!lite && lastNow && t > INTRO_MS) {
+    if (!lite && lastNow && t > 500) {
       intervals.push(now - lastNow);
-      if (intervals.length > SLOW_WINDOW) intervals.shift();
+      if (intervals.length > 120) intervals.shift();
       if (slowRaster(intervals)) {
         lite = true;
         root.dataset.signalQuality = "lite";

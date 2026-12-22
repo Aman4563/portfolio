@@ -40,17 +40,22 @@ export function pulse(t: number): { r: number; alpha: number } {
 
 /** A frame slower than this (under 24 a second) counts as slow; 30 fps does not. */
 export const SLOW_FRAME_MS = 42;
-/** Frames the quality decision looks at: about 2 s at 5 fps, so a software rasterizer is caught early. */
-export const SLOW_WINDOW = 12;
+/** The quality decision looks back over the last second of frames, and at least this many of them. */
+export const SLOW_SPAN_MS = 1000;
+export const SLOW_MIN_FRAMES = 4;
 
 /**
- * Adaptive quality: true when more than half of the last SLOW_WINDOW frame intervals were slow, which is what a
- * software rasterizer or a weak phone looks like. A few long frames (a GC pause, a busy main thread) are not enough,
- * and nothing is decided before a full window.
+ * Adaptive quality: true when more than half of the frames in the last second (at least SLOW_MIN_FRAMES of them) were
+ * slow, which is what a software rasterizer or a weak phone looks like. A long frame or two (a GC pause, a busy main
+ * thread) is not enough, and nothing is decided before a full second of frames.
  */
 export function slowRaster(intervals: readonly number[]): boolean {
-  if (intervals.length < SLOW_WINDOW) return false;
+  let span = 0;
   let slow = 0;
-  for (let i = intervals.length - SLOW_WINDOW; i < intervals.length; i++) if (intervals[i] > SLOW_FRAME_MS) slow++;
-  return slow * 2 > SLOW_WINDOW;
+  for (let i = intervals.length - 1, count = 1; i >= 0; i--, count++) {
+    span += intervals[i];
+    if (intervals[i] > SLOW_FRAME_MS) slow++;
+    if (span >= SLOW_SPAN_MS && count >= SLOW_MIN_FRAMES) return slow * 2 > count;
+  }
+  return false;
 }
