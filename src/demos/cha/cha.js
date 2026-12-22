@@ -121,6 +121,7 @@ export function mount(root, { flat } = {}) {
     pending,
     ctx,
     busy,
+    opening = false, // the demo is still answering its own first question
     job = 0,
     opened = -1,
     asked;
@@ -461,6 +462,7 @@ export function mount(root, { flat } = {}) {
   }
   function finish(t, stopped) {
     busy = null;
+    opening = false;
     const r = t.r,
       e = atEnd();
     t.stopped = stopped;
@@ -521,8 +523,10 @@ export function mount(root, { flat } = {}) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
+    const first = opening && box.value.trim(); // a visitor's question does not wait for the demo's own
     if (busy) stop();
-    else send(box.value);
+    else return send(box.value);
+    if (first) send(box.value);
   };
 
   // The packet, word for word.
@@ -613,6 +617,7 @@ export function mount(root, { flat } = {}) {
   };
   async function reset(user) {
     busy = null;
+    opening = false;
     turns = [];
     sends = [];
     seen = new Set();
@@ -632,6 +637,7 @@ export function mount(root, { flat } = {}) {
     if (!(await pick(f))) return;
     if (!user) {
       send(f.first);
+      opening = !!busy;
       if (flat) {
         send("What was the total in November?");
         send("and for West?");
