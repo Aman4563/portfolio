@@ -14,7 +14,7 @@ const daily = (change: (s: Snapshot) => void): Snapshot => {
 const serve = (page: Page, body: unknown) => page.route(DATA_FILE, (r) => r.fulfill(typeof body === "string" ? { body } : { json: body }));
 const items = (extra: object[] = []) => [
   ...extra,
-  ...data.merged.map((m) => ({ repository_url: `https://api.github.com/repos/${m.r}`, number: m.n, closed_at: `${m.d}T00:00:00Z`, title: m.t })),
+  ...data.merged.map((m) => ({ repository_url: `https://api.github.com/repos/${m.r}`, number: m.n, closed_at: `${m.d}T00:00:00Z`, title: m.t, id: m.id })),
 ];
 const github = (page: Page, extra: object[] = [], stars: unknown = 4321) => {
   const asked: string[] = [];
@@ -99,7 +99,6 @@ test("the API limit, a junk answer and no network keep the built numbers", async
   for (const answer of [
     () => page.route(API, (r) => r.fulfill({ status: 403, json: {} })),
     () => page.route(API, (r) => r.fulfill({ json: { items: [null, { title: 5 }] } })),
-    () => github(page, [], "many"),
     () => page.route(/^https:/, (r) => r.abort()),
   ]) {
     await page.evaluate(() => sessionStorage.clear());
@@ -112,6 +111,46 @@ test("the API limit, a junk answer and no network keep the built numbers", async
   await context.clearCookies();
 });
 
+test("one repository that answers oddly keeps its stars, and the rest still refresh", async ({ page }) => {
+  const before = await built(page);
+  await github(page, [{ repository_url: "https://api.github.com/repos/a/b", number: 9, id: 1, closed_at: data.at, title: "Something new" }], "many");
+  await settled(page);
+  expect(await star(page).innerText()).toBe(before.star);
+  await expect(page.locator("#since a", { hasText: "Something new" })).toBeVisible();
+});
+
+test("a new year gets its own button, a year the file lacks loses its button, and October 2027 reads well", async ({ page }) => {
+  const now = Date.parse("2027-10-15T06:00:00Z");
+  await page.clock.setFixedTime(now);
+  const day = (n: number) => Array(n).fill(1) as number[];
+  await serve(page, daily((s) => {
+    s.at = new Date(now).toISOString();
+    s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: day(365) };
+    const last = s.act["2026"];
+    const n = [...last.n, ...day(365 - last.n.length)];
+    s.act["2026"] = { ...last, n, total: n.reduce((a, b) => a + b) };
+    s.act["2027"] = { total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: day(288) };
+  }));
+  await settled(page);
+  const buttons = page.locator(".rgx button");
+  await expect(buttons).toHaveText(["Last 12 months", "2027", "2026", "2025", "2024", "2023"]);
+  await expect(page.locator(".yr .tot")).toContainText("contributions in the last 12 months");
+  for (const b of await buttons.all()) {
+    await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+  }
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("a year GitHub gives no details for says so", async ({ page }) => {
+  await open(page);
+  await page.locator('.rgx [data-k="2024"]').click();
+  await expect(page.locator("[data-kinds]")).toBeVisible();
+  await expect(page.locator(".yr .fc, .yr .tot").first()).toBeVisible();
+  await page.locator('.rgx [data-k="2025"]').click();
+  await expect(page.locator("[data-kinds]")).toBeHidden();
+});
+
 test("junk left in session storage is ignored", async ({ page }) => {
   const before = await built(page);
   await page.evaluate(() => sessionStorage.setItem("github-live", '{"at":1,"merged":[{"t":"<b>"}],"stars":{}}'));
@@ -119,7 +158,8 @@ test("junk left in session storage is ignored", async ({ page }) => {
   expect(await star(page).innerText()).toBe(before.star);
 });
 
-const LONG = `fix(core): ${"a very long title that keeps going ".repeat(6)}${"x".repeat(80)}`;
+const LONG = `fix(core): ${"x".repeat(289)}`; // 300 characters without a space
+const WORDS = "a very long title that keeps going ".repeat(9).slice(0, 299);
 /** The fixes that have a card, plus `n` newer ones. */
 const since = async (page: Page, n: number) => {
   await open(page);
@@ -127,7 +167,7 @@ const since = async (page: Page, n: number) => {
   return daily((s) => {
     const repo = s.merged[0].r;
     s.merged = s.merged.filter((m) => carded.includes(m.u));
-    for (let i = 0; i < n; i++) s.merged.push({ r: repo, n: 9000 + i, d: s.at.slice(0, 10), t: i % 3 ? `[tag] Fix number ${i}` : LONG, u: prUrl(repo, 9000 + i) });
+    for (let i = 0; i < n; i++) s.merged.push({ r: repo, n: 9000 + i, d: s.at.slice(0, 10), t: [LONG, WORDS, `[tag] Fix number ${i}`][i % 3], u: prUrl(repo, 9000 + i) });
   });
 };
 
@@ -150,7 +190,7 @@ for (const width of [320, 390, 1440])
       await expect(rows.first().locator("a")).not.toContainText("fix(core)");
       const fits = async () => {
         expect(await overflow(page), `${n} at ${width}`).toBeLessThanOrEqual(0);
-        const bad = await rows.evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > 230)).length);
+        const bad = await rows.evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > 300)).length);
         expect(bad, `rows that spill or tower, ${n} at ${width}`).toBe(0);
       };
       await fits();

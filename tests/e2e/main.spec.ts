@@ -41,12 +41,24 @@ for (const width of [390, 1440])
     await open(page, "");
     await walk(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.locator("#results .rz3 .pic").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    // A dot an engine cannot move along its path stays in the picture's corner.
+    const stray = await page.locator("#results .mv").evaluateAll((dots) =>
+      dots.filter((d) => {
+        const [a, svg] = [d.getBoundingClientRect(), d.closest("svg")!.getBoundingClientRect()];
+        return a.width > 0 && a.y + a.height / 2 < svg.y + 4;
+      }).length,
+    );
+    expect(stray, "dots off their lines").toBe(0);
+    await expect(page.locator(".amb")).toBeVisible({ visible: width > 860 });
     for (const id of ["fin", "lum"]) {
       await arrive(page, id);
       const video = page.locator(`#p-${id} video`);
       await video.scrollIntoViewIfNeeded();
       const still = page.locator(`#p-${id} .win img`);
       const [a, b] = [(await video.boundingBox())!, (await still.boundingBox())!];
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { message: `${id} plays`, timeout: 15_000 }).toBeGreaterThan(0);
       for (const k of ["x", "y", "width", "height"] as const) expect(Math.abs(a[k] - b[k]), `${id} ${k}`).toBeLessThanOrEqual(1);
     }
     for (const id of PROJECTS) {
