@@ -16,7 +16,7 @@ export function ambient(wash: Element) {
   c.setAttribute("aria-hidden", "true");
   wash.prepend(c);
   const g = c.getContext("2d")!;
-  const dots: Dot[] = Array.from({ length: innerWidth < 860 ? 50 : 130 }, (_, i) => ({ i, a: (i * 0.618) % 1, b: (i * 0.7548) % 1, x: -1, y: 0 }));
+  const dots: Dot[] = Array.from({ length: 130 }, (_, i) => ({ i, a: (i * 0.618) % 1, b: (i * 0.7548) % 1, x: -1, y: 0 }));
   let W = 0;
   let H = 0;
   let shape = 0;
@@ -34,6 +34,7 @@ export function ambient(wash: Element) {
     },
   ];
   const draw = (t: number, k: number) => {
+    if (!W) return; // not shown on narrow screens
     g.clearRect(0, 0, W, H);
     for (const d of dots) {
       const [x, y, a] = place[shape](d, t);
@@ -43,7 +44,7 @@ export function ambient(wash: Element) {
       }
       d.x += (x - d.x) * k;
       d.y += (y - d.y) * k;
-      g.globalAlpha = a * (W > 860 && d.x < W * 0.44 ? 0.3 : 1); // fainter behind the text
+      g.globalAlpha = a * (d.x < W * 0.44 ? 0.3 : 1); // fainter behind the text
       g.fillStyle = d.i % 19 ? "#1F4FE0" : "#E4572E";
       g.beginPath();
       g.arc(d.x, d.y, 3 + d.b * 3.5, 0, 7);

@@ -156,6 +156,7 @@ input[type="range"] {
   margin-top: 110px;
   position: relative;
 }
+/* Background dots, only where there is room beside the text. */
 .amb {
   position: sticky;
   top: 0;
@@ -314,5 +315,10 @@ input[type="range"] {
     visibility: visible;
     transform: none;
     margin-bottom: 24px;
+  }
+}
+@media (max-width: 860px) {
+  .amb {
+    display: none;
   }
 }

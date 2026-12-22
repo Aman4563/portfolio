@@ -35,6 +35,11 @@ header.on {
 header a[aria-current] {
   color: var(--blue);
 }
+@media (scripting: none) {
+  header {
+    background: #fff;
+  }
+}
 @media (max-width: 860px) {
   header .n {
     display: none;

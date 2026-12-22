@@ -20,6 +20,8 @@ const MINIS: Record<string, () => Promise<Mini>> = {
   cha: () => import("../demos/cha/mini.js"),
 };
 
+const LOST = "This part could not be loaded. Check your connection and open the tab again.";
+
 /** Loads and mounts a demo once. If the network is down it says so and tries again on the next visit to the tab. */
 function demo(pane: HTMLElement, id: string) {
   let state: "new" | "loading" | "ready" = "new";
@@ -40,7 +42,7 @@ function demo(pane: HTMLElement, id: string) {
       const p = document.createElement("p");
       p.className = "off";
       p.setAttribute("role", "status");
-      p.textContent = "This part could not be loaded. Check your connection and open the tab again.";
+      p.textContent = LOST;
       pane.replaceChildren(p);
     }
     pane.classList.remove("wait");
@@ -62,7 +64,24 @@ function card(root: HTMLElement) {
     panes.forEach((p, n) => (p.hidden = n !== v));
     if (v === 1 && !drawn) {
       drawn = true;
-      void import("./systems.ts").then((m) => m.systems(one(panes[1], ".how"), id));
+      const how = one(panes[1], ".how");
+      import("./systems.ts").then(
+        (m) => {
+          how.classList.remove("lost");
+          how.querySelector(".off")?.remove();
+          m.systems(how, id);
+        },
+        () => {
+          drawn = false; // opening the tab again tries again
+          if (how.classList.contains("lost")) return;
+          const p = document.createElement("p");
+          p.className = "off";
+          p.setAttribute("role", "status");
+          p.textContent = LOST;
+          how.classList.add("lost");
+          how.append(p);
+        },
+      );
     }
     if (v === 2) void load();
   };

@@ -343,3 +343,17 @@
     color: #f1f5ff;
   }
 }
+.how .fl {
+  margin: 0 0 10px;
+  text-align: center;
+  font-weight: 600;
+  color: #fff;
+}
+/* The drawing did not arrive: only the message shows. */
+.how.lost > :not(.off) {
+  display: none;
+}
+.how .off {
+  padding: 40px 0;
+  text-align: center;
+}

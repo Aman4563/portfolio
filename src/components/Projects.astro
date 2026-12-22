@@ -68,7 +68,8 @@ const parts = (s: string) =>
                 <p class="hint">Select a step to see why it is there.</p>
                 <svg role="group" aria-label="System steps" />
                 <div class="try2" hidden={p.faults.length === 0}>
-                  <div class="faults" role="group" aria-label="Send a fault through">
+                  <p class="fl" id={`f-${p.id}`}>Cause a problem and see what stops it</p>
+                  <div class="faults" role="group" aria-labelledby={`f-${p.id}`}>
                     {p.faults.map((f, n) => <button data-f={n} aria-pressed="false">{f.name}</button>)}
                   </div>
                   <ul class="log" aria-live="polite" />
