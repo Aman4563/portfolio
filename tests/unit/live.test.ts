@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchLiveCommits } from "../../src/lib/live";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchLiveCommits, relativeTime, resetLiveCommits } from "../../src/lib/live";
 import { loadPolicy } from "../../src/lib/content";
 
 const policy = loadPolicy().bannedWords;
@@ -21,6 +21,7 @@ function stub(byRepo: Record<string, { status: number; body: unknown }>) {
   return calls;
 }
 
+beforeEach(() => resetLiveCommits());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("fetchLiveCommits", () => {
@@ -63,5 +64,48 @@ describe("fetchLiveCommits", () => {
       throw new TypeError("network");
     });
     expect(await fetchLiveCommits(["a"], "Aman4563", policy)).toBeNull();
+  });
+});
+
+describe("relativeTime", () => {
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  it("clamps a future timestamp (clock skew) to just now", () => {
+    expect(relativeTime("2026-12-21T12:05:00Z", now)).toBe("just now");
+    expect(relativeTime("2026-12-23T12:00:00Z", now)).toBe("just now");
+  });
+  it("still reads past times", () => {
+    expect(relativeTime("2026-12-21T11:59:30Z", now)).toBe("just now");
+    expect(relativeTime("2026-12-21T09:00:00Z", now)).toBe("3 hours ago");
+    expect(relativeTime("2026-12-19T12:00:00Z", now)).toBe("2 days ago");
+  });
+});
+
+describe("fetchLiveCommits shares one set of calls per page view", () => {
+  it("serves concurrent and later callers from the first request", async () => {
+    const calls = stub({
+      p: { status: 200, body: [raw("p1", "Shared commit in p", "2026-12-21T10:00:00Z")] },
+      q: { status: 200, body: [raw("q1", "Shared commit in q", "2026-12-21T09:00:00Z")] },
+    });
+    // The now line (client:idle) and the push feed (client:visible) ask for the same repos.
+    const [a, b] = await Promise.all([
+      fetchLiveCommits(["p", "q"], "Aman4563", policy),
+      fetchLiveCommits(["p", "q"], "Aman4563", policy),
+    ]);
+    const later = await fetchLiveCommits(["p", "q"], "Aman4563", policy);
+    expect(calls).toHaveLength(2);
+    expect(a?.map((c) => c.sha)).toEqual(["p1", "q1"]);
+    expect(b).toEqual(a);
+    expect(later).toEqual(a);
+  });
+
+  it("one caller's abort neither cancels the shared request nor answers the other caller", async () => {
+    const calls = stub({ r: { status: 200, body: [raw("r1", "Commit in r", "2026-12-21T10:00:00Z")] } });
+    const ctl = new AbortController();
+    const first = fetchLiveCommits(["r"], "Aman4563", policy, ctl.signal);
+    const second = fetchLiveCommits(["r"], "Aman4563", policy);
+    ctl.abort();
+    expect(await first).toBeNull();
+    expect((await second)?.map((c) => c.sha)).toEqual(["r1"]);
+    expect(calls).toHaveLength(1);
   });
 });

@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { feedCommits } from "../../src/lib/github";
+import { formatDate } from "../../src/lib/time";
 
 const resume = JSON.parse(readFileSync("content/resume.json", "utf8"));
 const snapshot = JSON.parse(readFileSync("data/github.json", "utf8"));
-const latest = [...snapshot.commits]
-  .filter((c: { message: string | null }) => c.message !== null)
-  .sort((a: { date: string }, b: { date: string }) => Date.parse(b.date) - Date.parse(a.date))[0];
+const policy = JSON.parse(readFileSync("content/policy.json", "utf8"));
+const repos = (JSON.parse(readFileSync("content/repos.json", "utf8")).repos as { name: string }[]).map((r) => r.name);
+// The same filter as the activity feed: real message, copy-safe, no merge commits.
+const latest = feedCommits(snapshot.commits, policy.bannedWords, 1)[0];
 
 test("h1 equals the joined headline segments", async ({ page }) => {
   await page.goto("/");
@@ -34,8 +37,63 @@ test("buttons and chips", async ({ page }) => {
 test("now line survives blocked api.github.com", async ({ page }) => {
   await page.route("https://api.github.com/**", (r) => r.abort());
   await page.goto("/");
-  await expect(page.locator(".now-line")).toContainText(latest.repo);
+  await expect(page.locator(".now-line")).toContainText(`${latest.repo}: ${latest.message}`);
   await expect(page.locator(".now-line")).toContainText("$ git log -1 →");
+});
+
+test("without JavaScript the now line shows the commit's absolute date", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const time = page.locator(".now-line .sr-only time");
+    await expect(time).toHaveAttribute("datetime", latest.date);
+    await expect(time).toHaveText(formatDate(latest.date));
+    await expect(page.locator(".now-line")).not.toContainText(/ ago|just now/);
+  } finally {
+    await context.close();
+  }
+});
+
+test("the live swap skips merge commits", async ({ page }) => {
+  const now = Date.now();
+  await page.route("https://api.github.com/**", (r) =>
+    r.fulfill({
+      json: [
+        rawCommit("d", "Merge pull request #1 from Aman4563/release-1", new Date(now)),
+        rawCommit("e", "Merge branch 'main' into release-1", new Date(now - 500)),
+        rawCommit("f", "Newer real live commit", new Date(now - 1000)),
+      ],
+    }),
+  );
+  await page.goto("/");
+  const line = page.locator(".now-line");
+  await expect(line).toContainText("Newer real live commit");
+  await expect(line).not.toContainText("Merge");
+});
+
+test("a live commit dated in the future reads just now", async ({ page }) => {
+  await page.route("https://api.github.com/**", (r) =>
+    r.fulfill({ json: [rawCommit("g", "Commit from a fast clock", new Date(Date.now() + 10 * 60_000))] }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".now-line .sr-only")).toHaveText(/Commit from a fast clock · just now$/);
+});
+
+test("the now line and the push feed share one set of live calls", async ({ page }) => {
+  const urls: string[] = [];
+  await page.route("https://api.github.com/**", (r) => {
+    urls.push(r.request().url());
+    return r.fulfill({ json: [] });
+  });
+  await page.goto("/");
+  await expect.poll(() => urls.length).toBeGreaterThan(0);
+  await page.locator("#activity .feed").scrollIntoViewIfNeeded();
+  await expect(page.locator("#activity astro-island[ssr]")).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect([...urls].sort()).toEqual(
+    repos.map((r) => `https://api.github.com/repos/${policy.login}/${r}/commits?author=${policy.login}&per_page=5`).sort(),
+  );
 });
 
 test("now line swaps in newer live data", async ({ page }) => {
