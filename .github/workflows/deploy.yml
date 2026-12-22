@@ -1,0 +1,81 @@
+name: Deploy
+
+# Rebuilds the site with fresh GitHub data and deploys it to Vercel production, then smoke-tests the live URL.
+# Needs the repo secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Until VERCEL_TOKEN is set, every run
+# writes a notice and skips the rest, and still succeeds. This workflow never commits.
+# The Vercel CLI is pinned to the version the first production deploy was made with.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 1 * * *" # 07:00 IST, daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      # onnxruntime-node (dev-only, for npm run galaxy) would download CUDA binaries on linux/x64; nothing here uses them.
+      ONNXRUNTIME_NODE_INSTALL: skip
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      # The token is read through an env var and only tested for presence, never printed.
+      - name: Check for VERCEL_TOKEN
+        id: token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::VERCEL_TOKEN not set; skipping deploy"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - if: steps.token.outputs.present == 'true'
+        run: npm ci
+
+      - if: steps.token.outputs.present == 'true'
+        run: npm run data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - if: steps.token.outputs.present == 'true'
+        run: npx vercel@69.6.1 pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - if: steps.token.outputs.present == 'true'
+        run: npx vercel@69.6.1 build --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - if: steps.token.outputs.present == 'true'
+        run: npx vercel@69.6.1 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - if: steps.token.outputs.present == 'true'
+        run: npx playwright install --with-deps chromium
+
+      # Runs only when every step above succeeded, so only after a successful deploy.
+      - if: steps.token.outputs.present == 'true'
+        run: SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts
