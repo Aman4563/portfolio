@@ -62,7 +62,6 @@ export function create2DRenderer(data: FieldData, palette: Palette): FieldRender
   return {
     canvas,
     kind: "2d",
-    software: false,
     resize(w, h, dpr) {
       // Setting a canvas's size clears it, even to the same value: leave an unchanged canvas (and its still frame) be.
       if (w === size.w && h === size.h && dpr === size.dpr) return;

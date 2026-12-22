@@ -94,6 +94,20 @@ describe("phonePalette", () => {
       }
     }
   });
+
+  it("draws halos, bloom and links stronger than the desktop field (the stage opacity bounds the result)", () => {
+    for (const [tokens, theme] of [
+      [DARK, "dark"],
+      [LIGHT, "light"],
+    ] as const) {
+      const base = fieldPalette(tokens, theme);
+      const p = phonePalette(base);
+      expect(p.haloAlpha).toBeGreaterThan(base.haloAlpha);
+      expect(p.bloomAlpha).toBeGreaterThan(base.bloomAlpha);
+      expect(p.linkAlpha).toBeGreaterThan(base.linkAlpha);
+      for (const a of [p.coreAlpha, p.haloAlpha, p.bloomAlpha, p.linkAlpha]) expect(a).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 describe("PHONE_FIELD", () => {

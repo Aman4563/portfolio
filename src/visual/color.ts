@@ -96,15 +96,21 @@ export function fieldPalette(t: Tokens, theme: Theme): Palette {
 /**
  * The palette for phones, where the field sits under the headline. Both themes draw "over" with each source's own
  * colour, no whitened cores and no flashes, so wherever sprites pile up the strongest pixel is one of the tokens: the
- * worst case for the text is then `over(page, token, opacity)`, whatever the overlap or the moment.
+ * worst case for the text is then `over(page, token, opacity)`, whatever the overlap, the alphas or the moment.
  */
 export function phonePalette(p: Palette): Palette {
   const flat = (c: { core: RGB; halo: RGB }) => ({ core: c.core, halo: c.core });
   const tok = (c: { core: RGB; halo: RGB }) => (p.blend === "add" ? { core: c.halo, halo: c.halo } : flat(c));
+  // The stage's opacity caps the strongest pixel, so the sprites themselves can be fuller: wider halos and clearer
+  // links make the sparse slice read as a constellation rather than a scatter of dim specks.
+  const dark = p.blend === "add";
   return {
     ...p,
     blend: "over",
     source: { lumen: tok(p.source.lumen), finresearch: tok(p.source.finresearch), project: tok(p.source.project) },
+    haloAlpha: dark ? 0.55 : 0.4,
+    bloomAlpha: dark ? 0.12 : 0.08,
+    linkAlpha: dark ? 0.5 : 0.42,
     hotMix: 0,
   };
 }

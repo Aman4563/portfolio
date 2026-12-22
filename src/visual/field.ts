@@ -143,10 +143,10 @@ export function startField(root: HTMLElement, items: FieldItem[], xyz: Float32Ar
       dimKeep = 1;
     }
     frame = narrow ? { cx: focus.x, cy: focus.y, s: focus.size } : fitFrame(w, fitH, focus, ext, haloPx(focus.size));
-    sigma = narrow ? 3.2 : clamp(frame.s * 0.0118, 3.6, 7.6);
-    core = sigma * (narrow ? 0.42 : 0.34);
+    sigma = narrow ? 4.4 : clamp(frame.s * 0.0118, 3.6, 7.6);
+    core = sigma * (narrow ? 0.4 : 0.34);
     interactive = !narrow && fineMq.matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, r.software ? 1 : narrow ? 1.5 : 2, Math.sqrt(MAX_BACKING / (w * h)));
+    const dpr = Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2, Math.sqrt(MAX_BACKING / (w * h)));
     r.resize(w, h, dpr);
     focusEl.toggleAttribute("hidden", narrow);
     return true;
