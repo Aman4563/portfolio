@@ -75,19 +75,6 @@ void main() {
 const SPRITE_FS = /* glsl */ `
 precision mediump float;
 uniform float uCoreA, uHaloA, uBloomA;
-uniform vec4 uDim[${DIM_BOXES}];
-uniform float uDimKeep;
-varying vec2 vPos;
-// The field's strength at p: dimKeep inside a dim box, easing back to 1 over DIM_SOFT px outside it.
-float dimAt(vec2 p) {
-  float m = 0.0;
-  for (int i = 0; i < ${DIM_BOXES}; i++) {
-    vec4 r = uDim[i];
-    vec2 d = max(r.xy - p, p - r.zw);
-    m = max(m, 1.0 - smoothstep(0.0, ${DIM_SOFT.toFixed(1)}, max(d.x, d.y)));
-  }
-  return mix(1.0, uDimKeep, m);
-}
 varying vec2 vPx;
 varying float vSig, vCoreR, vA;
 varying vec3 vCore, vHalo;
@@ -100,7 +87,7 @@ void main() {
   float h = min(1.0, halo + bloom);
   float a = core + h * (1.0 - core);
   vec3 rgb = vCore * core + vHalo * h * (1.0 - core);
-  gl_FragColor = vec4(rgb, a) * vA * dimAt(vPos);
+  gl_FragColor = vec4(rgb, a) * vA;
 }`;
 
 const LINE_VS = /* glsl */ `${COMMON}
@@ -140,6 +127,27 @@ void main() {
 
 const LINE_FS = /* glsl */ `
 precision mediump float;
+varying float vDist, vHw, vA;
+varying vec3 vCol;
+void main() {
+  float cov = clamp(vHw + 0.5 - abs(vDist), 0.0, 1.0);
+  gl_FragColor = vec4(vCol, 1.0) * vA * cov;
+}`;
+
+// The dim boxes are applied once to the finished field (dst *= dimAt), not per sprite: per-sprite dimming lets
+// overlapping sprites build coverage back up, so only a pass over the result bounds the field by dimKeep there.
+const DIM_VS = /* glsl */ `
+precision highp float;
+attribute vec2 aP;
+uniform vec2 uView;
+varying vec2 vPos;
+void main() {
+  vPos = vec2((aP.x + 1.0) * 0.5 * uView.x, (1.0 - aP.y) * 0.5 * uView.y);
+  gl_Position = vec4(aP, 0.0, 1.0);
+}`;
+
+const DIM_FS = /* glsl */ `
+precision highp float;
 uniform vec4 uDim[${DIM_BOXES}];
 uniform float uDimKeep;
 varying vec2 vPos;
@@ -153,11 +161,8 @@ float dimAt(vec2 p) {
   }
   return mix(1.0, uDimKeep, m);
 }
-varying float vDist, vHw, vA;
-varying vec3 vCol;
 void main() {
-  float cov = clamp(vHw + 0.5 - abs(vDist), 0.0, 1.0);
-  gl_FragColor = vec4(vCol, 1.0) * vA * cov * dimAt(vPos);
+  gl_FragColor = vec4(dimAt(vPos));
 }`;
 
 type GL = WebGLRenderingContext;
@@ -242,9 +247,11 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
   if (!gl) return null;
   let sprite: ReturnType<typeof program>;
   let line: ReturnType<typeof program>;
+  let dim: ReturnType<typeof program>;
   try {
     sprite = program(gl, SPRITE_VS, SPRITE_FS);
     line = program(gl, LINE_VS, LINE_FS);
+    dim = program(gl, DIM_VS, DIM_FS);
   } catch {
     return null;
   }
@@ -342,6 +349,7 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
 
   const rot = new Float32Array(9);
   const dimBoxes = new Float32Array(DIM_BOXES * 4);
+  const dimQuad = buf(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
   const F = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
   const setCommon = (prog: ReturnType<typeof program>, s: DrawState) => {
     const u = prog.u;
@@ -358,9 +366,6 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
     gl.uniform1f(u.uIntro, s.intro);
     gl.uniform3fv(u.uHot, pal.hot);
     gl.uniform1f(u.uHotMix, pal.hotMix);
-    for (let i = 0; i < DIM_BOXES * 4; i++) dimBoxes[i] = s.dim[i] ?? -9000;
-    gl.uniform4fv(u["uDim[0]"], dimBoxes);
-    gl.uniform1f(u.uDimKeep, s.dimKeep);
   };
 
   let lastLit = new Float32Array(0);
@@ -505,6 +510,22 @@ export function createGLRenderer(data: FieldData, palette: Palette, maxPulses: n
         bindLayout(sprite, SPRITE, pulseSpriteBuf, pulseLitBuf);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuf);
         gl.drawElements(gl.TRIANGLES, pulses * 6, gl.UNSIGNED_SHORT, 0);
+      }
+
+      // Dim boxes (phones: the emphasised words), over the finished field.
+      if (s.dim.length && s.dimKeep < 1) {
+        gl.useProgram(dim.p);
+        gl.uniform2f(dim.u.uView, size.w, size.h);
+        for (let i = 0; i < DIM_BOXES * 4; i++) dimBoxes[i] = s.dim[i] ?? -9000;
+        gl.uniform4fv(dim.u["uDim[0]"], dimBoxes);
+        gl.uniform1f(dim.u.uDimKeep, s.dimKeep);
+        gl.blendFunc(gl.ZERO, gl.SRC_ALPHA);
+        disableAll();
+        const at = dim.attr("aP");
+        gl.bindBuffer(gl.ARRAY_BUFFER, dimQuad);
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 8, 0);
+        gl.drawArrays(gl.TRIANGLE_FAN, 0, 4);
       }
     },
     dispose() {

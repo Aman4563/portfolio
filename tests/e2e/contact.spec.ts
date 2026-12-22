@@ -88,11 +88,20 @@ test("one copy click is announced in exactly one live region", async ({ page }) 
   await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
   for (const scope of ["#contact", ".hero"]) {
     await page.locator(`${scope} button[data-copy]`).click();
-    await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("Email address copied");
-    const announced = await page
-      .locator('[role="status"], [aria-live]')
-      .evaluateAll((els) => els.filter((e) => e.textContent?.trim() === "Email address copied").length);
-    expect(announced, scope).toBe(1);
+    // Which regions speak, and whether the scoped one is among them, are read in one evaluation: the message clears
+    // after 2 s, and on a busy machine two separate reads can straddle that.
+    await expect
+      .poll(
+        () =>
+          page.evaluate((sel) => {
+            const speaking = [...document.querySelectorAll('[role="status"], [aria-live]')].filter(
+              (e) => e.textContent?.trim() === "Email address copied",
+            );
+            return { count: speaking.length, scoped: speaking.includes(document.querySelector(sel)!) };
+          }, `${scope} [data-copy-status]`),
+        { message: scope },
+      )
+      .toEqual({ count: 1, scoped: true });
     await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("", { timeout: 4000 });
   }
 });
