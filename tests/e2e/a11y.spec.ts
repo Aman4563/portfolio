@@ -10,6 +10,7 @@ async function openSettled(page: Page, theme: Theme) {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.locator("[data-galaxy]")).toHaveAttribute("data-galaxy-wired", "");
+  await expect(page.locator("[data-signal]")).toHaveAttribute("data-signal-ready", "", { timeout: 15_000 });
   // client:visible islands hydrate as they scroll into view.
   for (const island of await page.locator("astro-island").all()) await island.scrollIntoViewIfNeeded();
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
@@ -79,12 +80,14 @@ test("the contrast helper composites translucent color-mix tints", async ({ page
 
 for (const theme of ["dark", "light"] as const) {
   test.describe(`${theme} theme`, () => {
-    test("axe finds no violations", async ({ page }) => {
-      await openSettled(page, theme);
-      const result = await new AxeBuilder({ page }).analyze();
-      const report = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 6).join(" | ")}`);
-      expect(report).toEqual([]);
-    });
+    for (const width of [1280, 390])
+      test(`axe finds no violations (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+        await openSettled(page, theme);
+        const result = await new AxeBuilder({ page }).analyze();
+        const report = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 6).join(" | ")}`);
+        expect(report).toEqual([]);
+      });
 
     test("text axe cannot decide (on tints and layered backgrounds) still meets 4.5:1", async ({ page }) => {
       await openSettled(page, theme);
@@ -132,9 +135,10 @@ test("a skip link is the first Tab stop and moves focus to #main", async ({ page
   await expect(page.locator("#main")).toBeFocused();
 });
 
-test("Tab reaches the nav, hero buttons, every tile button, the galaxy list toggle, the summary button and the footer links", async ({ page }) => {
+test("Tab reaches the nav, hero buttons, the commit signal, every tile button, the galaxy list toggle, the summary button and the footer links", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-galaxy]")).toHaveAttribute("data-galaxy-wired", "");
+  await expect(page.locator("[data-signal]")).toHaveAttribute("data-signal-ready", "", { timeout: 15_000 });
   // Label every stop the test needs, in the order a keyboard user should meet them.
   const expected = await page.evaluate(() => {
     const groups: [string, string][] = [
@@ -142,8 +146,9 @@ test("Tab reaches the nav, hero buttons, every tile button, the galaxy list togg
       ["nav", "header nav a"],
       ["summary", "#summary-open"],
       ["hero", ".hero .ctas a"],
-      ["galaxy-toggle", "[data-galaxy-toggle]"],
+      ["signal", "[data-signal-scrub]"],
       ["tile", "#runs .tile .tile-actions a"],
+      ["galaxy-toggle", "[data-galaxy-toggle]"],
       ["footer", "footer a"],
     ];
     const keys: string[] = [];

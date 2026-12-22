@@ -1,0 +1,88 @@
+---
+// The embedding galaxy, moved out of the hero into a block of its own below Runs. Galaxy.astro is unchanged: tabs,
+// legend, List view and the lazy three.js hand-over all come with it.
+import Galaxy from "./Galaxy.astro";
+import { loadGalaxy } from "../lib/content.ts";
+import { SOURCE_LABEL } from "../scripts/galaxy-colors.ts";
+
+const g = loadGalaxy();
+const c = g.provenance.counts;
+---
+
+<section class="kmap" id="knowledge-map" aria-labelledby="knowledge-map-title">
+  <div class="kmap-copy">
+    <p class="kicker" data-src="ui">KNOWLEDGE MAP</p>
+    <h2 id="knowledge-map-title" data-src="galaxy">What I write, <em>by meaning.</em></h2>
+    <p class="kmap-lede" data-src="galaxy">
+      {`${g.items.length} documents from my repos, embedded and laid out in 3D so related ideas sit together.`}
+    </p>
+    <ul class="kmap-sources" data-src="galaxy">
+      <li><b>{c.lumen}</b> {SOURCE_LABEL.lumen.toLowerCase()}</li>
+      <li><b>{c.finresearch}</b> finresearch experiments and design notes</li>
+      <li><b>{c.project}</b> project README sections</li>
+    </ul>
+    <p class="kmap-hint" data-src="ui">Drag to orbit, hover a point for its title, or open the list.</p>
+  </div>
+  <div class="kmap-galaxy" data-galaxy-slot data-src="galaxy">
+    <Galaxy />
+  </div>
+</section>
+
+<style>
+  .kmap {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 56px;
+    align-items: center;
+    padding: 88px 0 24px;
+  }
+  .kmap h2 {
+    font-size: clamp(28px, 5vw, 38px);
+  }
+  .kmap-lede {
+    max-width: 44ch;
+    margin: 16px 0 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .kmap-sources {
+    display: grid;
+    gap: 6px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font: 12.5px/1.5 var(--mono);
+  }
+  .kmap-sources b {
+    display: inline-block;
+    min-width: 3.2ch;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .kmap-hint {
+    margin: 22px 0 0;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  /* The galaxy fills this fixed square, so mounting it, or opening the list, moves nothing. */
+  .kmap-galaxy {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 1 / 1;
+    justify-self: end;
+  }
+  @media (max-width: 900px) {
+    .kmap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding-top: 64px;
+    }
+    .kmap-galaxy {
+      max-width: 420px;
+      justify-self: center;
+    }
+  }
+</style>

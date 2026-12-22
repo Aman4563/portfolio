@@ -1,4 +1,4 @@
-// Render loop and pointer interaction shared by the 2D and WebGL renderers of the hero galaxy.
+// Render loop and pointer interaction shared by the 2D and WebGL renderers of the embedding galaxy (Knowledge map).
 
 /** What a renderer (three.js or 2D canvas) must provide. Coordinates are CSS pixels relative to the canvas. */
 export interface Renderer {

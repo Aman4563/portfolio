@@ -1,6 +1,6 @@
 ---
 import NowLine from "../islands/NowLine.tsx";
-import Galaxy from "./Galaxy.astro";
+import CommitSignal from "../visual/CommitSignal.astro";
 import { loadGithub, loadPolicy, loadRepos, loadResume } from "../lib/content.ts";
 import { feedCommits } from "../lib/github.ts";
 
@@ -38,9 +38,9 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
       )
     }
   </div>
-  <div class="hero-galaxy" data-galaxy-slot data-src="galaxy">
-    <Galaxy />
-  </div>
+  <!-- Full-bleed, behind the copy: real daily commits per repo (src/visual/CommitSignal.astro). After the copy in the
+       DOM, so its keyboard readout comes after the hero's links in the Tab order. -->
+  <CommitSignal />
 </section>
 
 <script>
@@ -51,25 +51,48 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
 </script>
 
 <style>
+  /* The copy and the signal share one grid cell, so the signal starts at the hero's top whatever its DOM order. The
+     hero is not positioned on purpose: the signal's full-bleed frame takes the page's width (inside any scrollbar)
+     from the initial containing block, and its height from --hero-h. The copy sits above it. */
   .hero {
+    --hero-h: clamp(660px, calc(100svh - 65px), 840px);
+    --hero-pt: 104px;
     display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 48px;
-    align-items: center;
-    padding: 72px 0 40px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: var(--hero-h);
+    padding: var(--hero-pt) 0 56px;
   }
-  .hero > * {
-    min-width: 0;
+  .hero > :global(*) {
+    grid-area: 1 / 1;
+  }
+  /* The signal's static position is below the padding: pull it back to the hero's top edge. */
+  .hero :global(.sig) {
+    --sig-h: var(--hero-h);
+    --sig-top: calc(-1 * var(--hero-pt));
+  }
+  .hero-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 660px;
   }
   .hero-kicker {
     text-transform: uppercase;
   }
+  /* The headline carries a soft halo in the page colour, so where the signal runs behind it (on phones) the letters
+     keep their contrast against what is directly around them. On a plain background it is invisible. */
   .hero :global(h1) {
     margin: 18px 0 20px;
+    text-shadow:
+      0 0 1px var(--bg),
+      0 0 2px var(--bg),
+      0 0 6px var(--bg),
+      0 0 14px var(--bg),
+      0 0 28px var(--bg);
   }
   .hero :global(h1 em) {
     font-style: italic;
-    color: var(--blue);
+    color: var(--hero-em, var(--blue));
   }
   .lede {
     max-width: 540px;
@@ -170,24 +193,21 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     vertical-align: -2px;
     background: var(--blue);
   }
-  /* The galaxy island fills this fixed square, so mounting it causes no layout shift. */
-  .hero-galaxy {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    aspect-ratio: 1 / 1;
-    justify-self: center;
+  @media (max-width: 1100px) {
+    .hero-copy {
+      max-width: 560px;
+    }
   }
   @media (max-width: 900px) {
     .hero :global(.now-line) {
       min-height: 8em;
     }
     .hero {
-      grid-template-columns: 1fr;
-      padding-top: 44px;
+      --hero-pt: 44px;
+      min-height: 0;
     }
-    .hero-galaxy {
-      max-width: 360px;
+    .hero-copy {
+      max-width: none;
     }
   }
 </style>

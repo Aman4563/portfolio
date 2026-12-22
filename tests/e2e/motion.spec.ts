@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { INTRO_MS } from "../../src/visual/signal-time";
 
 // The motion layer starts after load, at idle, and marks <html data-motion="on"> once it has run.
 const motionReady = (page: Page) => expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 20_000 });
@@ -83,7 +84,8 @@ test("count-up ends at real value", async ({ page }) => {
 });
 
 test("a stat already in view at init stays as rendered", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Tall enough that the stats strip is in view below the full-height hero.
+  await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto("/");
   const stop = await startSampler(
     page,
@@ -355,56 +357,64 @@ test("the glow pauses while the tab is hidden", async ({ page }) => {
   await expect.poll(state).toBe("running");
 });
 
-/** Records, from the first script on the page, when the galaxy reported ready (performance.now(), 0 if never). */
-const watchGalaxyReady = () => {
-  const w = window as unknown as { __galaxyReady: number };
-  w.__galaxyReady = 0;
+/** Records, from the first script on the page, when the hero's commit signal reported ready (performance.now(), 0 if never). */
+const watchSignalReady = () => {
+  const w = window as unknown as { __signalReady: number };
+  w.__signalReady = 0;
   new MutationObserver(() => {
-    if (!w.__galaxyReady && document.querySelector("[data-galaxy-ready]")) w.__galaxyReady = performance.now();
-  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready"] });
+    if (!w.__signalReady && document.querySelector("[data-signal-ready]")) w.__signalReady = performance.now();
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-signal-ready"] });
 };
 const motionChunkStart = (page: Page) =>
   page.evaluate(() => {
     const e = performance.getEntriesByType("resource").find((r) => /\/_astro\/motion\.[^/]+\.js$/.test(r.name));
     return e ? e.startTime : -1;
   });
+const signalReadyAt = (page: Page) => page.evaluate(() => (window as unknown as { __signalReady: number }).__signalReady);
 
+// The motion gate (src/layouts/Base.astro) is keyed to the hero's commit signal: it was keyed to the hero galaxy until
+// the galaxy moved below Runs. The grace is the signal's write-on (INTRO_MS).
 test.describe("start", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
   const loadEnd = (page: Page) =>
     page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd);
 
-  test("the motion chunk is fetched only after the galaxy's first seconds", async ({ page }) => {
-    await page.addInitScript(watchGalaxyReady);
+  test("the motion chunk is fetched only after the signal has written itself on", async ({ page }) => {
+    await page.addInitScript(watchSignalReady);
     await page.goto("/");
     await motionReady(page);
-    const ready = await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady);
+    const ready = await signalReadyAt(page);
     expect(ready).toBeGreaterThan(0);
-    expect(await motionChunkStart(page)).toBeGreaterThanOrEqual(ready + 1900);
+    expect(await motionChunkStart(page)).toBeGreaterThanOrEqual(ready + INTRO_MS - 100);
   });
 
-  test("a galaxy with no data lets motion start straight away", async ({ page }) => {
-    await page.addInitScript(watchGalaxyReady);
+  test("a signal that cannot draw lets motion start straight away", async ({ page }) => {
+    await page.addInitScript(watchSignalReady);
     await page.route("/", async (route) => {
       const res = await route.fetch();
-      const html = (await res.text()).replace(/(<script type="application\/json" data-galaxy-points[^>]*>)[\s\S]*?(<\/script>)/, "$1[]$2");
+      const html = (await res.text()).replace(/(<script type="application\/json" data-signal-data[^>]*>)[\s\S]*?(<\/script>)/, "$1$2");
       await route.fulfill({ response: res, body: html });
     });
     await page.goto("/");
-    await expect(page.locator('.hero-galaxy [data-galaxy-mode="none"]')).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator('.hero [data-signal-mode="none"]')).toHaveCount(1, { timeout: 15_000 });
     await motionReady(page);
-    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(await signalReadyAt(page)).toBe(0);
     expect(await motionChunkStart(page)).toBeLessThan((await loadEnd(page)) + 8000);
   });
 
-  test("motion still starts when the galaxy script never runs", async ({ page }) => {
+  test("motion still starts when the signal script never runs", async ({ page }) => {
     test.setTimeout(60_000);
-    await page.addInitScript(watchGalaxyReady);
-    await page.route(/\/_astro\/Galaxy\.astro_astro_type_script[^/]*\.js$/, (route) => route.abort());
+    await page.addInitScript(watchSignalReady);
+    let blocked = 0;
+    await page.route(/\/_astro\/CommitSignal\.astro_astro_type_script[^/]*\.js$/, (route) => {
+      blocked++;
+      return route.abort();
+    });
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "on", { timeout: 40_000 });
-    expect(await page.evaluate(() => (window as unknown as { __galaxyReady: number }).__galaxyReady)).toBe(0);
+    expect(blocked).toBeGreaterThan(0);
+    expect(await signalReadyAt(page)).toBe(0);
     expect(await motionChunkStart(page)).toBeGreaterThanOrEqual((await loadEnd(page)) + 11_000);
   });
 });

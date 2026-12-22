@@ -108,6 +108,12 @@ test("one timer drives each clock", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#contact [data-clock]")).toHaveText(/^\d\d:\d\d$/);
+  // Read the clocks where a visitor sees both: at Contact, under the sticky header. The fake clock fires animation
+  // frames back to back with no display to pace them, so the hero's commit signal, left on screen, would draw some
+  // 1,900 frames in software inside runFor; off screen, its loop is paused.
+  await page.locator("#contact").scrollIntoViewIfNeeded();
+  await expect(page.locator(".hero .sig-stage")).not.toBeInViewport();
+  await page.waitForTimeout(300);
   await page.evaluate(() => {
     const w = window as unknown as { __writes: Record<string, number> };
     w.__writes = {};

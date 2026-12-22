@@ -72,18 +72,20 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
-    <!-- Decoration only: dot grid and a slow blue glow, behind everything (src/styles/global.css). -->
-    <div class="bg" aria-hidden="true"><div class="bg-glow"></div></div>
+    <!-- Decoration only, behind everything (src/styles/global.css): drifting glows, a lit dot grid, film grain. -->
+    <div class="bg" aria-hidden="true"><div class="bg-aura a"></div><div class="bg-aura b"></div><div class="bg-glow"></div><div class="bg-spot" data-bg-spot><i></i></div></div>
     <slot />
     <script>
       // The motion layer is an enhancement, never fetched under reduced motion. Its chunk is not even requested until
-      // the hero galaxy has had its first seconds on screen: on a busy CPU, fetching and starting it alongside the
-      // galaxy's first frames starves them. Then it waits for idle. A galaxy with no data says so (mode "none") and
-      // motion starts at once; a page without a galaxy starts at idle after load; a timer covers a galaxy script that
-      // never ran. The grace outlasts the first second as an observer sees it (up to about 1.5 s after ready, measured
-      // under load), and the timer outlasts the slowest ready seen under heavy load (about 9.6 s after load).
+      // the hero's commit signal has written itself on: fetching and starting the layer alongside the signal's first
+      // frames would compete with them on a busy CPU. Then it waits for idle. The gate is keyed to the signal (it was
+      // keyed to the hero galaxy until the galaxy moved below Runs): it starts SIGNAL_GRACE after the signal reports
+      // ready, which is the length of its write-on (INTRO_MS in src/visual/signal-time.ts). A signal that cannot draw
+      // (no data, no canvas) says so with mode "none" and motion starts at once; a page without a signal starts at
+      // idle after load; a timer covers a signal script that never ran.
       import { prefersReducedMotion } from "../lib/motion-pref.ts";
-      const GALAXY_GRACE = 2000; // ms after the galaxy reports ready
+      import { INTRO_MS } from "../visual/signal-time.ts";
+      const SIGNAL_GRACE = INTRO_MS; // ms after the signal reports ready
       const FALLBACK = 12000; // ms after load
       let begun = false;
       const begin = () => {
@@ -94,25 +96,30 @@ const person = personJsonLd(resume, new URL("/", Astro.site).href);
         else setTimeout(go, 300); // Safari before 18 has no requestIdleCallback
       };
       const afterLoad = () => {
-        if (!document.querySelector("[data-galaxy]")) return begin();
+        if (!document.querySelector("[data-signal]")) return begin();
         const state = () =>
-          document.querySelector("[data-galaxy-ready]") ? "ready" : document.querySelector('[data-galaxy-mode="none"]') ? "none" : "";
+          document.querySelector("[data-signal-ready]") ? "ready" : document.querySelector('[data-signal-mode="none"]') ? "none" : "";
         const fallback = setTimeout(begin, FALLBACK);
         const settle = (s: string) => {
           if (!s) return;
           watch.disconnect();
           clearTimeout(fallback);
-          if (s === "ready") setTimeout(begin, GALAXY_GRACE);
+          if (s === "ready") setTimeout(begin, SIGNAL_GRACE);
           else begin();
         };
         const watch = new MutationObserver(() => settle(state()));
-        watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-galaxy-ready", "data-galaxy-mode"] });
+        watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-signal-ready", "data-signal-mode"] });
         settle(state());
       };
       if (!prefersReducedMotion()) {
         if (document.readyState === "complete") afterLoad();
         else addEventListener("load", afterLoad, { once: true });
       }
+      // The background grid's pointer light: tiny, and independent of the motion layer.
+      import { initSpotlight } from "../visual/bg-spotlight.ts";
+      const spot = () => initSpotlight(document);
+      if (document.readyState === "complete") spot();
+      else addEventListener("load", spot, { once: true });
     </script>
   </body>
 </html>

@@ -28,8 +28,8 @@ current.
   notice and skip the deploy, and the daily scheduled run fails, so GitHub emails the owner.
 - **Keeping the daily run alive.** GitHub disables scheduled workflows in public repos after 60 days without repo
   activity. If that happens, re-enable the Deploy workflow on the repo's Actions tab.
-- **`public/galaxy.json`** is the embedding map in the hero. It is rebuilt by hand with `npm run galaxy` (see below)
-  and committed.
+- **`public/galaxy.json`** is the embedding map in the Knowledge map block below Runs. It is rebuilt by hand with
+  `npm run galaxy` (see below) and committed.
 
 ## Commands
 

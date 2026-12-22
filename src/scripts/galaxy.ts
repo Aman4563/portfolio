@@ -1,4 +1,4 @@
-// Hero galaxy, framework-free. The tabs, legend and List view are server-rendered by Galaxy.astro; this wires them,
+// The embedding galaxy (Knowledge map block), framework-free. The tabs, legend and List view are server-rendered by Galaxy.astro; this wires them,
 // paints a 2D canvas at idle after load, and swaps in three.js only once the visitor reaches for the stage.
 import type { GalaxySource } from "../lib/schema.ts";
 import { prefersReducedMotion } from "../lib/motion-pref.ts";

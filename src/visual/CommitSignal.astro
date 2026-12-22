@@ -1,0 +1,103 @@
+---
+// The hero's commit signal: one luminous band per allowlisted repo, shaped by its real daily commits over the
+// Activity heatmap's 12-month window (data/github.json). The server renders a complete static frame (SVG), the
+// caption, the legend and the month axis; src/visual/signal-field.ts adds the moving strands, the playhead, today's
+// pulse and the hover and keyboard readout on a canvas after load.
+import { loadGithub, loadRepos } from "../lib/content.ts";
+import { buildSignal, envelope, level } from "./signal.ts";
+import { bandPath, lanes, UNITS_PER_DAY, VB_H } from "./signal-geometry.ts";
+import "./signal.css";
+
+const gh = loadGithub();
+const sig = buildSignal(gh.commits, loadRepos().map((r) => r.name), new Date(gh.fetchedAt));
+const n = sig.days.length;
+const L = lanes(sig.channels.length);
+const PER_DAY = 2;
+const VB_W = (n - 1) * UNITS_PER_DAY;
+const fmt = (v: number) => v.toLocaleString("en-US");
+
+const channels = sig.channels.map((c, i) => {
+  const env = envelope(c.counts.map((v) => level(v, sig.max)), PER_DAY);
+  return { ...c, i, base: L.base[i], band: bandPath(env, PER_DAY, L.base[i], L.amp) };
+});
+// First and last active day of any channel: where the canvas draws strands and the pointer can read days.
+const active = sig.days.map((_, d) => sig.channels.some((c) => c.counts[d] > 0));
+const first = Math.max(0, active.indexOf(true));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const months = sig.days
+  .map((d, i) => ({ d, i }))
+  .filter(({ d, i }) => d.endsWith("-01") && i > 6)
+  .map(({ d, i }) => ({ i, f: i / (n - 1), label: MONTHS[Number(d.slice(5, 7)) - 1] }));
+// The client gets only what it draws: the window start and each channel's non-zero days.
+const data = JSON.stringify({
+  start: sig.days[0],
+  n,
+  max: sig.max,
+  ch: sig.channels.map((c) => ({ repo: c.repo, c: c.counts.flatMap((v, d) => (v > 0 ? [[d, v]] : [])) })),
+});
+const pct = (f: number) => `${Math.round(f * 100000) / 1000}%`;
+---
+
+<div class="sig" data-signal data-src="github" style={`--sig-first: ${(first / (n - 1)).toFixed(4)}; --sig-mid: ${pct((first + n - 1) / 2 / (n - 1))}`}>
+  <div class="sig-frame">
+    <div class="sig-stage" aria-hidden="true">
+      <div class="sig-plot" data-signal-plot>
+        <div class="sig-aura"></div>
+        <svg class="sig-static" viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="none" focusable="false">
+          <defs>
+            {
+              channels.map((c) => (
+                <linearGradient id={`sig-g${c.i}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={c.base - L.amp} y2={c.base + L.amp}>
+                  <stop offset="0" style={`stop-color: var(--sig-c${c.i}); stop-opacity: 0`} />
+                  <stop offset="0.5" style={`stop-color: var(--sig-c${c.i}); stop-opacity: var(--sig-fill)`} />
+                  <stop offset="1" style={`stop-color: var(--sig-c${c.i}); stop-opacity: 0`} />
+                </linearGradient>
+              ))
+            }
+            </defs>
+          <g>
+            {
+              channels.map((c) => (
+                <g class={`sig-ch c${c.i}`}>
+                  <path class="sig-base" d={`M0 ${c.base}H${VB_W}`} />
+                  {c.band && <path class="sig-band" d={c.band} fill={`url(#sig-g${c.i})`} />}
+                  {c.band && <path class="sig-edge" d={c.band} />}
+                </g>
+              ))
+            }
+          </g>
+        </svg>
+        <div class="sig-axis">
+          {months.map((m) => <span data-m={m.i} style={`left: ${pct(m.f)}`}>{m.label}</span>)}
+          <span class="sig-today" style="left: 100%">Today</span>
+        </div>
+        <div class="sig-head" data-signal-head></div>
+        <p class="sig-readout" data-signal-readout hidden></p>
+      </div>
+    </div>
+    <div class="sig-scrub" data-signal-scrub aria-label="Commits per day, by repo, over the last 12 months"></div>
+    <div class="sig-key">
+      <p class="sig-caption">12 months of commits, by repo <span>· log scale</span></p>
+      <ul class="sig-legend">
+        {
+          channels.map((c) => (
+            <li>
+              <i class={`c${c.i}`} aria-hidden="true" />
+              {c.repo} <b>{fmt(c.total)}</b>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+  <script type="application/json" data-signal-data is:inline set:html={data} />
+</div>
+
+<script>
+  import { initSignal } from "./signal-field.ts";
+  // After the first paint, once the page has loaded: the static frame above is already on screen.
+  const go = () =>
+    requestAnimationFrame(() => setTimeout(() => document.querySelectorAll<HTMLElement>("[data-signal]").forEach(initSignal), 0));
+  if (document.readyState === "complete") go();
+  else addEventListener("load", go, { once: true });
+</script>

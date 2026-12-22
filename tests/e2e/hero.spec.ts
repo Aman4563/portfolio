@@ -31,7 +31,10 @@ test("buttons and chips", async ({ page }) => {
   await expect(hero.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute("href", resume.linkedin);
   await expect(hero.getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", resume.github);
   await expect(hero).toContainText("Open to new roles");
-  await expect(page.locator("[data-galaxy-slot]")).toHaveCount(1);
+  // The hero's visual is the commit signal; the galaxy moved to the Knowledge map block below Runs.
+  await expect(hero.locator("[data-signal]")).toHaveCount(1);
+  await expect(hero.locator("[data-galaxy-slot]")).toHaveCount(0);
+  await expect(page.locator("#knowledge-map [data-galaxy-slot]")).toHaveCount(1);
 });
 
 test("now line survives blocked api.github.com", async ({ page }) => {

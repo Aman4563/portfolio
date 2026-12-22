@@ -4,6 +4,7 @@ import TopBar from "../components/TopBar.astro";
 import Hero from "../components/Hero.astro";
 import Stats from "../components/Stats.astro";
 import Runs from "../components/Runs.astro";
+import KnowledgeMap from "../components/KnowledgeMap.astro";
 import Activity from "../components/Activity.astro";
 import OpenSource from "../components/OpenSource.astro";
 import Experience from "../components/Experience.astro";
@@ -29,6 +30,7 @@ const description = `${r.name}, ${r.title} at ${r.company.name}, ${r.location}. 
     <Hero />
     <Stats />
     <Runs index={at.get("runs")!} />
+    <KnowledgeMap />
     {at.has("activity") && <Activity index={at.get("activity")!} />}
     {at.has("open-source") && <OpenSource index={at.get("open-source")!} />}
     <Experience index={at.get("experience")!} />

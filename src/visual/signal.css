@@ -1,0 +1,301 @@
+/* The hero's commit signal (src/visual/CommitSignal.astro, src/visual/signal-field.ts). Dark is luminous phosphor on
+   black, drawn additively; light is fine ink on paper, drawn normally with deeper tints of the same hues. */
+:root,
+:root[data-theme="dark"] {
+  --sig-c0: #7dd3fc; /* sky (--blue) */
+  --sig-c1: #5eead4; /* teal, between blue and pass */
+  --sig-c2: #38bdf8; /* deeper sky */
+  --sig-c3: #86efac; /* pass */
+  --sig-fill: 0.13;
+  --sig-edge: 0.5;
+  --sig-base: 0.42;
+  --sig-blend: lighter;
+  --sig-aura-a: rgb(94 234 212 / 0.075);
+  --sig-aura-b: rgb(56 189 248 / 0.09);
+}
+:root[data-theme="light"] {
+  --sig-c0: #0369a1;
+  --sig-c1: #0f766e;
+  --sig-c2: #0284c7;
+  --sig-c3: #137036;
+  --sig-fill: 0.1;
+  --sig-edge: 0.45;
+  --sig-base: 0.38;
+  --sig-blend: source-over;
+  --sig-aura-a: rgb(45 212 191 / 0.1);
+  --sig-aura-b: rgb(56 189 248 / 0.12);
+}
+
+/* .sig is an unpositioned box of no height at the top of its host; the host sets --sig-top to pull it up to its own
+   top edge (past its padding). The frame inside is absolute with no positioned ancestor, so left/right 0 are the page's
+   edges (inside any scrollbar) and its top is .sig's top (the static position). The stage clips everything that would
+   cross the window edge. */
+.sig {
+  --gutter: 32px;
+  /* Today sits on the content's right edge. */
+  --x1: calc(50% + min(50%, 600px) - var(--gutter));
+  --span: var(--x1);
+  margin-top: var(--sig-top, 0px);
+  pointer-events: none;
+}
+.sig-frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--sig-h, 780px);
+  z-index: 0;
+}
+/* No mask on the stage itself: a mask over the animating canvas would make every frame re-composite the whole
+   stage. The static frame carries its own fades, and the canvas is a layer of its own. */
+.sig-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sig-plot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--x1) - var(--span));
+  width: var(--span);
+}
+/* Ambient light behind the busy end of the year, so the bands sit in a glow rather than on the bare page. */
+.sig-aura {
+  position: absolute;
+  top: 50%;
+  left: var(--sig-mid);
+  width: min(1100px, 90vw);
+  aspect-ratio: 1.35;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(closest-side at 42% 52%, var(--sig-aura-a), transparent),
+    radial-gradient(closest-side at 64% 44%, var(--sig-aura-b), transparent);
+}
+/* The baselines emerge to the right of the copy (the left 42% of the year is nearly transparent), and the frame fades
+   out at its top and bottom edges. */
+.sig-static {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.05) 42%, #000 68%),
+    linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.05) 42%, #000 68%),
+    linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+.sig-ch path {
+  vector-effect: non-scaling-stroke;
+}
+.sig-base {
+  fill: none;
+  stroke-width: 1;
+  stroke-opacity: var(--sig-base);
+}
+.sig-edge {
+  fill: none;
+  stroke-width: 1;
+  stroke-opacity: var(--sig-edge);
+  stroke-linejoin: round;
+}
+.sig-ch.c0 .sig-base, .sig-ch.c0 .sig-edge { stroke: var(--sig-c0); }
+.sig-ch.c1 .sig-base, .sig-ch.c1 .sig-edge { stroke: var(--sig-c1); }
+.sig-ch.c2 .sig-base, .sig-ch.c2 .sig-edge { stroke: var(--sig-c2); }
+.sig-ch.c3 .sig-base, .sig-ch.c3 .sig-edge { stroke: var(--sig-c3); }
+/* Once the canvas draws the strands, the static outline steps back to a glow underneath them. */
+.sig[data-signal-ready] .sig-edge {
+  stroke-opacity: calc(var(--sig-edge) * 0.35);
+  transition: stroke-opacity 0.9s ease;
+}
+
+.sig-canvas {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  will-change: transform;
+}
+.sig[data-signal-ready] .sig-canvas {
+  opacity: 1;
+}
+
+.sig-axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7%;
+  height: 14px;
+  color: var(--muted);
+  font: 10.5px/14px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 42%, #000 66%);
+  mask-image: linear-gradient(90deg, transparent 0, transparent 42%, #000 66%);
+}
+.sig-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.sig-axis .sig-today {
+  color: var(--text);
+  transform: translateX(-100%);
+}
+
+/* Playhead: a hairline and a soft beam, moved with transform only. */
+.sig-head {
+  position: absolute;
+  top: 12%;
+  bottom: 22%;
+  left: 0;
+  width: 1px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--blue) 70%, transparent) 30%, color-mix(in srgb, var(--blue) 70%, transparent) 70%, transparent);
+  will-change: transform, opacity;
+}
+.sig-head::before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: -60px;
+  width: 120px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--blue) 12%, transparent), transparent);
+}
+.sig-axis span.is-lit {
+  color: var(--blue);
+}
+
+.sig-readout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 5px 9px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  font: 11.5px/1.3 var(--mono);
+  white-space: nowrap;
+  will-change: transform;
+}
+.sig-readout[hidden] {
+  display: none;
+}
+.sig-readout i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+/* The pointer and keyboard surface: the active part of the year, right of the copy. */
+.sig-scrub {
+  position: absolute;
+  top: 13%;
+  bottom: 21%;
+  left: calc(var(--x1) - var(--span) + var(--span) * var(--sig-first) - 28px);
+  right: calc(100% - var(--x1) - 16px);
+  border-radius: 14px;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.sig-scrub:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.sig-key {
+  position: absolute;
+  right: calc(100% - var(--x1));
+  bottom: calc(7% + 26px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  color: var(--muted);
+  font: 11px/1.4 var(--mono);
+  pointer-events: auto;
+}
+.sig-caption {
+  margin: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sig-caption span {
+  color: var(--muted);
+  opacity: 0.85;
+}
+.sig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-legend b {
+  color: var(--text);
+  font-weight: 500;
+}
+.sig-legend i,
+.sig-readout i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.sig-legend .c0, .sig-readout .c0 { background: var(--sig-c0); }
+.sig-legend .c1, .sig-readout .c1 { background: var(--sig-c1); }
+.sig-legend .c2, .sig-readout .c2 { background: var(--sig-c2); }
+.sig-legend .c3, .sig-readout .c3 { background: var(--sig-c3); }
+
+@media (max-width: 900px) {
+  .sig {
+    --gutter: 20px;
+    /* Zoomed: the phone shows the busy end of the year behind the headline. */
+    --span: calc(var(--x1) * 2.4);
+    /* Behind the headline only: the kicker above and the lede below stay on the plain page. */
+    margin-top: calc(var(--sig-top, 0px) + 52px);
+  }
+  /* Reduced intensity: with the headline's halo, the letters keep 4.5:1 against the strands where they cross. */
+  .sig-frame {
+    height: 280px;
+    opacity: 0.34;
+  }
+  .sig-scrub,
+  .sig-key,
+  .sig-axis,
+  .sig-head,
+  .sig-readout {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sig-canvas,
+  .sig[data-signal-ready] .sig-edge {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .sig-stage {
+    display: none;
+  }
+}
+@media print {
+  .sig-stage,
+  .sig-scrub {
+    display: none !important;
+  }
+}

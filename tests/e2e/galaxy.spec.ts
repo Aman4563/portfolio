@@ -6,15 +6,22 @@ const galaxy = JSON.parse(readFileSync("public/galaxy.json", "utf8")) as {
   items: { title: string; url: string }[];
 };
 const titles = new Set(galaxy.items.map((i) => i.title));
-const root = (page: Page) => page.locator(".hero-galaxy .galaxy");
-const stage = (page: Page) => page.locator(".hero-galaxy .galaxy-stage");
+// The galaxy lives in the Knowledge map block below Runs (src/components/KnowledgeMap.astro).
+const root = (page: Page) => page.locator(".kmap-galaxy .galaxy");
+const stage = (page: Page) => page.locator(".kmap-galaxy .galaxy-stage");
 const THREE_CHUNK = /\/_astro\/(galaxy-webgl|three)[^/]*\.js/;
 // The entry chunk that wires the controls and paints the canvas (case-sensitive: never matches galaxy-webgl).
 const GALAXY_CHUNK = /\/_astro\/Galaxy\.astro_[^/]*\.js$/;
 const threeRequests = (urls: string[]) => urls.filter((u) => THREE_CHUNK.test(u));
 
 async function ready(page: Page) {
-  await expect(page.locator(".hero-galaxy [data-galaxy-ready]")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".kmap-galaxy [data-galaxy-ready]")).toHaveCount(1, { timeout: 15_000 });
+}
+
+/** Brings the galaxy on screen. It sits far below the hero, so the hero's own frame loop is off screen (paused) here. */
+async function toGalaxy(page: Page) {
+  await page.locator("[data-galaxy-slot]").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(100);
 }
 
 /** Counts requestAnimationFrame calls from the first script on the page. */
@@ -54,17 +61,23 @@ async function painted(page: Page) {
 
 /** Moves the pointer onto an empty corner of the stage: enters it without hovering a point. */
 async function enterStage(page: Page) {
+  await toGalaxy(page);
   const b = (await stage(page).boundingBox())!;
   await page.mouse.move(b.x + 4, b.y + 4);
 }
 
-test("a 2D canvas paints first, inside the hero slot", async ({ page }) => {
+test("a 2D canvas paints first, inside the Knowledge map slot below Runs", async ({ page }) => {
   await page.goto("/");
   await ready(page);
-  await expect(page.locator(".hero-galaxy canvas")).toHaveCount(1);
-  await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+  await expect(page.locator(".hero [data-galaxy-slot]")).toHaveCount(0);
+  await expect(page.locator("#knowledge-map [data-galaxy-slot]")).toHaveCount(1);
+  // Right after Runs in the page.
+  expect(await page.locator("#knowledge-map").evaluate((el) => el.previousElementSibling?.id)).toBe("runs");
+  await toGalaxy(page);
+  await expect(page.locator(".kmap-galaxy canvas")).toHaveCount(1);
+  await expect(page.locator(".kmap-galaxy canvas")).toBeVisible();
   await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
-  await expect(page.locator(".hero-galaxy canvas")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator(".kmap-galaxy canvas")).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator("[data-galaxy-slot]")).not.toHaveAttribute("aria-hidden", /.*/);
   await expect(root(page)).toContainText("UMAP to 3D, axes rescaled");
 });
@@ -90,7 +103,7 @@ test.describe("handover", () => {
     expect(before.n).toBeGreaterThan(500);
     await enterStage(page);
     await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
-    await expect(page.locator(".hero-galaxy canvas")).toHaveCount(1);
+    await expect(page.locator(".kmap-galaxy canvas")).toHaveCount(1);
     const after = await painted(page);
     expect(Math.abs(after.n - before.n) / before.n).toBeLessThan(0.15);
     expect(Math.abs(after.x - before.x)).toBeLessThan(4);
@@ -117,7 +130,7 @@ test("list view shows every item as keyboard-reachable links", async ({ page }) 
   expect(await first.getAttribute("href")).toMatch(/^https:\/\/github\.com\/Aman4563\/[^/]+\/blob\/[0-9a-f]{40}\//);
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
-  // The list scrolls inside the fixed box: the hero does not grow.
+  // The list scrolls inside the fixed box: the Knowledge map block does not grow.
   const box = await page.locator("[data-galaxy-slot]").boundingBox();
   await toggle.click();
   expect(await page.locator("[data-galaxy-slot]").boundingBox()).toEqual(box);
@@ -129,13 +142,13 @@ test("the list is server-rendered and works without JavaScript", async ({ browse
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL });
   const page = await context.newPage();
   await page.goto("/");
-  const links = page.locator(".hero-galaxy [data-galaxy-list] a");
+  const links = page.locator(".kmap-galaxy [data-galaxy-list] a");
   await expect(links).toHaveCount(galaxy.items.length);
   await expect(links.first()).toBeVisible();
-  await expect(page.locator(".hero-galaxy canvas")).toHaveCount(0);
+  await expect(page.locator(".kmap-galaxy canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "List view" })).toBeHidden();
   // With no working tabs there is no tab panel: a plain, unfocusable container.
-  const panel = page.locator(".hero-galaxy .galaxy-panel");
+  const panel = page.locator(".kmap-galaxy .galaxy-panel");
   for (const a of ["role", "aria-labelledby", "tabindex"]) await expect(panel).not.toHaveAttribute(a, /.*/);
   await context.close();
 
@@ -153,10 +166,10 @@ test("the list is server-rendered and works without JavaScript", async ({ browse
   );
   await bare.goto("/");
   await expect(root(bare)).toHaveAttribute("data-nojs", "");
-  await expect(bare.locator(".hero-galaxy [data-galaxy-list] a").first()).toBeVisible();
-  await expect(bare.locator(".hero-galaxy .galaxy-bar")).toBeHidden(); // the stylesheet applies
-  for (const a of ["role", "aria-labelledby", "tabindex"]) await expect(bare.locator(".hero-galaxy .galaxy-panel")).not.toHaveAttribute(a, /.*/);
-  const axe = await new AxeBuilder({ page: bare }).include(".hero-galaxy").analyze();
+  await expect(bare.locator(".kmap-galaxy [data-galaxy-list] a").first()).toBeVisible();
+  await expect(bare.locator(".kmap-galaxy .galaxy-bar")).toBeHidden(); // the stylesheet applies
+  for (const a of ["role", "aria-labelledby", "tabindex"]) await expect(bare.locator(".kmap-galaxy .galaxy-panel")).not.toHaveAttribute(a, /.*/);
+  const axe = await new AxeBuilder({ page: bare }).include(".kmap-galaxy").analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await scanning.close();
 });
@@ -170,12 +183,12 @@ test("controls stay hidden until the script wires them, with no layout shift", a
   });
   await page.goto("/", { waitUntil: "commit" });
   // The inline script has run: JavaScript is on, the list is hidden, the chunk is still on its way.
-  await page.waitForFunction(() => (document.querySelector(".hero-galaxy .galaxy-list") as HTMLElement | null)?.hidden === true);
+  await page.waitForFunction(() => (document.querySelector(".kmap-galaxy .galaxy-list") as HTMLElement | null)?.hidden === true);
   await expect(root(page)).not.toHaveAttribute("data-nojs", /.*/);
-  const bar = page.locator(".hero-galaxy .galaxy-bar");
+  const bar = page.locator(".kmap-galaxy .galaxy-bar");
   // The panel's place inside the galaxy box, so a font swap elsewhere on the page cannot move it.
   const panelBox = () =>
-    page.locator(".hero-galaxy .galaxy").evaluate((g) => {
+    page.locator(".kmap-galaxy .galaxy").evaluate((g) => {
       const [a, b] = [g.getBoundingClientRect(), g.querySelector(".galaxy-panel")!.getBoundingClientRect()];
       return { top: b.top - a.top, left: b.left - a.left, width: b.width, height: b.height };
     });
@@ -201,13 +214,13 @@ test("if the galaxy script never loads, the list is back and the controls stay h
   expect(blocked).toBeGreaterThan(0);
   await expect(root(page)).toHaveAttribute("data-nojs", "");
   await expect(root(page)).not.toHaveAttribute("data-galaxy-wired", /.*/);
-  const links = page.locator(".hero-galaxy [data-galaxy-list] a");
+  const links = page.locator(".kmap-galaxy [data-galaxy-list] a");
   await expect(links).toHaveCount(galaxy.items.length);
   await expect(links.first()).toBeVisible();
-  await expect(page.locator(".hero-galaxy .galaxy-bar")).toBeHidden();
-  await expect(page.locator(".hero-galaxy canvas")).toHaveCount(0);
-  await expect(page.locator(".hero-galaxy .galaxy-panel")).not.toHaveAttribute("role", /.*/);
-  const axe = await new AxeBuilder({ page }).include(".hero-galaxy").analyze();
+  await expect(page.locator(".kmap-galaxy .galaxy-bar")).toBeHidden();
+  await expect(page.locator(".kmap-galaxy canvas")).toHaveCount(0);
+  await expect(page.locator(".kmap-galaxy .galaxy-panel")).not.toHaveAttribute("role", /.*/);
+  const axe = await new AxeBuilder({ page }).include(".kmap-galaxy").analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
@@ -262,6 +275,7 @@ test("hover shows a title; click opens the url in a new tab", async ({ browser }
   // Hand over first, so the hover and the click below go through the WebGL renderer's Raycaster.
   await enterStage(page);
   await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl", { timeout: 15_000 });
+  await toGalaxy(page);
   const b = (await stage(page).boundingBox())!;
   const tip = page.locator(".galaxy-tip");
   let at: { x: number; y: number } | null = null;
@@ -330,9 +344,9 @@ test.describe("motion", () => {
     expect((await painted(page)).n).toBeGreaterThan(500);
     const toggle = page.getByRole("button", { name: "List view" });
     await toggle.click();
-    await expect(page.locator(".hero-galaxy canvas")).toBeHidden();
+    await expect(page.locator(".kmap-galaxy canvas")).toBeHidden();
     await toggle.click();
-    await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+    await expect(page.locator(".kmap-galaxy canvas")).toBeVisible();
     // Still the 2D renderer: clicking the toggle must not have handed over to WebGL.
     await expect(root(page)).toHaveAttribute("data-galaxy-mode", "2d");
     expect((await painted(page)).n).toBeGreaterThan(500);
@@ -346,9 +360,9 @@ test.describe("motion", () => {
     expect((await painted(page)).n).toBeGreaterThan(500);
     const toggle = page.getByRole("button", { name: "List view" });
     await toggle.click();
-    await expect(page.locator(".hero-galaxy canvas")).toBeHidden();
+    await expect(page.locator(".kmap-galaxy canvas")).toBeHidden();
     await toggle.click();
-    await expect(page.locator(".hero-galaxy canvas")).toBeVisible();
+    await expect(page.locator(".kmap-galaxy canvas")).toBeVisible();
     await expect(root(page)).toHaveAttribute("data-galaxy-mode", "webgl");
     expect((await painted(page)).n).toBeGreaterThan(500);
   });
@@ -359,9 +373,11 @@ test("animates without reduced motion and pauses off screen", async ({ page }) =
   await page.addInitScript(countRaf);
   await page.goto("/");
   await ready(page);
-  const start = await rafCount(page);
-  await page.waitForTimeout(1000);
-  expect((await rafCount(page)) - start).toBeGreaterThan(10);
+  await toGalaxy(page);
+  await expect(page.locator(".hero .sig-stage")).not.toBeInViewport();
+  // Polled: the test browser rasters in software, and a frame of the hero drawn just before the scroll can hold up
+  // the first second.
+  await expect.poll(() => framesIn(page, 1000), { timeout: 10_000 }).toBeGreaterThan(10);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const box = (await page.locator("[data-galaxy-slot]").boundingBox())!;
   expect(box.y + box.height, "galaxy must be scrolled out of view").toBeLessThan(0);
@@ -383,6 +399,8 @@ test("turning on reduced motion mid-session stops the rotation, and turning it o
   await page.addInitScript(countRaf);
   await page.goto("/");
   await ready(page);
+  await toGalaxy(page);
+  await expect(page.locator(".hero .sig-stage")).not.toBeInViewport();
   // The first frames can wait on a busy main thread (hydration), so wait for the loop rather than time it once.
   await expect.poll(() => framesIn(page, 500), { timeout: 10_000 }).toBeGreaterThan(5);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -395,7 +413,7 @@ test("turning on reduced motion mid-session stops the rotation, and turning it o
 test("the galaxy passes axe in both colourings and in list view", async ({ page }) => {
   await page.goto("/");
   await ready(page);
-  const scan = async () => (await new AxeBuilder({ page }).include(".hero-galaxy").analyze()).violations.map((v) => v.id);
+  const scan = async () => (await new AxeBuilder({ page }).include(".kmap-galaxy").analyze()).violations.map((v) => v.id);
   expect(await scan()).toEqual([]);
   await page.getByRole("tab", { name: "By topic" }).click();
   expect(await scan()).toEqual([]);
