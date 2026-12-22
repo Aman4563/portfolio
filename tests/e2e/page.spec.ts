@@ -19,7 +19,7 @@ for (const width of [390, 1440])
       expect(months.reduce((a, n) => a + Number(n), 0), key).toBe(data.act[key].total);
       for (const by of ["day", "week"]) {
         await page.locator(`[data-b="${by}"]`).click();
-        await expect(page.locator(".asof")).toContainText(`One block per ${by}`);
+        await expect(page.locator("[data-note]")).toContainText(`One block per ${by}`);
       }
     }
   });

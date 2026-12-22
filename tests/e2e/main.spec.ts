@@ -28,6 +28,7 @@ const FIRST: Record<(typeof PROJECTS)[number], (d: Locator, page: Page) => Promi
     await expect(d.locator(".l-b").first()).toBeHidden();
   },
   cha: async (d, page) => {
+    // Typed while the demo still answers its own opening question.
     await d.getByPlaceholder("Type a question").fill("total orders in march");
     await page.keyboard.press("Enter");
     await expect(d).toContainText(/Total orders in March is/i);
@@ -51,7 +52,6 @@ for (const width of [390, 1440])
       }).length,
     );
     expect(stray, "dots off their lines").toBe(0);
-    await expect(page.locator(".amb")).toBeVisible({ visible: width > 860 });
     for (const id of ["fin", "lum"]) {
       await arrive(page, id);
       const video = page.locator(`#p-${id} video`);
@@ -67,7 +67,11 @@ for (const width of [390, 1440])
       await FIRST[id](demo, page);
       expect(await overflow(page), id).toBeLessThanOrEqual(0);
     }
+    await page.locator("#research h2").first().scrollIntoViewIfNeeded();
+    await expect(page.locator(".amb")).toBeVisible({ visible: width > 860 });
     await page.locator("#skills").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500); // the words turn out into place
+    expect(await overflow(page), "while the skill words turn").toBeLessThanOrEqual(0);
     await page.locator('.wd[data-area="1"]').filter({ hasText: "Transformers" }).click();
     await page.locator("[data-b=day]").click();
     await expect(page.locator("[data-b=day]")).toHaveAttribute("aria-pressed", "true");

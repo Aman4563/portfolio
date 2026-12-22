@@ -135,8 +135,8 @@ export const listFell = (before: number, after: number): boolean => fell(before,
 
 /** Why a period cannot follow the one before it, or an empty string. */
 export function badPeriod(before: Period, after: Period): string {
-  // A moving twelve months can lose a busy week, so only a halving is odd there.
-  if (fell(before.total, after.total, before.from === after.from ? 0.8 : 0.5)) return `total fell from ${before.total} to ${after.total}`;
+  // Once the twelve months move, a page built long ago can see any total but none.
+  if (fell(before.total, after.total, before.from === after.from ? 0.8 : 0)) return `total fell from ${before.total} to ${after.total}`;
   for (const k of ["commits", "prs", "issues"] as const) if (before.from === after.from && fell(before[k], after[k])) return `${k} fell from ${before[k]} to ${after[k]}`;
   return "";
 }
