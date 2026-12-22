@@ -11,6 +11,12 @@ file="data/github.json"
 export GIT_AUTHOR_NAME="Aman4563" GIT_AUTHOR_EMAIL="amanyadavmhow2@gmail.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
+# In a workflow the token is handed to this one push and never stored in the repository's settings.
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="credential.helper"
+  export GIT_CONFIG_VALUE_0='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'
+fi
+
 blob="$(git hash-object -w "$file")"
 tree="$(printf '100644 blob %s\tgithub.json\n' "$blob" | git mktree)"
 commit="$(git commit-tree "$tree" -m "GitHub numbers, $(date -u +%F)")"

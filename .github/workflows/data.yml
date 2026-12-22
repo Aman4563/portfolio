@@ -19,20 +19,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  # Installs packages and reads GitHub, so it may write nothing.
+  read:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
-      contents: write # to push the data branch, and nothing else
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Fails, and leaves the branch as it was, when an answer is missing, partial or malformed.
+      # One part that cannot be read keeps its last value and shows as a warning. Fails when nothing could be read.
       - run: npm run data
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: github-data
+          path: data/github.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # May push, so it installs nothing: it checks the file and replaces the `data` branch with it.
+  publish:
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: rm -f data/github.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: github-data
+          path: data
+      - run: node scripts/check-data.ts data/github.json
       - run: bash scripts/publish-data.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sample } from "./sample.ts";
 
 const yml = readFileSync(".github/workflows/data.yml", "utf8").replace(/#.*$/gm, "");
 
@@ -13,15 +14,50 @@ describe("data workflow", () => {
     expect(yml).toContain("workflow_dispatch:");
     expect(yml).not.toContain("pull_request");
   });
-  it("may write only in its one job, and uses no secret but the built-in token", () => {
+  const [, read, publish] = yml.split(/^ {2}(?:read|publish):$/m);
+  it("installs packages only where nothing can be written, and writes only where nothing is installed", () => {
     expect(yml).toMatch(/^permissions:\s+contents: read$/m);
-    expect(yml.match(/contents: write/g)).toHaveLength(1);
-    expect(yml.match(/: write/g)).toHaveLength(1);
-    expect([...yml.matchAll(/secrets\.(\w+)/g)].map((m) => m[1])).toEqual(["GITHUB_TOKEN"]);
+    expect(read).toContain("npm ci");
+    expect(read).not.toContain(": write");
+    expect(publish.match(/: write/g)).toHaveLength(1);
+    expect(publish).toContain("contents: write");
+    expect(publish).not.toMatch(/\bnp[mx]\b/);
   });
-  it("publishes only after the data was read", () => {
-    expect(yml.indexOf("npm run data")).toBeGreaterThan(yml.indexOf("npm ci"));
-    expect(yml.indexOf("scripts/publish-data.sh")).toBeGreaterThan(yml.indexOf("npm run data"));
+  it("uses no secret but the built-in token, and no checkout keeps it", () => {
+    expect(new Set([...yml.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]))).toEqual(new Set(["GITHUB_TOKEN"]));
+    expect(yml.match(/persist-credentials: false/g)).toHaveLength(yml.match(/actions\/checkout@/g)!.length);
+  });
+  it("publishes only after the data was read, and checked again", () => {
+    expect(publish).toMatch(/needs: read/);
+    expect(publish.indexOf("scripts/check-data.ts")).toBeGreaterThan(publish.indexOf("download-artifact"));
+    expect(publish.indexOf("scripts/publish-data.sh")).toBeGreaterThan(publish.indexOf("scripts/check-data.ts"));
+  });
+});
+
+it("every action in every workflow is pinned to a commit", () => {
+  for (const f of readdirSync(".github/workflows")) {
+    const uses = [...readFileSync(join(".github/workflows", f), "utf8").matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+    expect(uses.length, f).toBeGreaterThan(0);
+    for (const u of uses) expect(u, f).toMatch(/@[0-9a-f]{40}$/);
+  }
+});
+
+describe("check-data.ts", () => {
+  const check = (text: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-"));
+    writeFileSync(join(dir, "x.json"), text);
+    const r = spawnSync(process.execPath, ["scripts/check-data.ts", join(dir, "x.json")]);
+    rmSync(dir, { recursive: true });
+    return r.status;
+  };
+  it("accepts a good file and refuses anything else", () => {
+    expect(check(JSON.stringify(sample()))).toBe(0);
+    expect(check("{}")).toBe(1);
+    expect(check("not json")).toBe(1);
+  });
+  it("needs nothing installed", () => {
+    for (const f of ["scripts/check-data.ts", "src/lib/snapshot.ts"])
+      for (const m of readFileSync(f, "utf8").matchAll(/from "([^"]+)"/g)) expect(m[1]).toMatch(/^(node:|\.)/);
   });
 });
 
