@@ -26,7 +26,7 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
     </div>
     <div class="contact" data-src="resume">
       <span class="email">{resume.email}</span>
-      <button class="copy" type="button" data-copy={resume.email}>Copy</button>
+      <button class="copy" type="button" data-copy={resume.email} aria-label="Copy email address">Copy</button>
       <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
       <a href={resume.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
       <a href={resume.github} target="_blank" rel="noopener">GitHub ↗</a>
@@ -45,7 +45,9 @@ const kicker = `${resume.title} · ${resume.company.name} · ${resume.location}`
 
 <script>
   import { initCopyEmail } from "../scripts/copy-email.ts";
-  initCopyEmail(document);
+  // The hero's own button only; Contact wires its button itself.
+  const intro = document.getElementById("intro");
+  if (intro) initCopyEmail(intro);
 </script>
 
 <style>

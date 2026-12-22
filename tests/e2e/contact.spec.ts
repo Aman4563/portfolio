@@ -82,3 +82,44 @@ test("contact section links, clock and copy", async ({ page, request }) => {
   await expect(c.locator("[data-copy-status]")).toHaveText("Email address copied");
   expect(isCopySafe(await c.innerText(), policy)).toBe(true);
 });
+
+test("one copy click is announced in exactly one live region", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#theme-toggle")).toHaveAttribute("data-ready", "true");
+  for (const scope of ["#contact", ".hero"]) {
+    await page.locator(`${scope} button[data-copy]`).click();
+    await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("Email address copied");
+    const announced = await page
+      .locator('[role="status"], [aria-live]')
+      .evaluateAll((els) => els.filter((e) => e.textContent?.trim() === "Email address copied").length);
+    expect(announced, scope).toBe(1);
+    await expect(page.locator(`${scope} [data-copy-status]`)).toHaveText("", { timeout: 4000 });
+  }
+});
+
+test("every copy button is named for what it copies", async ({ page }) => {
+  await page.goto("/");
+  const buttons = page.locator("button[data-copy]");
+  expect(await buttons.count()).toBeGreaterThanOrEqual(2);
+  for (const b of await buttons.all()) await expect(b).toHaveAttribute("aria-label", "Copy email address");
+});
+
+test("one timer drives each clock", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.locator("#contact [data-clock]")).toHaveText(/^\d\d:\d\d$/);
+  await page.evaluate(() => {
+    const w = window as unknown as { __writes: Record<string, number> };
+    w.__writes = {};
+    for (const [key, sel] of [["header", ".site-header [data-clock]"], ["contact", "#contact [data-clock]"]]) {
+      w.__writes[key] = 0;
+      new MutationObserver((records) => (w.__writes[key] += records.length)).observe(document.querySelector(sel)!, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+  });
+  await page.clock.runFor(30_000);
+  expect(await page.evaluate(() => (window as unknown as { __writes: Record<string, number> }).__writes)).toEqual({ header: 1, contact: 1 });
+});

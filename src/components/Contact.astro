@@ -16,7 +16,7 @@ const r = loadResume();
   <div class="ct" data-src="resume">
     <p class="ct-row">
       <a class="ct-email" href={`mailto:${r.email}`}>{r.email}</a>
-      <button class="ct-copy" type="button" data-copy={r.email}>Copy</button>
+      <button class="ct-copy" type="button" data-copy={r.email} aria-label="Copy email address">Copy</button>
       <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
     </p>
     <ul class="ct-links" data-reveal>

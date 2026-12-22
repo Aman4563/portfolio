@@ -43,6 +43,8 @@ const nav = [
   import { initHeaderGlass } from "../scripts/header-glass.ts";
   const button = document.getElementById("theme-toggle");
   if (button instanceof HTMLButtonElement) initThemeToggle(button);
-  initClocks(document);
+  // The header's own clock; Contact drives its clock itself.
+  const header = document.querySelector(".site-header");
+  if (header) initClocks(header);
   initHeaderGlass(document);
 </script>
