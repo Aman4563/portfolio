@@ -1,8 +1,9 @@
 name: Deploy
 
-# Rebuilds the site with fresh GitHub data and deploys it to Vercel production, then smoke-tests the live URL.
-# Needs the repo secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Until VERCEL_TOKEN is set, every run
-# writes a notice and skips the rest, and still succeeds. This workflow never commits.
+# Rebuilds the site with fresh GitHub data, runs the unit tests on the built pages, deploys them to Vercel production,
+# then smoke-tests the live URL. Needs the repo secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Until
+# VERCEL_TOKEN is set, push and manual runs write a notice, skip the rest and still succeed; a scheduled run fails, so
+# GitHub emails the owner that the daily refresh is not happening. This workflow never commits.
 # The Vercel CLI is pinned to the version the first production deploy was made with.
 
 on:
@@ -28,7 +29,8 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      # The token is read through an env var and only tested for presence, never printed.
+      # The token is read through an env var and only tested for presence, never printed. tests/unit/deploy-workflow.test.ts
+      # runs this script for each event.
       - name: Check for VERCEL_TOKEN
         id: token
         env:
@@ -36,6 +38,9 @@ jobs:
         run: |
           if [ -n "$VERCEL_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "::error::VERCEL_TOKEN is not set, so the scheduled daily deploy cannot run. Add it as a repo secret (Settings > Secrets and variables > Actions)."
+            exit 1
           else
             echo "::notice::VERCEL_TOKEN not set; skipping deploy"
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -67,6 +72,10 @@ jobs:
         run: npx vercel@69.6.1 build --prod --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      # The unit tests read the built pages (copy scan, provenance, SEO), so they check exactly what is about to deploy.
+      - if: steps.token.outputs.present == 'true'
+        run: DIST_DIR=.vercel/output/static npm test
 
       - if: steps.token.outputs.present == 'true'
         run: npx vercel@69.6.1 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

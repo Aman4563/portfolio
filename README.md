@@ -22,9 +22,12 @@ current.
 - **In the browser,** the "now" line and the commit feed ask `api.github.com` for newer commits. If that call fails or
   is rate-limited, the snapshot rows from the build stay in place.
 - **Deploy.** `.github/workflows/deploy.yml` runs on every push to `main`, daily at 07:00 IST and on demand. It runs
-  `npm ci`, refreshes the data, builds with the Vercel CLI, deploys the prebuilt output to production and then runs the
-  smoke test against the live URL. It never commits. It needs the repo secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and
-  `VERCEL_PROJECT_ID`. Without the token it writes a notice and skips the deploy.
+  `npm ci`, refreshes the data, builds with the Vercel CLI, runs the unit tests on the built pages, deploys the
+  prebuilt output to production and then runs the smoke test against the live URL. It never commits. It needs the repo
+  secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Without the token, push and manual runs write a
+  notice and skip the deploy, and the daily scheduled run fails, so GitHub emails the owner.
+- **Keeping the daily run alive.** GitHub disables scheduled workflows in public repos after 60 days without repo
+  activity. If that happens, re-enable the Deploy workflow on the repo's Actions tab.
 - **`public/galaxy.json`** is the embedding map in the hero. It is rebuilt by hand with `npm run galaxy` (see below)
   and committed.
 
