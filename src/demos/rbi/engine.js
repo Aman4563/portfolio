@@ -59,7 +59,7 @@ function found(q, h) {
   }
   return false;
 }
-const isRow = (e) => e.type !== "WITHDRAWN_BY" && e.quote.includes(" | "),
+export const isRow = (e) => e.type !== "WITHDRAWN_BY" && e.quote.includes(" | "),
   isList = (e) => e.src.startsWith("rbi:list:");
 // What the visitor may edit: a list quote joins a heading and a row, so only the row is one piece of RBI's text.
 export const words = (e) => (isList(e) ? e.quote.slice(e.quote.indexOf(" | ") + 3) : e.quote);

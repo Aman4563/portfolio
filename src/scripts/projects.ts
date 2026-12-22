@@ -34,7 +34,8 @@ function demo(pane: HTMLElement, id: string) {
       pane.replaceChildren();
       m.mount(pane, { flat });
       state = "ready";
-    } catch {
+    } catch (e) {
+      console.error(e); // a fault in the demo itself should not look like a lost connection
       state = "new";
       const p = document.createElement("p");
       p.className = "off";
@@ -100,7 +101,7 @@ export function projects(root: HTMLElement) {
   const cards = all(root, ".card");
   cards.forEach(card);
   if (!flat) all<HTMLVideoElement>(root, "video").forEach(recording);
-  for (const el of all(root, "[data-mini]")) near(el, () => void MINIS[el.dataset.mini!]().then((m) => m.mini(el, { flat })).catch(() => {}));
+  for (const el of all(root, "[data-mini]")) near(el, () => void MINIS[el.dataset.mini!]().then((m) => m.mini(el, { flat })).catch(console.error));
   if (flat) return;
 
   // A card sinks back as the next one slides over it.

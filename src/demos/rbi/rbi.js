@@ -2,7 +2,7 @@
 import css from "./rbi.css?inline";
 import { style } from "../style.js";
 import { RULES } from "./rbi-data.js";
-import { EV, HI, LO, NAME, check, esc, event, iso, num, pending, say, search, shown, statusOn } from "./engine.js";
+import { EV, HI, LO, NAME, check, esc, event, iso, num, pending, say, search, shown, statusOn, isList } from "./engine.js";
 import { chart, loop } from "./chart.js";
 
 const QS = [

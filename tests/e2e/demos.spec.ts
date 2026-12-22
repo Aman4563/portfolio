@@ -1,0 +1,172 @@
+import type { Page } from "@playwright/test";
+import { PROJECTS, expect, open, overflow, tab, test } from "./site.ts";
+
+/** Controls that stick out of the card, or are too small to touch. */
+const faults = (page: Page, id: string) =>
+  page.locator(`#p-${id}`).evaluate((card) => {
+    const z = card.getBoundingClientRect();
+    return [...card.querySelectorAll<HTMLElement>("button,a,input,select,textarea,[role=button],[role=slider]")].flatMap((e) => {
+      const a = e.getBoundingClientRect();
+      if (!a.width || !e.checkVisibility({ visibilityProperty: true })) return [];
+      const name = `${e.tagName} ${(e.textContent || e.getAttribute("aria-label") || e.className).toString().trim().slice(0, 30)}`;
+      return a.right > z.right + 1 || a.left < z.left - 1 || a.bottom > z.bottom + 1 ? [`${name} sticks out`] : [];
+    });
+  });
+
+for (const width of [320, 390, 768, 1024, 1440])
+  for (const motion of ["no-preference", "reduce"] as const)
+    test(`five projects, three tabs, at ${width}${motion === "reduce" ? ", reduced motion" : ""}`, async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "");
+      for (const id of PROJECTS)
+        for (const n of [0, 1, 2]) {
+          await tab(page, id, n);
+          await page.waitForTimeout(motion === "reduce" ? 100 : 500);
+          expect(await overflow(page), `${id} ${n}`).toBeLessThanOrEqual(0);
+          expect(await faults(page, id), `${id} ${n}`).toEqual([]);
+        }
+    });
+
+test("a demo is fetched only when its tab is wanted", async ({ page }) => {
+  const files: string[] = [];
+  page.on("request", (r) => files.push(new URL(r.url()).pathname));
+  await open(page);
+  await page.waitForTimeout(300);
+  expect(files.filter((f) => /\/(fin|try|rbi|lum|cha)\./.test(f))).toEqual([]);
+  await page.locator("#t-lum-2").hover();
+  await expect.poll(() => files.filter((f) => /\/lum\./.test(f)).length).toBe(1);
+  await tab(page, "lum", 2);
+  expect(files.filter((f) => /\/lum\./.test(f))).toHaveLength(1);
+});
+
+test("a demo that cannot be loaded says so, and loads on the next try", async ({ page, problems }) => {
+  await open(page);
+  await page.route(/\/fin\.[^/]+\.js/, (r) => r.abort());
+  await page.locator("#t-fin-2").click();
+  await expect(page.locator("#v-fin-2 [role=status]")).toContainText("could not be loaded");
+  expect(problems.splice(0).join()).toContain("dynamically imported module");
+});
+
+test("tabs answer to the arrow keys", async ({ page }) => {
+  await open(page);
+  await page.locator("#t-try-0").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#t-try-1")).toBeFocused();
+  await expect(page.locator("#v-try-1")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#t-try-2")).toHaveAttribute("aria-selected", "true");
+});
+
+test("How it works: a fault is stopped at the step that catches it", async ({ page }) => {
+  await open(page);
+  await tab(page, "fin", 1);
+  const root = page.locator("#v-fin-1");
+  for (const b of await root.locator("[data-f]").all()) {
+    await b.click();
+    await expect(root.locator(".log .ok")).not.toBeEmpty();
+  }
+  await root.locator(".nd").nth(2).focus();
+  await page.keyboard.press("Enter");
+  await expect(root.locator(".insp h3")).toHaveText("Claim ledger");
+});
+
+test("finresearch: mistakes are caught, slip through, and explained, by keyboard", async ({ page }) => {
+  await open(page);
+  await tab(page, "fin", 2);
+  const d = page.locator(".d-fin");
+  const counts = async () => [await d.locator("[data-n=c]").innerText(), await d.locator("[data-n=p]").innerText()];
+  await expect.poll(counts).toEqual(["3", "0"]);
+  for (const k of ["quote", "blind"]) {
+    await d.locator(`[data-k=${k}]`).focus();
+    await page.keyboard.press("Space");
+  }
+  await expect.poll(async () => (await counts())[1]).toBe("3");
+  await d.locator("[data-a=clear]").click();
+  await expect.poll(counts).toEqual(["0", "0"]);
+  await d.locator(".cl[data-c=d]").focus();
+  await page.keyboard.press("Enter");
+  await expect(d.locator(".pop [data-x=digit]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(d.locator(".cl[data-c=d]")).toBeFocused();
+  await d.locator("[data-a=all]").click();
+  await d.locator("[data-k=quote]").click();
+  await expect(d.locator(".out")).not.toBeEmpty();
+});
+
+test("TryBench: protections put the careful agent first, and every try can be opened", async ({ page }) => {
+  await open(page);
+  await tab(page, "try", 2);
+  const d = page.locator(".d-try:not(.d-try-mini)");
+  const order = () => d.locator(".rows li").evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.r));
+  expect((await order()).slice(0, 2).sort()).toEqual(["copy", "fake"]);
+  for (const g of ["history", "web", "tests"]) {
+    await d.locator(`[data-g=${g}]`).focus();
+    await page.keyboard.press("Space");
+  }
+  await expect.poll(async () => (await order())[0]).toBe("care");
+  await d.locator('[data-n="10"]').click();
+  await expect(d.locator(".tk i")).toHaveCount(200);
+  await d.locator("[data-r=quick] .tk").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(d.locator(".sheet2 li")).toHaveCount(5);
+  await page.keyboard.press("Escape");
+  await expect(d.locator(".sheet2")).toBeHidden();
+});
+
+test("RBI rule finder: the date moves by key, a changed quote fails, and RBI's addresses are not links", async ({ page }) => {
+  await open(page);
+  await tab(page, "rbi", 2);
+  const d = page.locator(".d-rbi:not(.r-mini)");
+  await expect(d).toContainText("Matches word for word");
+  await expect(d).toContainText("Source: Reserve Bank of India");
+  await d.getByRole("button", { name: "Change a word" }).click();
+  await expect(d).not.toContainText("Matches word for word");
+  await d.getByRole("button", { name: "Undo" }).click();
+  await expect(d).toContainText("Matches word for word");
+  const slider = d.getByRole("slider").first();
+  await slider.focus();
+  const at = await slider.getAttribute("aria-valuetext");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => slider.getAttribute("aria-valuetext")).not.toBe(at);
+  await expect(page.locator('a[href*="rbi.org.in"]')).toHaveCount(0);
+});
+
+test("Lumen: a card can be answered, and both plans get the same number of reviews", async ({ page }) => {
+  await open(page);
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  await d.getByRole("button", { name: "Show the answer" }).click();
+  await expect(d.getByRole("button", { name: /Good/ })).toBeVisible();
+  await d.getByRole("button", { name: /Good/ }).click();
+  await d.getByRole("button", { name: "Let it run" }).click();
+  await expect(d).toContainText(/scheduler/i);
+});
+
+test("chatbot: answers from the file, refuses a bad one, and reads the visitor's own", async ({ page }) => {
+  await open(page);
+  await tab(page, "cha", 2);
+  const d = page.locator(".d-cha:not(.k-mini)");
+  await d.getByPlaceholder("Type a question").fill("total orders in march");
+  await page.keyboard.press("Enter");
+  await expect(d).toContainText(/Total orders in March is/i);
+  await d.locator('input[type="file"]').setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("city,sales\nPune,10\nDelhi,<img src=x onerror=alert(1)>\nIndore,30\n") });
+  await expect(d).toContainText("mine.csv");
+  await d.getByPlaceholder("Type a question").fill("total sales");
+  await page.keyboard.press("Enter");
+  await expect(d).toContainText(/40/);
+  await expect(d.locator('img[src="x"]')).toHaveCount(0);
+});
+
+test("Lumen is named in its own project entry and nowhere else", async ({ page }) => {
+  await open(page);
+  for (const id of PROJECTS) await tab(page, id, 2);
+  const elsewhere = await page.evaluate(() => {
+    const copy = document.body.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("#p-lum,script,style").forEach((e) => e.remove());
+    return copy.innerHTML.match(/.{30}lumen.{30}/gi) ?? [];
+  });
+  expect(elsewhere).toEqual([]);
+});

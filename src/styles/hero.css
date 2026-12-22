@@ -85,6 +85,7 @@
 .stk {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
   transform: rotateY(-17deg) rotateX(7deg) rotateZ(1deg);
   transition: transform 1.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
