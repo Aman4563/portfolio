@@ -189,7 +189,7 @@ test("chatbot: a question being typed while the demo starts is kept, and answere
   );
   await tab(page, "cha", 2);
   const d = page.locator(".d-cha:not(.k-mini)");
-  await expect(d.locator(".me1")).toHaveCount(1); // the demo has asked its own question
+  await expect(d.locator(".k-me1")).toHaveCount(1); // the demo has asked its own question
   await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march");
   await d.getByPlaceholder("Type a question").press("Enter");
   await expect(d).toContainText(/Total orders in March is/i);
