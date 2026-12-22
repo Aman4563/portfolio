@@ -27,3 +27,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - run: npm run lhci
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - run: npm run linkcheck
