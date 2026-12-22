@@ -10,7 +10,7 @@ JavaScript. Scripts add the opening scene (plain WebGL), the charts and the demo
 
 | Path | What it holds |
 | --- | --- |
-| `content/` | Everything written by hand: resume, projects, skills, fixes, and the words the copy may not use |
+| `content/` | Everything written by hand: resume, projects, skills, fixes, and what the page leaves out |
 | `src/components/` | One Astro file per section |
 | `src/styles/` | One stylesheet per section; colours and fonts are in `base.css` |
 | `src/scripts/` | One script per section; `live.ts` keeps the GitHub numbers fresh |

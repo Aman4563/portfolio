@@ -1,5 +1,5 @@
 {
-  "source": "Curated by the owner from each repository; {tag}, {prs} and {releases} come from the GitHub data",
+  "source": "Written from each repository; {tag}, {prs} and {releases} come from the GitHub data",
   "projects": [
     {
       "id": "fin",
@@ -10,7 +10,7 @@
       "facts": [
         {
           "value": "{prs}",
-          "label": "merged pull requests"
+          "label": "pull requests merged in this project"
         },
         {
           "value": "{releases}",
@@ -213,7 +213,7 @@
         {
           "name": "RBI pages",
           "line": "266 documents",
-          "what": "Master directions and notifications, saved once and fingerprinted.",
+          "what": "Master directions and notifications, saved and fingerprinted.",
           "why": "A saved copy means every answer can be traced and repeated.",
           "price": "The copy has to be refreshed."
         },
@@ -282,8 +282,8 @@
           "label": "parts"
         },
         {
-          "value": "143",
-          "label": "lessons"
+          "value": "116",
+          "label": "chapters and workbooks"
         }
       ],
       "links": [
@@ -302,8 +302,8 @@
       },
       "steps": [
         {
-          "name": "Lessons",
-          "line": "143 to read",
+          "name": "Chapters",
+          "line": "116 to read",
           "what": "Plain Markdown files, in 23 parts from maths to training large models.",
           "why": "Plain files are easy to review, correct and keep.",
           "price": "Corrections have to be made by hand."
@@ -311,14 +311,14 @@
         {
           "name": "Search index",
           "line": "Built ahead of time",
-          "what": "Every lesson is prepared for search before the app is published.",
+          "what": "Every chapter is prepared for search before the app is published.",
           "why": "Search answers at once, with no server.",
           "price": "The index has to be rebuilt after each edit."
         },
         {
           "name": "Offline app",
           "line": "Works on a plane",
-          "what": "The app is stored on the device, and each lesson is kept once it has been opened.",
+          "what": "The app is stored on the device, and each chapter is kept once it has been opened.",
           "why": "People study where the signal is poor.",
           "price": "Updates need careful handling."
         },
