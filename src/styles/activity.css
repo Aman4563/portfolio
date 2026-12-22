@@ -180,6 +180,10 @@
   .actl .rgx {
     flex-wrap: nowrap;
   }
+  /* A sixth period no longer fits in one row. */
+  .actl .rgx:has(:nth-child(6)) {
+    flex-wrap: wrap;
+  }
   .actl .rgx button {
     padding: 0 9px;
     font-size: 14.5px;

@@ -111,7 +111,7 @@ export function activity(root: HTMLElement) {
         return tr;
       }),
     );
-    c.setAttribute("aria-label", `${thousands(p.total)} contributions, ${periodLabel(key, p).toLowerCase()}. The busiest ${by === "week" ? "week began" : "day was"} ${longDate(hot.from)} with ${thousands(hot.n)}. Use the arrow keys to step through.`);
+    c.setAttribute("aria-label", `${thousands(p.total)} contributions, ${periodLabel(key, p).toLowerCase()}.${hot.n ? ` The busiest ${by === "week" ? "week began" : "day was"} ${longDate(hot.from)} with ${thousands(hot.n)}. Use the arrow keys to step through.` : ""}`);
   }
 
   const at = (week: number, row: number): Point => [x0 + week * unit - row * depth * 0.62, y0 + week * unit * slope + row * depth * 0.42];
@@ -189,6 +189,11 @@ export function activity(root: HTMLElement) {
   }
   let labelled = "";
   function label() {
+    // The first days of a year can be empty.
+    if (!hot.n) {
+      tip.style.opacity = "0";
+      return;
+    }
     const when = hot.from === hot.to ? `on ${shortDate(hot.from)}` : `from ${shortDate(hot.from)} to ${shortDate(hot.to)}`;
     const fixes = hot.fixes ? `${hot.fixes} ${hot.fixes > 1 ? "fixes" : "fix"} merged upstream` : "";
     const text = `${hot.n} ${when} ${fixes}`;
@@ -227,6 +232,7 @@ export function activity(root: HTMLElement) {
     if (!step) return;
     e.preventDefault();
     const filled = list.filter((b) => b.n);
+    if (!filled.length) return;
     hot = filled[(filled.indexOf(hot) + step + filled.length) % filled.length];
     settle();
   });
