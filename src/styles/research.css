@@ -265,6 +265,11 @@ input[type="range"] {
     max-width: 340px;
   }
 }
+@media (max-width: 350px) {
+  .flow.up .fl text {
+    font-size: 20px;
+  }
+}
 .wire {
   stroke-dasharray: 260;
   transition: stroke-dashoffset 0.9s 0.2s;
