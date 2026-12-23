@@ -122,7 +122,7 @@ for (const width of [390, 1440])
     await expect.poll(async () => (await resultsNow(page)).moving, { intervals: [50] }).toBeGreaterThan(0);
     for (const tile of await page.locator(".bt").all()) {
       await tile.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(3800);
+      await expect(tile).not.toHaveClass(/\b(wait|play)\b/, { timeout: 30_000 }); // the page says when it has played
     }
     expect(await plays()).toEqual([1, 1, 1, 1]);
     expect(await resultsNow(page)).toEqual(end);
@@ -322,15 +322,22 @@ test("reads in full without JavaScript", async ({ browser }) => {
 test("nothing jumps while the page is read", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    (window as any).shift = 0;
+    const moved: { by: number; at: number; what: string[] }[] = ((window as any).moved = []);
     new PerformanceObserver((l) => {
-      for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).shift += e.value;
+      for (const e of l.getEntries() as any[])
+        if (!e.hadRecentInput)
+          moved.push({
+            by: e.value,
+            at: Math.round(e.startTime),
+            what: e.sources.map((x: any) => `${(x.node?.outerHTML ?? x.node?.textContent ?? "gone").slice(0, 80)} from ${Math.round(x.previousRect.y)} to ${Math.round(x.currentRect.y)}`),
+          });
     }).observe({ type: "layout-shift", buffered: true });
   });
   await open(page, "");
   await walk(page);
   await page.waitForTimeout(500);
-  expect(await page.evaluate(() => (window as any).shift)).toBeLessThan(0.05);
+  const moved = await page.evaluate(() => (window as any).moved as { by: number; what: string[] }[]);
+  expect(moved.reduce((sum, m) => sum + m.by, 0), JSON.stringify(moved, null, 1)).toBeLessThan(0.05);
 });
 
 test("an unknown address gets the 404 page", async ({ page }) => {

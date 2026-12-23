@@ -43,7 +43,8 @@ for (const width of [390, 1440])
     await walk(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.locator("#results .rz3 .pic").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(3500);
+    // The page itself says when a picture has played: on a busy machine it can start late.
+    for (const tile of [".rz3", ".rz4"]) await expect(page.locator(`#results ${tile}`)).not.toHaveClass(/\b(wait|play)\b/, { timeout: 30_000 });
     // Each dot rests at the end of its line.
     const stray = await page.locator("#results .mv").evaluateAll((dots) =>
       dots.filter((d) => {
@@ -61,12 +62,13 @@ for (const width of [390, 1440])
       await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { message: `${id} plays`, timeout: 15_000 }).toBeGreaterThan(0);
       for (const k of ["x", "y", "width", "height"] as const) expect(Math.abs(a[k] - b[k]), `${id} ${k}`).toBeLessThanOrEqual(1);
     }
-    for (const id of PROJECTS) {
-      for (const n of [1, 2]) await tab(page, id, n);
-      const demo = page.locator(`#v-${id}-2 .d-${id}`);
-      await FIRST[id](demo, page);
-      expect(await overflow(page), id).toBeLessThanOrEqual(0);
-    }
+    for (const id of PROJECTS)
+      await test.step(id, async () => {
+        for (const n of [1, 2]) await tab(page, id, n);
+        const demo = page.locator(`#v-${id}-2 .d-${id}`);
+        await FIRST[id](demo, page);
+        expect(await overflow(page), id).toBeLessThanOrEqual(0);
+      });
     await page.locator("#research h2").first().scrollIntoViewIfNeeded();
     await expect(page.locator(".amb")).toBeVisible({ visible: width > 860 });
     await page.locator("#skills").scrollIntoViewIfNeeded();

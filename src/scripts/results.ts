@@ -36,18 +36,18 @@ export function results(root: Element) {
     // The picture is at the foot of its tile, so it waits until it can be seen itself.
     once(one(tile, ".pic"), () => {
       tile.classList.replace("wait", "play");
-      run(draw, DRAW);
-      setTimeout(() => tile.classList.remove("play"), LONGEST);
+      run(draw, LONGEST, () => tile.classList.remove("play"));
     });
   }
 }
 
-/** Calls f with the time since the start, up to the end. */
-function run(f: (t: number) => void, end: number) {
+/** Calls f with the time since the start, up to the end, and then `done`. */
+function run(f: (t: number) => void, end: number, done?: () => void) {
   const t0 = performance.now();
   requestAnimationFrame(function step(t) {
     const age = Math.max(0, t - t0);
     f(age);
     if (age < end) requestAnimationFrame(step);
+    else done?.();
   });
 }
