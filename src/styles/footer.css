@@ -11,17 +11,15 @@ footer:before {
   --g: #8aa8ff17;
 }
 footer {
-  margin-top: 0 !important;
   position: relative;
   overflow: hidden;
   color: #fff;
-  margin-top: 160px;
   background:
     radial-gradient(70% 60% at 82% 8%, #2b57e8 0, transparent 68%),
     radial-gradient(60% 60% at 6% 100%, #1b3fb4 0, transparent 70%), #0a1533;
 }
 footer .w {
-  padding-top: 120px;
+  padding-top: var(--top);
   padding-bottom: 34px;
   position: relative;
 }
@@ -164,14 +162,8 @@ footer p {
   }
 }
 @media (max-width: 860px) {
-  footer {
-    margin-top: 96px;
-  }
   footer h2 {
     font-size: 44px;
-  }
-  footer .w {
-    padding-top: 80px;
   }
   footer .top {
     grid-template-columns: 1fr;

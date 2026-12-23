@@ -13,6 +13,7 @@ const head = { "font-family": "Hanken Grotesk", "font-weight": 600, "font-size":
 const line = { "font-family": "Hanken Grotesk", "font-weight": 400, "font-size": 17 };
 const diff = [[126, 150, PALE], [146, 176, BLUE], [166, 120, BLUE], [186, 164, ORANGE], [206, 140, BLUE], [226, 96, PALE]] as const;
 const UP = "M236 160C300 160 300 76 372 76", DOWN = "M236 160C300 160 300 246 372 246";
+const IN = "M20 154V188", OUT = "M260 154V324"; // the same two ways on the drawing for phones
 ---
 
 <div class="wash">
@@ -45,21 +46,21 @@ const UP = "M236 160C300 160 300 76 372 76", DOWN = "M236 160C300 160 300 246 37
         </div>
         <div class="fg" style="--n:1">
           <div class="panel">
-            <svg id="flow" viewBox="0 0 700 320" role="img" aria-label="A merged pull request splits into the task the agent sees and the hidden tests it does not">
+            <svg class="flow" viewBox="0 0 700 320" role="img" aria-label="A merged pull request splits into the task the agent sees and the hidden tests it does not">
               <path class="wire" d={UP + DOWN} fill="none" stroke={INK} stroke-width="2.5"></path>
               <g>
                 <rect x="6" y="66" width="230" height="188" rx="14" fill="#fff"></rect>
                 <text x="26" y="102" {...head} fill={INK}>Merged pull request</text>
                 {diff.map(([y, w, c]) => <rect x="26" y={y} width={w} height="9" rx="4.5" fill={c} />)}
               </g>
-              <g id="seen" class="fl">
+              <g class="fl seen">
                 <rect x="372" y="8" width="322" height="136" rx="14" fill="#fff"></rect>
                 <text x="394" y="42" {...head} fill={INK}>What the agent gets</text>
                 <text x="394" y="74" {...line} fill={SOFT}>The code before the change</text>
                 <text x="394" y="100" {...line} fill={SOFT}>The request, in plain words</text>
                 <text x="394" y="126" {...line} fill={SOFT}>A clean container</text>
               </g>
-              <g id="hid" class="fl">
+              <g class="fl hid">
                 <rect x="372" y="176" width="322" height="136" rx="14" fill={INK}></rect>
                 <text x="394" y="210" {...head} fill="#fff">What it never sees</text>
                 <text x="394" y="242" {...line} fill={LIGHT}>The hidden tests</text>
@@ -71,6 +72,26 @@ const UP = "M236 160C300 160 300 76 372 76", DOWN = "M236 160C300 160 300 246 37
               </g>
               <circle class="go2" r="6" fill={BLUE}><animateMotion dur="2.2s" begin="0s" repeatCount="indefinite" path={UP}></animateMotion></circle>
               <circle class="go2" r="6" fill={ORANGE}><animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path={DOWN}></animateMotion></circle>
+            </svg>
+            <svg class="flow up" viewBox="0 0 300 436" role="img" aria-label="A merged pull request splits into the task the agent sees and the hidden tests it does not">
+              <path class="wire" pathLength="260" d={IN + OUT} fill="none" stroke={INK} stroke-width="2.5"></path>
+              <text x="0" y="18" {...head} fill={INK}>Merged pull request</text>
+              {diff.map(([y, w, c]) => <rect x="0" y={y - 92} width={w} height="9" rx="4.5" fill={c} />)}
+              <g class="fl seen">
+                <text x="0" y="212" {...head} fill={INK}>What the agent gets</text>
+                {["The code before the change", "The request, in plain words", "A clean container"].map((t, n) => <text x="0" y={241 + n * 26} {...line} font-size="18" fill={SOFT}>{t}</text>)}
+              </g>
+              <g class="fl hid">
+                <rect y="324" width="300" height="112" rx="14" fill={INK}></rect>
+                <text x="18" y="356" {...head} fill="#fff">What it never sees</text>
+                {["The hidden tests", "The original fix"].map((t, n) => <text x="18" y={385 + n * 26} {...line} font-size="18" fill={LIGHT}>{t}</text>)}
+                <g transform="translate(240 356)" fill="none" stroke="#fff" stroke-width="4">
+                  <path d="M8 22V12a12 12 0 0 1 24 0v10"></path>
+                  <rect x="0" y="22" width="40" height="30" rx="6" fill="#fff" stroke="none"></rect>
+                </g>
+              </g>
+              <circle class="go2" r="6" fill={BLUE}><animateMotion dur="2.2s" begin="0s" repeatCount="indefinite" path={IN}></animateMotion></circle>
+              <circle class="go2" r="6" fill={ORANGE}><animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path={OUT}></animateMotion></circle>
             </svg>
           </div>
         </div>

@@ -170,7 +170,7 @@ export function activity(root: HTMLElement) {
       }
     }
 
-    g.font = `500 ${W < 700 ? 12 : 15}px "Hanken Grotesk"`;
+    g.font = '500 15px "Hanken Grotesk"';
     g.fillStyle = "#B4C3EC";
     let month = -1;
     let lastX = -99;
@@ -180,7 +180,7 @@ export function activity(root: HTMLElement) {
       if (m === month) continue;
       month = m;
       const p = at(b.week, rows);
-      if (p[0] - lastX <= (W < 700 ? 36 : 44) || p[0] >= W - 28) continue;
+      if (p[0] - lastX <= 44 || p[0] >= W - 28) continue;
       g.fillText(MONTHS[m].slice(0, 3), Math.max(0, p[0]), Math.min(H - 4, p[1] + 18));
       lastX = p[0];
     }

@@ -37,6 +37,10 @@
   --org: #e4572e;
   --tint: #f1f4fb;
   --night: #0d1b3e;
+  /* Room above a section, and the corners of large and small cards. */
+  --top: 120px;
+  --card: 28px;
+  --card-small: 18px;
 }
 * {
   box-sizing: border-box;
@@ -76,6 +80,28 @@ html {
   outline: 3px solid var(--org);
   outline-offset: 3px;
 }
+/* What a mouse finds: buttons and tabs change colour, links in a thicker line or in blue. */
+@media (hover: hover) {
+  .btn:hover {
+    background: #1a43c4;
+  }
+  :is(.btn.o, .dk .btn, .dk2 .btn, .ct .btn):hover {
+    background: #e0e8ff;
+  }
+  .ct button.btn:hover {
+    background: #ffffff3d;
+  }
+  :is(.sw, .seg, .rgx, .byx) button:not([aria-selected="true"], [aria-pressed="true"]):hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  :is(.lk, .ofx, .city, .pr) a:not(.btn):hover,
+  .go:hover {
+    text-decoration-thickness: 2px;
+  }
+  header a:hover {
+    color: var(--blue);
+  }
+}
 .glow {
   position: relative;
 }
@@ -93,7 +119,7 @@ html {
   mask-image: radial-gradient(60% 45% at 0 62%, #000, transparent);
 }
 section {
-  padding-top: 150px;
+  padding-top: var(--top);
   position: relative;
 }
 .btn.o {
@@ -156,6 +182,9 @@ h4 {
   }
 }
 @media (max-width: 860px) {
+  :root {
+    --top: 70px;
+  }
   body {
     font-size: 17px;
   }
@@ -168,9 +197,6 @@ h4 {
   }
   h3 {
     font-size: 28px;
-  }
-  section {
-    padding-top: 96px;
   }
 }
 
@@ -199,17 +225,12 @@ h4 {
     display: none !important;
   }
 }
-@media (max-width: 860px) {
-  .glow.b {
-    margin-top: 64px;
-  }
-}
 /* Room to press: at least 44 px high, without changing how anything looks. */
-:is(header, .lk, .ofx, .city, .pf) a:not(.btn),
+:is(header, .lk, .ofx, .city, .pr) a:not(.btn),
 :is(.sw, .seg, .lk) button {
   position: relative;
 }
-:is(header, .lk, .ofx, .city, .pf) a:not(.btn)::after,
+:is(header, .lk, .ofx, .city, .pr) a:not(.btn)::after,
 :is(.sw, .seg, .lk) button::after {
   content: "";
   position: absolute;

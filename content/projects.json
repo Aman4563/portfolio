@@ -119,7 +119,7 @@
       ],
       "links": [
         {
-          "text": "Follow on GitHub",
+          "text": "View on GitHub",
           "url": "https://github.com/Aman4563/agent-tryout"
         }
       ],
@@ -205,7 +205,7 @@
       ],
       "links": [
         {
-          "text": "Follow on GitHub",
+          "text": "View on GitHub",
           "url": "https://github.com/Aman4563/inforce"
         }
       ],
@@ -292,7 +292,7 @@
           "url": "https://lumen-ai-notes-ashy.vercel.app"
         },
         {
-          "text": "GitHub",
+          "text": "View on GitHub",
           "url": "https://github.com/Aman4563/lumen-ai-notes"
         }
       ],
@@ -350,7 +350,7 @@
       "id": "cha",
       "title": "Multi-modal chatbot",
       "look": "dk2",
-      "status": "On GitHub",
+      "status": "Finished",
       "text": "Ask about an image, a PDF, a Word file or a CSV table, and the answer streams back as it is written.",
       "facts": [
         {

@@ -51,7 +51,7 @@ export function research(root: HTMLElement) {
   });
 
   /* A merged pull request splits into the task and the hidden tests. */
-  const flow = byId<SVGSVGElement>("flow");
+  const flow = one(root, ".flow").parentElement!;
   if (!flat) flow.classList.add("pre");
   figure(1, flow, (now) => {
     if (now) return;

@@ -41,7 +41,7 @@ export function rewardChart(d: Arm, { width, sealed, upTo = 1, runs = true }: Ch
   const y = (v: number) => bottom - ((bottom - 14) * v) / 100;
   const path = (a: number[]) => "M" + a.slice(0, shown).map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("L");
   const text = (tx: number, ty: number, s: string, extra: string) => `<text x="${tx}" y="${ty}" font-family="Hanken Grotesk" ${extra}>${s}</text>`;
-  const quiet = `font-size="14" fill="${SOFT}"`;
+  const quiet = `font-size="15" fill="${SOFT}"`;
 
   let o = "";
   for (const v of [0, 50, 100]) o += `<path d="M${left} ${y(v)}H${right}" stroke="#D3DAE7"/>${text(left - 8, y(v) + 5, `${v}%`, `text-anchor="end" ${quiet}`)}`;

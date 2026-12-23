@@ -7,7 +7,7 @@
 }
 .panel {
   background: var(--tint);
-  border-radius: 22px;
+  border-radius: var(--card);
   padding: 32px 36px;
   min-height: 390px;
   display: flex;
@@ -49,7 +49,7 @@ input[type="range"] {
 .seg {
   display: inline-flex;
   background: #dfe6f5;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 4px;
   margin-bottom: 14px;
   align-self: flex-start;
@@ -60,7 +60,7 @@ input[type="range"] {
   font: 600 16px "Hanken Grotesk";
   color: var(--ink);
   padding: 9px 16px;
-  border-radius: 7px;
+  border-radius: 9px;
   cursor: pointer;
 }
 .seg button[aria-pressed="true"] {
@@ -88,7 +88,6 @@ input[type="range"] {
   display: grid;
   grid-template-columns: 400px 1fr;
   gap: 80px;
-  margin-top: 30px;
 }
 .st1 {
   min-height: 78vh;
@@ -140,9 +139,6 @@ input[type="range"] {
   min-height: 480px;
   box-shadow: 0 50px 90px -50px #1f3f9966;
 }
-.st1:first-child {
-  min-height: 64vh;
-}
 .st1:last-child {
   min-height: 62vh;
 }
@@ -153,7 +149,6 @@ input[type="range"] {
   background: linear-gradient(#fff, #eef3ff 22%, #eef3ff 74%, #fff);
   overflow: visible;
   padding-bottom: 40px;
-  margin-top: 110px;
   position: relative;
 }
 /* Background dots, only where there is room beside the text. */
@@ -166,10 +161,6 @@ input[type="range"] {
   margin-bottom: -100vh;
   pointer-events: none;
 }
-.wash #research {
-  padding-top: 110px;
-  position: relative;
-}
 .go2 {
   transition: opacity 0.3s;
 }
@@ -178,14 +169,12 @@ input[type="range"] {
 }
 @media (min-width: 861px) {
   .wash {
-    margin-top: 70px;
     padding-bottom: 0;
   }
   .wash #research {
-    padding-top: 60px;
+    padding-top: 60px; /* the heading, which stays while the steps pass, brings the other 60 */
   }
   .walk {
-    margin-top: 0;
     grid-template-columns: 440px 1fr;
     gap: 64px;
   }
@@ -200,7 +189,6 @@ input[type="range"] {
   }
   .fg .panel {
     min-height: 560px;
-    border-radius: 28px;
     box-shadow: 0 60px 110px -50px #1f3f9980;
   }
 }
@@ -224,7 +212,6 @@ input[type="range"] {
   .panel {
     padding: 22px 18px;
     min-height: 0;
-    border-radius: 18px;
   }
   .passk {
     grid-template-columns: 1fr;
@@ -239,8 +226,11 @@ input[type="range"] {
   .figs {
     display: contents;
   }
-  .st1 {
+  .st1,
+  .st1:last-child {
     min-height: 0;
+  }
+  .st1 {
     opacity: 1;
     order: calc(var(--n) * 2);
     padding: 34px 0 18px;
@@ -258,14 +248,21 @@ input[type="range"] {
     min-height: 0;
     box-shadow: none;
   }
-  .wash {
-    margin-top: 60px;
-  }
-  .wash #research {
-    padding-top: 70px;
-  }
   .txs h2 {
     order: -1;
+  }
+}
+/* The second drawing is for phones: one part under the other, in letters that can be read there. */
+.panel .flow.up {
+  display: none;
+}
+@media (max-width: 860px) {
+  .panel .flow {
+    display: none;
+  }
+  .panel .flow.up {
+    display: block;
+    max-width: 340px;
   }
 }
 .wire {
@@ -280,13 +277,19 @@ input[type="range"] {
 .pre .wire {
   stroke-dashoffset: 260;
 }
-.pre #seen {
+.pre .seen {
   transform: translate(-300px, 72px);
   opacity: 0;
 }
-.pre #hid {
+.pre .hid {
   transform: translate(-300px, -78px);
   opacity: 0;
+}
+.pre .up .seen {
+  transform: translateY(-60px);
+}
+.pre .up .hid {
+  transform: translateY(-90px);
 }
 .flat .go2 {
   display: none;
@@ -300,7 +303,8 @@ input[type="range"] {
   .walk {
     display: block;
   }
-  .st1 {
+  .st1,
+  .st1:last-child {
     min-height: 0;
     opacity: 1;
     padding: 24px 0;
