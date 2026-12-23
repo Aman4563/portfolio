@@ -25,7 +25,7 @@ describe("titles are cleaned by rule only", () => {
 
 const fix = (r: string, n: number, d: string, more: Partial<Merged> = {}): Merged => ({ r, n, d, t: "x", u: `https://github.com/${r}/pull/${n}`, ...more });
 const data = (merged: Merged[], stars: Record<string, number> = { "a/one": 1, "b/two": 3210 }) => ({ merged, stars });
-const nothing = { ids: new Set<number>(), urls: new Set<string>() };
+const nothing = { ids: new Set<number>(), urls: new Set<string>(), names: new Map<string, string>() };
 
 it("lists the newest first, and leaves out what has a card", () => {
   const list = [fix("a/one", 1, "2026-12-20", { a: 1, x: 0 }), fix("b/two", 2, "2026-12-22", { t: "fix(x): y", a: 1200, x: 8 }), fix("c/three", 3, "2026-12-21")];
@@ -50,5 +50,8 @@ it("knows a carded fix by its number on GitHub after its repository was renamed"
 
 it("says what the link does when the title is left out", () =>
   expect(mergedSince(data([fix("b/two", 1, "2026-12-20", { t: "" })]), nothing)[0]).toMatchObject({ name: "two", title: "Read the change", where: "b/two, 20 December 2026" }));
+
+it("calls a repository what its card calls it", () =>
+  expect(mergedSince(data([fix("b/two", 1, "2026-12-20")]), { ...nothing, names: new Map([["b/two", "Second"]]) })[0]).toMatchObject({ name: "Second", where: "b/two, 20 December 2026" }));
 
 it("says how many more there are", () => expect(moreLabel(30)).toBe("Show 26 more"));

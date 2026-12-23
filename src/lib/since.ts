@@ -30,6 +30,8 @@ export interface Row {
 export interface Carded {
   ids: ReadonlySet<number>;
   urls: ReadonlySet<string>;
+  /** What their cards call the repositories, so a later fix to one of them has the same name. */
+  names: ReadonlyMap<string, string>;
 }
 const lines = (m: Merged) => m.a !== undefined && m.x !== undefined && `${thousands(m.a)} ${plural(m.a, "line")} added, ${thousands(m.x)} removed`;
 
@@ -39,7 +41,7 @@ export function mergedSince(s: Pick<Snapshot, "merged" | "stars">, carded: Carde
   const liked = (m: Merged) => s.stars[m.r] !== undefined && `${short(s.stars[m.r])} ${plural(s.stars[m.r], "star")}`;
   const facts = [liked, lines].filter((fact) => list.every(fact));
   return list.map((m) => ({
-      name: m.r.split("/")[1],
+      name: carded.names.get(m.r) ?? m.r.split("/")[1],
       title: m.t ? cleanTitle(m.t) : "Read the change",
       size: facts.map((fact) => fact(m)).join(", "),
       where: `${m.r}, ${longDate(m.d)}`,

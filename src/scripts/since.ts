@@ -16,7 +16,11 @@ function label() {
 /** Titles and names are set as text, never as HTML. */
 export function showSince(s: Snapshot): void {
   const cards = all<HTMLAnchorElement>(document, ".ofx a");
-  const rows = mergedSince(s, { urls: new Set(cards.map((a) => a.href)), ids: new Set(cards.map((a) => Number(a.dataset.id))) });
+  const rows = mergedSince(s, {
+    urls: new Set(cards.map((a) => a.href)),
+    ids: new Set(cards.map((a) => Number(a.dataset.id))),
+    names: new Map(all(document, ".ofx article").map((e) => [e.dataset.repo!, one(e, "h3").textContent!])),
+  });
   const blank = one<HTMLTemplateElement>(box, "template").content;
   list.replaceChildren(
     ...rows.map((row) => {

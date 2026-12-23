@@ -16,6 +16,7 @@ const cards = fixes.flatMap((f) => [f, ...(f.also ? [{ repo: f.repo, ...f.also }
 const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
   ids: new Set(cards.map((c) => c.id)),
   urls: new Set(cards.map((c) => prUrl(c.repo, c.number))),
+  names: new Map(fixes.map((f) => [f.repo, f.name])),
 });
 ---
 
@@ -27,7 +28,7 @@ const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
   <div class="ofx">
     {
       fixes.map((f) => (
-        <article>
+        <article data-repo={f.repo}>
           <div class="oh"><h3>{f.name}</h3><span class="mg">Merged</span></div>
           <p class="ods">{f.about}{gh.stars[f.repo] !== undefined && <>, <span data-star={f.repo} data-src="github">{stars(gh.stars[f.repo])} stars</span></>}</p>
           <dl>
