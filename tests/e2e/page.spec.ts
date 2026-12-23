@@ -340,6 +340,36 @@ test("nothing jumps while the page is read", async ({ page }) => {
   expect(moved.reduce((sum, m) => sum + m.by, 0), JSON.stringify(moved, null, 1)).toBeLessThan(0.05);
 });
 
+// On a slow connection the later scripts arrive while their sections are being read.
+for (const width of [320, 390, 768, 1440])
+  test(`scripts that arrive late move nothing, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    const late: string[] = [];
+    await page.route(/\/_astro\/(research|mini)\.[^/]+\.js/, async (r) => {
+      late.push(r.request().url());
+      await held;
+      await r.continue();
+    });
+    await open(page, "");
+    await walk(page);
+    await page.locator("#lines").scrollIntoViewIfNeeded();
+    await expect.poll(() => late.some((u) => u.includes("/research."))).toBe(true);
+    // Places in the layout: on a wide screen the figures also slide in, which moves nothing around them.
+    const places = () =>
+      page.evaluate(() => {
+        const top = (e: HTMLElement | null): number => (e ? e.offsetTop + top(e.offsetParent as HTMLElement | null) : 0);
+        return Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[id], .panel .note, footer")].map((e) => [e.id || e.textContent!.slice(0, 40), top(e)]));
+      });
+    const built = await page.locator("#lines").getAttribute("viewBox");
+    const before = await places();
+    release();
+    await expect(page.locator("#lines")).not.toHaveAttribute("viewBox", built!);
+    await page.waitForTimeout(500);
+    expect(await places()).toEqual(before);
+  });
+
 test("an unknown address gets the 404 page", async ({ page }) => {
   const r = await page.goto("/404.html");
   expect(r?.ok()).toBe(true);

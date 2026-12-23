@@ -18,6 +18,12 @@
   width: 100%;
   display: block;
 }
+/* CHART_HEIGHT. The script redraws the chart for the panel's width, so its room is kept from the start. */
+@media (scripting: enabled) {
+  #lines {
+    height: 270px;
+  }
+}
 .passk {
   display: grid;
   grid-template-columns: 320px 1fr;
