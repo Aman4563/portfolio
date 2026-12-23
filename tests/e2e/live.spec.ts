@@ -168,6 +168,19 @@ test("GitHub is asked once per session, and the answer is kept", async ({ page }
   await expect(star(page)).toHaveText("900k stars");
 });
 
+test("an answer kept from earlier in the session gives way to a newer daily file", async ({ page }) => {
+  await github(page);
+  await settled(page);
+  await expect(star(page)).toHaveText("900k stars");
+  await page.unroute(DATA_FILE);
+  await serve(page, daily((s) => {
+    for (const r in s.stars) s.stars[r] = 950_000;
+  }, new Date().toISOString()));
+  await settled(page);
+  await expect(star(page)).toHaveText("950k stars");
+  await expect(page.locator("[data-counted]").first()).toHaveText(/^GitHub numbers from /);
+});
+
 test("the API limit, a junk answer and no network keep the built numbers", async ({ page, context }) => {
   const before = await built(page);
   for (const answer of [

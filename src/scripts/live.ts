@@ -55,8 +55,11 @@ export async function refresh(): Promise<void> {
   let live: Live | null = null;
   try {
     const saved = sessionStorage.getItem(KEY);
-    if (saved !== null) live = parseLive(JSON.parse(saved), current);
-    else {
+    if (saved !== null) {
+      live = parseLive(JSON.parse(saved), current);
+      // The daily file may have been written since: its fixes and stars are then the newer ones.
+      if (live && live.at < Math.max(Date.parse(current.read.merged), Date.parse(current.read.stars))) live = null;
+    } else {
       sessionStorage.setItem(KEY, "null"); // one try per session, whatever comes back
       live = await fetchLive(current, ...left);
       if (live) sessionStorage.setItem(KEY, JSON.stringify(live));
