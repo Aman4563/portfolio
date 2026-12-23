@@ -236,6 +236,9 @@
   }
 }
 @media (max-width: 350px) {
+  .bt .nm {
+    font-size: 76px;
+  }
   .rz2 .pic text {
     font-size: 28px;
   }

@@ -42,10 +42,10 @@ test("the daily file replaces the numbers, the chart and the date", async ({ pag
     s.act.recent.total += 1000;
     s.fin.tag = "v9.9.9";
     s.fin.prs = 999;
-    for (const r in s.stars) s.stars[r] = 8000;
+    for (const r in s.stars) s.stars[r] = 900_000; // more than any of them has, so none seems to fall
   }));
   await settled(page);
-  await expect(star(page)).toHaveText("8k stars");
+  await expect(star(page)).toHaveText("900k stars");
   await expect(page.locator('[data-fin="tag"]')).toHaveText("v9.9.9");
   await expect(page.locator('[data-fin="prs"]')).toHaveText("999");
   await expect(page.locator(".yr .tot b")).toHaveText((data.act.recent.total + 1000).toLocaleString("en-US"));
@@ -195,12 +195,23 @@ test("junk left in session storage is ignored", async ({ page }) => {
   expect(await star(page).innerText()).toBe(before.star);
 });
 
+const PAGE = (url: URL) => url.hostname === "localhost" && url.pathname === "/";
 const LONG = "x".repeat(300);
 const WORDS = "a very long title that keeps going ".repeat(9).slice(0, 299);
-/** The fixes that have a card, plus `n` newer ones. */
+/** The fixes that have a card, plus `n` newer ones. The page starts from the carded ones alone: however many real fixes
+ * there are by now, the list only grows. */
 const since = async (page: Page, n: number) => {
   await open(page);
   const carded = await page.locator(".ofx a").evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href));
+  await page.unroute(PAGE);
+  await page.route(PAGE, async (r) => {
+    const answer = await r.fetch();
+    const html = (await answer.text()).replace(/(id="github-data">)([^<]*)/, (_, tag, json) => {
+      const s = JSON.parse(json) as Snapshot;
+      return tag + JSON.stringify({ ...s, merged: s.merged.filter((m) => carded.includes(m.u)) }).replace(/</g, "\\u003c");
+    });
+    await r.fulfill({ response: answer, body: html });
+  });
   return daily((s) => {
     const repo = s.merged[0].r;
     s.merged = s.merged.filter((m) => carded.includes(m.u));
