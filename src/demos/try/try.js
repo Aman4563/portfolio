@@ -66,7 +66,7 @@ export function mount(el, { flat } = {}) {
         t = tally(all.slice(0, n));
       for (let i = Math.max(0, was); i <= Math.min(n, all.length - 1); i++) {
         const c = li.querySelectorAll(".tk")[Math.floor(i / tries)].children[i % tries];
-        c.className = i < n ? kind(all[i]) : "go";
+        c.className = i < n ? kind(all[i]) : "now";
       }
       li.querySelectorAll(".tk").forEach((g, j) => {
         const d = n >= (j + 1) * tries;

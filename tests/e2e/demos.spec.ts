@@ -276,3 +276,34 @@ for (const width of [320, 390, 1440])
     expect(worst.left).toBeLessThanOrEqual(-4);
   });
 
+for (const width of [390, 1440])
+  test(`Coding-agent tester: every square keeps its size and line while tries run, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    await tab(page, "try", 2);
+    for (const tries of ["1", "3", "10"]) {
+      await page.locator(`.d-try [data-n="${tries}"]`).click();
+      const seen = await page.locator(".d-try:not(.d-try-mini)").evaluate(async (d) => {
+        // By place in the group: the least and most seen of its top and its height, in real pixels.
+        const seen: Record<string, [least: number, most: number]> = {};
+        const note = (k: string, v: number) => (seen[k] = [Math.min(seen[k]?.[0] ?? v, v), Math.max(seen[k]?.[1] ?? v, v)]);
+        let running = 0;
+        for (const end = performance.now() + 2500; performance.now() < end; ) {
+          await new Promise(requestAnimationFrame);
+          for (const g of d.querySelectorAll<HTMLElement>(".tk")) {
+            if (g.querySelector(".now, .go")) running++;
+            const { top } = g.getBoundingClientRect();
+            [...g.children].forEach((e, i) => {
+              const r = e.getBoundingClientRect();
+              note(`${i} top`, r.top - top);
+              note(`${i} height`, r.height);
+            });
+          }
+        }
+        return { moved: Object.entries(seen).filter(([, [a, b]]) => b - a > 0.6), running };
+      });
+      expect(seen.running, `${tries} tries: some were running`).toBeGreaterThan(0);
+      expect(seen.moved, `${tries} tries`).toEqual([]);
+    }
+  });
+
