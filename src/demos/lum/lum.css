@@ -120,7 +120,7 @@
 /* Only the side facing the reader exists. Some browsers draw the back of the card through its front. */
 .d-lum .l-f,
 .d-lum .l-b {
-  transition: visibility 0s 0.2s;
+  transition: visibility 0s 0.1s; /* when the turn above is halfway */
 }
 .d-lum .l-b,
 .d-lum .l-open .l-f {

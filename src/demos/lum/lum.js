@@ -550,7 +550,8 @@ export function mount(el, { flat } = {}) {
     $(".l-day b").textContent = "Day " + Math.floor(d);
     $(".l-day span").textContent = t;
   };
-  const L = loop(mc, (dt) => {
+  // Runs while the card or the chart is on screen. On phones the chart is below the card.
+  const L = loop($(".l-one"), (dt) => {
     glow = Math.max(0, glow - dt * 1.5);
     zoom(dt);
     if (cur || done) {

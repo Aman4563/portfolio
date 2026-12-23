@@ -160,6 +160,49 @@ test("Lumen: a card can be answered, and both plans get the same number of revie
   await expect(d).toContainText(/scheduler/i);
 });
 
+test("Lumen: the card is alive on a phone before its chart is on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 460 });
+  await open(page, "");
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  await d.locator(".l-card").evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 70));
+  await expect(d.locator(".l-qn")).not.toBeEmpty();
+  await expect(d.getByRole("button", { name: "Show the answer" })).toBeVisible();
+  expect(await d.locator(".l-mem canvas").evaluate((e) => e.getBoundingClientRect().top - innerHeight), "the chart is still below").toBeGreaterThanOrEqual(0);
+});
+
+test("Lumen: neither side of the card is drawn from behind while it turns", async ({ page }) => {
+  await open(page, "");
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  const show = d.getByRole("button", { name: "Show the answer" });
+  await expect(show).toBeVisible({ timeout: 15_000 });
+  // Holds the turn still at every hundredth of a second and looks at which side faces the reader.
+  const turn = () =>
+    d.locator(".l-flip").evaluate((flip) => {
+      const parts = flip.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition);
+      const at = (q: string) => getComputedStyle(flip.querySelector(q)!);
+      const behind: string[] = [];
+      let least = 1;
+      let most = -1;
+      for (let t = 0; t <= 540; t += 10) {
+        for (const a of parts) {
+          a.pause();
+          a.currentTime = t;
+        }
+        const facing = new DOMMatrix(at(".l-in").transform).m11; // 1 is the question, -1 the answer
+        least = Math.min(least, facing);
+        most = Math.max(most, facing);
+        if (facing < -0.2 && at(".l-f").visibility === "visible") behind.push(`question at ${t} ms`);
+        if (facing > 0.2 && at(".l-b").visibility === "visible") behind.push(`answer at ${t} ms`);
+      }
+      for (const a of parts) a.play();
+      return { behind, turned: most - least > 1.9 };
+    });
+  await show.evaluate((b: HTMLElement) => b.click());
+  expect(await turn()).toEqual({ behind: [], turned: true });
+});
+
 test("chatbot: answers from the file, refuses a bad one, and reads the visitor's own", async ({ page }) => {
   await open(page);
   await tab(page, "cha", 2);
