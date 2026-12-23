@@ -250,3 +250,29 @@ test("every demo says what in it is an example, simulated or real", async ({ pag
   }
   await expect(page.locator("#hero")).toContainText("Simulated. Drag to turn.");
 });
+
+for (const width of [320, 390, 1440])
+  test(`finresearch: the moving figures stay inside the card at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    await tab(page, "fin", 2);
+    const worst = await page.locator("#p-fin").evaluate(async (card) => {
+      let [right, left, moving] = [-Infinity, -Infinity, 0];
+      for (const end = performance.now() + 9000; performance.now() < end; ) {
+        await new Promise(requestAnimationFrame);
+        const edge = card.getBoundingClientRect();
+        for (const c of card.querySelectorAll<HTMLElement>(".d-fin .chip")) {
+          if (c.style.opacity !== "1") continue;
+          moving++;
+          const r = c.getBoundingClientRect();
+          right = Math.max(right, r.right - edge.right);
+          left = Math.max(left, edge.left - r.left);
+        }
+      }
+      return { right, left, moving };
+    });
+    expect(worst.moving).toBeGreaterThan(0);
+    expect(worst.right).toBeLessThanOrEqual(-4);
+    expect(worst.left).toBeLessThanOrEqual(-4);
+  });
+

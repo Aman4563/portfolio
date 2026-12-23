@@ -124,10 +124,16 @@ export function mount(el, { flat } = {}) {
       return r.left + r.width / 2 - b.left;
     });
     geo = { x, x0: Math.max(44, x[0] - (x[1] - x[0]) * 0.62), x1: b.width + (innerWidth > 860 ? 26 : 0) };
+    // How far a moving figure may reach: it stays 8 px inside the card, however wide its text is.
+    const card = (root.closest(".card") || root).getBoundingClientRect();
+    geo.min = card.left - b.left + 8;
+    geo.max = card.right - b.left - 8;
+    wide.length = 0;
     wires();
     draw();
   }
-  const cur = [];
+  const cur = [],
+    wide = [];
   function draw() {
     if (!geo) return;
     const shown = { c: 0, p: 0 };
@@ -157,10 +163,14 @@ export function mount(el, { flat } = {}) {
       } else x = geo.x[3] + (geo.x1 - geo.x[3]) * ease((T - p.g) / 0.6);
       const v = show(fixed ? R.out[c.id] : R.L[c.id]);
       if (cur[i] !== v) chip.textContent = cur[i] = v;
-      chip.style.transform = `translate(${x.toFixed(1)}px,-50%) translateX(-50%)`;
       chip.style.opacity = vis ? 1 : 0;
-      chip.classList.toggle("wr", R.wrong[c.id] && !fixed);
+      const wr = !!R.wrong[c.id] && !fixed;
+      chip.classList.toggle("wr", wr); // adds a sign, so it changes the width
       chip.classList.toggle("x", fixed);
+      if (wide[i]?.of !== v + wr) wide[i] = { of: v + wr, half: chip.offsetWidth / 2 };
+      const { half } = wide[i];
+      x = Math.max(geo.min + half, Math.min(geo.max - half, x));
+      chip.style.transform = `translate(${x.toFixed(1)}px,-50%) translateX(-50%)`;
       L.querySelectorAll(".mk").forEach((m, k) => m.classList.toggle("in", t >= START + k * STEP - 0.02));
       const f = $(`[data-f=${c.id}]`),
         arr = T >= p.end;
