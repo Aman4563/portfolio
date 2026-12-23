@@ -2,11 +2,8 @@
   -webkit-mask-image: radial-gradient(65% 70% at 100% 50%, #000, transparent);
   mask-image: radial-gradient(65% 70% at 100% 50%, #000, transparent);
 }
-#results {
-  padding-top: 120px;
-}
 .bt {
-  border-radius: 28px;
+  border-radius: var(--card);
   padding: 36px 38px;
   position: relative;
   overflow: hidden;
@@ -92,72 +89,94 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.dr {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.fd {
-  opacity: 0;
-}
-.flat .dr {
-  stroke-dashoffset: 0 !important;
-}
-.flat .fd {
-  opacity: 1;
-}
-.flat .go1 {
-  fill-opacity: 0.13;
-  transform: scale(0.72);
-}
-.glow.a {
-  background: radial-gradient(45% 60% at 100% 55%, #dfe8ff 0, transparent 100%);
-  padding-bottom: 40px;
-}
+/* The finished state of each picture. "wait" is its first frame, and "play" runs from there to here, once. */
 .go1 {
   transform-box: fill-box;
   transform-origin: center;
   fill: #fff;
-  fill-opacity: 0.9;
-}
-.bt.in .go1,
-.bt.in .kp {
-  animation: none;
-}
-.bt.run .go1 {
-  animation: sw1 7s var(--d) infinite;
+  fill-opacity: 0.13;
+  transform: scale(0.72);
 }
 .scan {
   opacity: 0;
 }
-.bt.run .scan {
-  animation: scn 7s linear infinite;
+.lay.todo {
+  opacity: 0.14;
 }
-.bt.run .kp {
-  animation: kp1 7s infinite;
+.dr {
+  stroke-dasharray: 1;
 }
-.lay {
+.wait .go1 {
+  fill-opacity: 0.9;
+  transform: none;
+}
+.wait .lay,
+.wait .fd {
   opacity: 0;
 }
-.bt.run .lay {
-  animation: lay 6.4s var(--t) infinite;
+.play .go1 {
+  animation: clear 0.5s var(--d) backwards;
 }
-.flat .lay {
-  opacity: 1;
+.play .kp {
+  animation: stay 0.7s 2.3s;
+}
+.play .scan {
+  animation: scan 2s linear;
+}
+.play .lay {
+  animation: land 0.35s var(--t) backwards;
+}
+.play .lay.todo {
+  animation: fade 0.5s 1.9s backwards;
+}
+.play .fd {
+  animation: fade 0.8s 1.5s backwards;
+}
+@keyframes clear {
+  from {
+    fill-opacity: 0.9;
+    transform: none;
+  }
+}
+@keyframes stay {
+  40% {
+    transform: scale(1.22);
+  }
+}
+@keyframes scan {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(600px);
+    opacity: 0;
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.glow.a {
+  background: radial-gradient(45% 60% at 100% 55%, #dfe8ff 0, transparent 100%);
+  padding-bottom: 40px;
 }
 .rz2 .pic {
   position: absolute;
   width: 64%;
   right: 18px;
   bottom: 14px;
-}
-.bt.in .dr {
-  animation: none;
-}
-.bt.run .dr {
-  animation: drl 7.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-.bt.in .fd {
-  animation: fde 0.8s 0.9s forwards;
 }
 @media (max-width: 1240px) and (min-width: 861px) {
   .bt {
@@ -187,7 +206,6 @@
   .bt {
     min-height: 0;
     padding: 26px 24px;
-    border-radius: 24px;
   }
   .bt .nm {
     font-size: 86px;
@@ -207,102 +225,28 @@
   .rz3 .pic text {
     font-size: 21px;
   }
+  .rz2 .pic text {
+    font-size: 22px;
+  }
+  .rz4 .pic .sv {
+    transform: translateY(-12px);
+  }
   .rz2 .pic {
     width: 64%;
   }
 }
-@keyframes fde {
-  to {
-    opacity: 1;
+@media (max-width: 350px) {
+  .rz2 .pic text {
+    font-size: 28px;
   }
-}
-@keyframes scn {
-  0% {
-    transform: translateX(0);
-    opacity: 0;
+  .rz3 .pic text {
+    font-size: 26px;
   }
-  3% {
-    opacity: 0.9;
+  .rz4 .pic text {
+    font-size: 38px;
   }
-  29% {
-    opacity: 0.9;
-  }
-  32%,
-  100% {
-    transform: translateX(600px);
-    opacity: 0;
-  }
-}
-@keyframes sw1 {
-  0% {
-    fill-opacity: 0.9;
-    transform: none;
-  }
-  7%,
-  72% {
-    fill-opacity: 0.13;
-    transform: scale(0.72);
-  }
-  84%,
-  100% {
-    fill-opacity: 0.9;
-    transform: none;
-  }
-}
-@keyframes kp1 {
-  0%,
-  34%,
-  76%,
-  100% {
-    transform: none;
-  }
-  42% {
-    transform: scale(1.22);
-  }
-  50% {
-    transform: none;
-  }
-}
-@keyframes lay {
-  0% {
-    opacity: 0;
-    transform: translateY(-46px);
-  }
-  5%,
-  62% {
-    opacity: 1;
-    transform: none;
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-@keyframes drl {
-  0% {
-    stroke-dashoffset: 1;
-  }
-  26%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-.flat .mv {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mv {
-    display: none;
-  }
-}
-@media (scripting: none) {
-  .lay,
-  .fd {
-    opacity: 1;
-  }
-  .dr {
-    stroke-dashoffset: 0;
+  .rz4 .pic .sv {
+    display: none; /* no room between the lines; the figure above says it */
   }
 }
 .ill {

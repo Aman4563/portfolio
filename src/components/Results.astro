@@ -1,5 +1,6 @@
 ---
-// Four results from the resume, each with a picture that repeats while it is on screen (src/scripts/results.ts).
+// Four results from the resume. The page holds each picture in its finished state; src/scripts/results.ts plays into it
+// once, when the tile is first seen.
 import "../styles/results.css";
 import { loadResume } from "../lib/content.ts";
 const r = loadResume();
@@ -7,19 +8,19 @@ const m = Object.fromEntries(r.metrics.map((x) => [x.id, x]));
 
 const squares = Array.from({ length: 100 }, (_, i) => {
   const [x, y] = [i % 20, Math.floor(i / 20)];
-  return { x: x * 30 + 3, y: y * 30 + 3, keep: i === 47 || i === 71, delay: x * 95 + ((y * 37) % 5) * 70 };
+  return { x: x * 30 + 3, y: y * 30 + 3, keep: i === 47 || i === 71, delay: x * 95 + ((y * 37) % 5) * 40 };
 });
 const layers = [0, 1, 2, 3, 4, 5];
+// Both builds stop when the faster one is done: by then the other has three of its six layers.
 const builds = [
-  { x: 76, every: 0.62, top: "#FF9A7A", side: "#C9502B", label: "Before" },
-  { x: 222, every: 0.3, top: "#8FAEFF", side: "#2C57DA", label: "After" },
+  { x: 76, every: 0.6, done: 3, top: "#FF9A7A", side: "#C9502B", label: "Before" },
+  { x: 222, every: 0.3, done: 6, top: "#8FAEFF", side: "#2C57DA", label: "After" },
 ];
 const type = { "font-family": "Hanken Grotesk", "font-weight": 600 };
 const ACC = "M10 48H410";
 const COST = "M10 88C120 88 150 90 200 100C250 110 320 117.6 410 118.6"; // ends 30% lower, measured from the baseline at 190
 const METERED = "M10 176L600 18";
 const FLAT = "M10 160H600";
-const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", keyPoints: "0;1", keyTimes: "0;1", keySplines: ".45 0 .55 1" };
 ---
 
 <div class="glow a">
@@ -28,7 +29,7 @@ const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", key
     <div class="bento">
       <article class="bt rz1">
         <div class="bx">
-          <div class="nm"><span data-n>{m.manual.value}</span>{m.manual.suffix}</div>
+          <div class="nm"><span class="vh">{m.manual.value}{m.manual.suffix}</span><span aria-hidden="true"><span data-n>{m.manual.value}</span>{m.manual.suffix}</span></div>
           <h3>Less manual evaluation work</h3>
           <p>I contributed to an automated workflow for evaluation runs. It raised throughput and lowered compute costs too.</p>
         </div>
@@ -41,16 +42,16 @@ const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", key
       </article>
       <article class="bt rz2">
         <div class="bx">
-          <div class="nm"><span data-n>{m.docker.value}</span>{m.docker.suffix}</div>
+          <div class="nm"><span class="vh">{m.docker.value}{m.docker.suffix}</span><span aria-hidden="true"><span data-n>{m.docker.value}</span>{m.docker.suffix}</span></div>
           <h3>Faster Docker image builds</h3>
           <p>Tests start sooner and deployments move faster.</p>
         </div>
         <div class="pic">
-          <svg viewBox="0 0 300 220" role="img" aria-label="Two images build layer by layer. The one on the right finishes in half the time.">
+          <svg viewBox="0 0 300 220" role="img" aria-label="Two images build layer by layer. When the one on the right is done, the one on the left is halfway.">
             {
               builds.map((b) =>
                 layers.map((i) => (
-                  <g class="lay" style={`--t:${(i * b.every).toFixed(2)}s`}>
+                  <g class:list={["lay", { todo: i >= b.done }]} style={`--t:${(i * b.every).toFixed(2)}s`}>
                     <path d={`M${b.x - 62} ${148 - i * 19}v11l62 20 62 -20v-11z`} fill={b.side} />
                     <path d={`M${b.x} ${168 - i * 19}l62 -20 -62 -20 -62 20z`} fill={b.top} />
                   </g>
@@ -63,7 +64,7 @@ const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", key
       </article>
       <article class="bt rz3">
         <div class="bx">
-          <div class="nm"><span data-n>{m.api.value}</span>{m.api.suffix}</div>
+          <div class="nm"><span class="vh">{m.api.value}{m.api.suffix}</span><span aria-hidden="true"><span data-n>{m.api.value}</span>{m.api.suffix}</span></div>
           <h3>Lower API cost, same accuracy</h3>
           <p>I compared model settings and found cheaper ones that scored just as well.</p>
         </div>
@@ -72,16 +73,16 @@ const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", key
             <path d={ACC} class="dr" pathLength="1" stroke="#0E1628" stroke-width="5" stroke-linecap="round"></path>
             <path d={`${COST}V190H10Z`} class="fd" fill="#1F4FE0" fill-opacity=".12"></path>
             <path d={COST} class="dr" pathLength="1" fill="none" stroke="#1F4FE0" stroke-width="5" stroke-linecap="round"></path>
-            <circle class="mv" r="8" fill="#0E1628"><animateMotion {...travel} path={ACC}></animateMotion></circle>
-            <circle class="mv" r="8" fill="#1F4FE0"><animateMotion {...travel} path={COST}></animateMotion></circle>
-            <text x="10" y="30" {...type} font-size="18">Accuracy</text>
+            <circle class="mv" cx="410" cy="48" r="8" fill="#0E1628"></circle>
+            <circle class="mv" cx="410" cy="118.6" r="8" fill="#1F4FE0"></circle>
+            <text x="10" y="30" {...type} font-size="18" fill="#0E1628">Accuracy</text>
             <text x="10" y="122" {...type} font-size="18" fill="#1F4FE0">Cost</text>
           </svg>
         </div>
       </article>
       <article class="bt rz4">
         <div class="bx">
-          <div class="nm">{m.tokens.prefix}<span data-n>{m.tokens.value}</span>{m.tokens.suffix}</div>
+          <div class="nm"><span class="vh">{m.tokens.prefix}{m.tokens.value}{m.tokens.suffix}</span><span aria-hidden="true">{m.tokens.prefix}<span data-n>{m.tokens.value}</span>{m.tokens.suffix}</span></div>
           <h3>Saved in token costs</h3>
           <p>I built a bridge that moved experimental runs from pay-per-token to a flat-rate plan.</p>
         </div>
@@ -90,11 +91,11 @@ const travel = { dur: "3.6s", repeatCount: "indefinite", calcMode: "spline", key
             <path d="M10 160L600 160V18L70 160Z" class="fd" fill="#FF6A3D" fill-opacity=".24"></path>
             <path d={METERED} class="dr" pathLength="1" stroke="#FF8D68" stroke-width="5" stroke-linecap="round"></path>
             <path d={FLAT} class="dr" pathLength="1" stroke="#fff" stroke-width="5" stroke-linecap="round"></path>
-            <circle class="mv" r="8" fill="#FF8D68"><animateMotion {...travel} path={METERED}></animateMotion></circle>
-            <circle class="mv" r="8" fill="#fff"><animateMotion {...travel} path={FLAT}></animateMotion></circle>
+            <circle class="mv" cx="600" cy="18" r="8" fill="#FF8D68"></circle>
+            <circle class="mv" cx="600" cy="160" r="8" fill="#fff"></circle>
             <text x="330" y="60" {...type} font-size="19" fill="#FFB199" text-anchor="end">Pay per token</text>
             <text x="600" y="146" {...type} font-size="19" fill="#fff" text-anchor="end">Flat rate</text>
-            <text x="470" y="112" {...type} font-size="19" fill="#FFD3C4" text-anchor="middle">Saved</text>
+            <text x="470" y="112" {...type} font-size="19" class="sv" fill="#FFD3C4" text-anchor="middle">Saved</text>
           </svg>
         </div>
       </article>

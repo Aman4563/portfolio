@@ -8,7 +8,7 @@ const text = (e: Element | null | undefined) => (e?.textContent ?? "").replace(/
 
 describe("headline figures", () => {
   it("come with these labels", () => {
-    const tiles = [...page.querySelectorAll("#results .bt")].map((t) => [text(t.querySelector(".nm")), text(t.querySelector("h3"))]);
+    const tiles = [...page.querySelectorAll("#results .bt")].map((t) => [text(t.querySelector(".nm .vh")), text(t.querySelector("h3"))]);
     expect(tiles).toEqual([
       ["98%", "Less manual evaluation work"],
       ["50%+", "Faster Docker image builds"],

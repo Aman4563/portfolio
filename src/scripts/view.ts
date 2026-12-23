@@ -38,6 +38,19 @@ export function again(el: Element, f: (now: boolean) => void) {
   ).observe(el);
 }
 
+/** Runs f once, when a good part of el is first on screen. */
+export function once(el: Element, f: () => void) {
+  const o = new IntersectionObserver(
+    (e) => {
+      if (e.at(-1)!.intersectionRatio < 0.35) return;
+      o.disconnect();
+      f();
+    },
+    { threshold: [0, 0.35] },
+  );
+  o.observe(el);
+}
+
 /** Runs f once, when el first comes close to the screen. */
 export function near(el: Element, f: () => void, margin = "600px") {
   const o = new IntersectionObserver(
