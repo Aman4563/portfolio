@@ -307,3 +307,27 @@ for (const width of [390, 1440])
     }
   });
 
+test("Lumen: the recording never shows an empty page", async ({ page }) => {
+  await open(page, "");
+  await arrive(page, "lum");
+  const video = page.locator("#p-lum video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+  const empty = await video.evaluate(async (v: HTMLVideoElement) => {
+    v.pause();
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [400, 250];
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    const out: string[] = [];
+    for (let t = 0.02; t < v.duration; t += 0.12) {
+      await new Promise((r) => (v.addEventListener("seeked", r, { once: true }), (v.currentTime = t)));
+      g.drawImage(v, 0, 0, 400, 250);
+      const d = g.getImageData(80, 25, 310, 215).data; // the app's page, without its menu and top bar
+      const light = Array.from({ length: d.length / 4 }, (_, i) => d[i * 4]);
+      const mean = light.reduce((a, b) => a + b) / light.length;
+      const marks = light.filter((x) => Math.abs(x - mean) > 40).length / light.length;
+      if (marks < 0.006) out.push(`${t.toFixed(2)} s: ${marks.toFixed(4)}`);
+    }
+    return out;
+  });
+  expect(empty).toEqual([]);
+});
