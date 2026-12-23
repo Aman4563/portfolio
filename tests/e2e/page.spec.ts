@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { arrive, data, expect, open, overflow, test, walk } from "./site.ts";
 
 for (const width of [320, 390, 768, 1024, 1440, 1920])
@@ -37,30 +38,113 @@ test("the chart reads out its blocks with the arrow keys", async ({ page }) => {
 });
 
 for (const width of [390, 1440])
-  test(`all skills stay in every view and 30 open a proof, at ${width}`, async ({ page }) => {
+  test(`every skill is listed under its area, and 30 open a proof, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
-    await expect(page.locator(".wd")).toHaveCount(89);
-    const proved = page.locator(".wd:is(button)");
-    await expect(proved).toHaveCount(30);
-    for (const word of await proved.all()) {
-      await word.click();
-      await expect(page.locator(".wg .pf h3")).toHaveText((await word.innerText()).trim());
-      expect(await page.locator(".wg .pf dd").count()).toBeGreaterThan(0);
+    const skills = page.locator("#skills");
+    await expect(skills.getByRole("heading", { level: 3 })).toHaveCount(8);
+    await expect(skills.locator(".skill")).toHaveCount(89);
+    expect(new Set(await skills.locator(".skill").evaluateAll((l) => l.map((e) => getComputedStyle(e).fontSize))).size, "one size").toBe(1);
+    await expect(skills.locator(".pr:visible")).toHaveCount(0); // nothing is open at first
+    const opens = skills.locator("button.skill");
+    await expect(opens).toHaveCount(30);
+    for (const b of await opens.all()) {
+      await b.click();
+      await expect(b).toHaveAttribute("aria-expanded", "true");
+      const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
+      await expect(proof).toBeVisible();
+      await expect(proof.locator("h4")).toHaveText((await b.innerText()).trim());
+      expect(await proof.locator("dd").count()).toBeGreaterThan(0);
     }
-    for (const view of await page.locator("#skills [data-m]").all()) {
-      await view.click();
-      await expect(page.locator(".wd")).toHaveCount(89);
-    }
+    await expect(skills.locator(".pr:visible")).toHaveCount(await skills.locator(".sg:has(button)").count()); // one at a time in each area
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 
-test("pictures move only while they are on screen", async ({ page }) => {
+test("a skill opens and closes by keyboard, and its proof links to the project", async ({ page }) => {
+  await open(page);
+  const b = page.locator("button.skill", { hasText: "OCR" });
+  await b.focus();
+  await page.keyboard.press("Enter");
+  const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
+  await expect(proof).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(proof).toBeHidden();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(proof).toBeHidden();
+  await expect(b).toBeFocused();
+  await page.keyboard.press("Enter");
+  await proof.getByRole("link", { name: "finresearch" }).click();
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#p-fin")!.getBoundingClientRect().top - 96))).toBeLessThan(40);
+});
+
+test("the skills fit on one screen at 1440", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.locator('header a[href="#skills"]').click();
+  const at = () => page.locator("#skills").evaluate((e) => [e.querySelector("h2")!.getBoundingClientRect().top, [...e.querySelectorAll(".sg")].at(-1)!.getBoundingClientRect().bottom]);
+  await expect.poll(async () => (await at())[0]).toBeLessThan(200);
+  const [top, bottom] = await at();
+  expect(top).toBeGreaterThan(62); // below the menu
+  expect(bottom).toBeLessThanOrEqual(900);
+});
+
+/** Everything the results show: figures, lines, dots, and whatever still moves. */
+const resultsNow = (page: Page) =>
+  page.locator("#results").evaluate((e) => ({
+    moving: e.getAnimations({ subtree: true }).filter((a) => a.playState !== "finished").length,
+    figures: [...e.querySelectorAll(".nm [aria-hidden]")].map((x) => x.textContent),
+    drawn: [...e.querySelectorAll<SVGElement>(".dr")].map((x) => parseFloat(getComputedStyle(x).strokeDashoffset)),
+    dots: [...e.querySelectorAll(".mv")].map((x) => [x.getAttribute("cx"), x.getAttribute("cy")].map((v) => Math.round(Number(v) * 10) / 10)),
+    parts: [...e.querySelectorAll(".go1, .kp, .lay, .fd, .scan")].map((x) => `${getComputedStyle(x).opacity} ${getComputedStyle(x).fillOpacity} ${getComputedStyle(x).transform}`),
+  }));
+
+for (const width of [390, 1440])
+  test(`the results play once and then rest, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // What a visitor who asked for less motion sees is the end frame.
+    await open(page);
+    const end = await resultsNow(page);
+    expect(end.figures).toEqual(["98%", "50%+", "30%", "$100K+"]);
+    expect(end.moving).toBe(0);
+    await open(page, "");
+    await page.evaluate(() => {
+      const plays = ((window as any).plays = [0, 0, 0, 0]);
+      document.querySelectorAll(".bt").forEach((t, i) => new MutationObserver(() => t.classList.contains("play") && plays[i]++).observe(t, { attributes: true, attributeFilter: ["class"] }));
+    });
+    const plays = () => page.evaluate(() => (window as any).plays as number[]);
+    expect(await plays()).toEqual([0, 0, 0, 0]); // nothing runs before it is seen
+    // A picture below the screen waits, also when the top of its tile is already in view.
+    await page.locator(".bt").nth(2).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight + e.clientHeight * 0.45));
+    await expect.poll(async () => (await resultsNow(page)).figures[2]).toBe("30%");
+    expect((await plays())[2]).toBe(0);
+    await page.locator(".bt").first().scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await resultsNow(page)).moving, { intervals: [50] }).toBeGreaterThan(0);
+    for (const tile of await page.locator(".bt").all()) {
+      await tile.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(3800);
+    }
+    expect(await plays()).toEqual([1, 1, 1, 1]);
+    expect(await resultsNow(page)).toEqual(end);
+    await page.waitForTimeout(1500);
+    expect(await resultsNow(page)).toEqual(end);
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    for (const tile of await page.locator(".bt").all()) {
+      await tile.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      expect(await resultsNow(page)).toEqual(end);
+    }
+    expect(await plays()).toEqual([1, 1, 1, 1]);
+  });
+
+test("the loops in Experience and on the fix cards run only while they are on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "");
-  const running = page.locator(".bt.run");
-  await page.locator(".bento").scrollIntoViewIfNeeded();
+  const running = page.locator(":is(.role, .spn, .ofx article).run");
+  await page.locator("#exp").scrollIntoViewIfNeeded();
   await expect.poll(() => running.count()).toBeGreaterThan(0);
-  await page.locator("footer").scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(running).toHaveCount(0);
 });
 
@@ -85,6 +169,30 @@ test("the time bar opens the role", async ({ page }) => {
   await open(page, "");
   await page.locator(".spn .s").click();
   await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#r-swe")!.getBoundingClientRect().top - 96)), { timeout: 8000 }).toBeLessThan(5);
+});
+
+for (const width of [320, 390])
+  test(`words outside the demos are at least 15 px at ${width}, also inside pictures`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    await walk(page);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll("body *")]
+        .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility() && !e.closest('.vis, .lab, .vh, .spn button, script, style'))
+        .map((e) => [e.textContent!.trim().slice(0, 30), parseFloat(getComputedStyle(e).fontSize) * ((e as SVGGraphicsElement).getScreenCTM?.()?.a ?? 1)] as const)
+        .filter(([, size]) => size < 14.5),
+    );
+    expect(small).toEqual([]);
+  });
+
+test("on a phone the steps of the research section follow each other without gaps", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const gaps = await page.locator(".walk").evaluate((e) => {
+    const parts = [...e.querySelectorAll("h2, .st1 h3, .st1 p, .panel")].map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return parts.slice(1).map((x, i) => Math.round(x.top - parts[i].bottom));
+  });
+  expect(Math.max(...gaps)).toBeLessThan(70);
 });
 
 test("the menu marks the section being read", async ({ page }) => {
@@ -127,7 +235,7 @@ test("the page stands without WebGL", async ({ page }) => {
   await expect(page.locator("#hero")).toHaveClass(/no3d/);
   await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator(".wd")).toHaveCount(89); // and everything after it still runs
+  await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
 });
 
 test("with reduced motion nothing runs and no recording plays", async ({ browser }) => {
@@ -181,7 +289,10 @@ test("reads in full without JavaScript", async ({ browser }) => {
   await page.goto("/");
   for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Multi-modal chatbot", "How I test AI systems", "Medi-Caps University", "datasketch"])
     await expect(page.getByText(text).first(), text).toBeVisible();
-  await expect(page.locator(".wd")).toHaveCount(89);
+  expect((await resultsNow(page)).dots).toEqual([[410, 48], [410, 118.6], [600, 18], [600, 160]]);
+  expect((await resultsNow(page)).drawn).toEqual([0, 0, 0, 0]);
+  await expect(page.locator("#skills .skill")).toHaveCount(89);
+  await expect(page.locator("#skills .pr:visible")).toHaveCount(30);
   await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
   await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
   await expect(page.locator(".js:visible")).toHaveCount(0);
@@ -210,11 +321,4 @@ test("an unknown address gets the 404 page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
   await page.getByRole("link", { name: "Go to the portfolio" }).click();
   await expect(page).toHaveURL("/");
-});
-
-test("the opening figures count up to exactly what the resume says", async ({ page }) => {
-  await open(page, "");
-  await page.locator("#results").scrollIntoViewIfNeeded();
-  await walk(page);
-  await expect.poll(() => page.locator("#results .nm").allInnerTexts(), { timeout: 8000 }).toEqual(["98%", "50%+", "30%", "$100K+"]);
 });

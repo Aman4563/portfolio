@@ -43,12 +43,12 @@ for (const width of [390, 1440])
     await walk(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.locator("#results .rz3 .pic").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(700);
-    // A dot an engine cannot move along its path stays in the picture's corner.
+    await page.waitForTimeout(3500);
+    // Each dot rests at the end of its line.
     const stray = await page.locator("#results .mv").evaluateAll((dots) =>
       dots.filter((d) => {
         const [a, svg] = [d.getBoundingClientRect(), d.closest("svg")!.getBoundingClientRect()];
-        return a.width > 0 && a.y + a.height / 2 < svg.y + 4;
+        return a.width > 0 && (a.y + a.height / 2 < svg.y + 4 || a.x < svg.x + svg.width * 0.9);
       }).length,
     );
     expect(stray, "dots off their lines").toBe(0);
@@ -70,9 +70,10 @@ for (const width of [390, 1440])
     await page.locator("#research h2").first().scrollIntoViewIfNeeded();
     await expect(page.locator(".amb")).toBeVisible({ visible: width > 860 });
     await page.locator("#skills").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500); // the words turn out into place
-    expect(await overflow(page), "while the skill words turn").toBeLessThanOrEqual(0);
-    await page.locator("button.wd").filter({ hasText: "Transformers" }).click();
+    const skill = page.locator("button.skill", { hasText: "Transformers" });
+    await skill.click();
+    await expect(skill).toHaveAttribute("aria-expanded", "true");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.locator("[data-b=day]").click();
     await expect(page.locator("[data-b=day]")).toHaveAttribute("aria-pressed", "true");
   });

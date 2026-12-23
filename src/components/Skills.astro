@@ -1,52 +1,42 @@
 ---
-// Every skill as one word, sized by the number of places it was used. The proofs are in the page, so the section works
-// as a list without JavaScript; src/scripts/skills.ts adds the filters and the flying words.
+// Every skill under its area. The ones with a proof are buttons that open it (src/scripts/skills.ts). All proofs are in
+// the page, and stand open without JavaScript.
 import "../styles/skills.css";
 import { loadSkills } from "../lib/content.ts";
-import { words } from "../lib/skills.ts";
 
-const s = loadSkills();
-const all = words(s);
-const proved = all.filter((w) => w.used);
+const { areas, places } = loadSkills();
+const place = Object.fromEntries(places.map((p) => [p.id, p.name]));
 ---
 
 <section id="skills" data-src="skills">
   <div class="w">
-    <div class="top"><h2>Skills</h2><p>The bigger the word, the more places I have used it.<span class="js"> Pick one to see what I did.</span></p></div>
-    <div class="wp js" role="group" aria-label="Show skills used at">
-      <button data-m="all" aria-pressed="true">Everything</button>
-      {s.places.map((p) => <button data-m={p.id} aria-pressed="false">{p.name}</button>)}
-    </div>
-    <div class="wg">
-      <div class="wl">
-        {
-          all.map((w) =>
-            w.used ? (
-              <button class={`wd z${w.size}`} data-area={w.area} data-used={Object.keys(w.used).join(" ")} aria-pressed={w === all[0] ? "true" : "false"}>{w.name}</button>
-            ) : (
-              <span class={`wd z${w.size}`} data-area={w.area}>{w.name}</span>
-            ),
-          )
-        }
-      </div>
-      <aside class="pf js" aria-label="Where I used it"></aside>
-    </div>
-    <div class="wa js" role="group" aria-label="Show one area">
-      {s.areas.map((a, i) => <button data-m={i} aria-pressed="false">{a.name}</button>)}
-    </div>
-    <div class="proofs">
+    <h2>Skills</h2>
+    <div class="sgs">
       {
-        proved.map((w) => (
-          <div>
-            <h3>{w.name}</h3>
-            <dl>
-              {Object.entries(w.used!).map(([id, text]) => (
-                <div data-place={id}>
-                  <dt>{id === "eth" ? s.places[0].name : <a href={`#p-${id}`}>{s.places.find((p) => p.id === id)!.name}</a>}</dt>
-                  <dd>{text}</dd>
-                </div>
+        areas.map((a, i) => (
+          <div class="sg">
+            <h3>{a.name}</h3>
+            <ul>
+              {a.skills.map((s, n) => (
+                <li>{s.used ? <button class="skill" type="button" aria-expanded="false" aria-controls={`s-${i}-${n}`}>{s.name}</button> : <span class="skill">{s.name}</span>}</li>
               ))}
-            </dl>
+            </ul>
+            {a.skills.map(
+              (s, n) =>
+                s.used && (
+                  <div class="pr" id={`s-${i}-${n}`}>
+                    <h4>{s.name}</h4>
+                    <dl>
+                      {Object.entries(s.used).map(([id, text]) => (
+                        <div>
+                          <dt>{id === "eth" ? place[id] : <a href={`#p-${id}`}>{place[id]}</a>}</dt>
+                          <dd>{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ),
+            )}
           </div>
         ))
       }
