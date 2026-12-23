@@ -107,6 +107,7 @@ export function research(root: HTMLElement) {
     figures.forEach((f, n) => f.classList.toggle("on", n === i));
   };
   read(0);
+  root.dataset.lit = "1"; // the chart has been drawn for the real width
   const middle = new IntersectionObserver((e) => e.forEach((x) => x.isIntersecting && read(steps.indexOf(x.target as HTMLElement))), { rootMargin: "-45% 0px -50% 0px" });
   steps.forEach((s) => middle.observe(s));
   if (!flat && !narrow()) again(grid, () => current === 0 && replay[0]());

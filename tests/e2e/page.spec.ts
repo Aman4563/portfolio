@@ -368,10 +368,10 @@ for (const [width, larger] of [[320, 1], [390, 1], [768, 1], [1440, 1], [390, 1.
         const sizes = all.map((x) => parseFloat(getComputedStyle(x).fontSize));
         all.forEach((x, i) => (x.style.fontSize = `${sizes[i] * by}px`));
       }, larger);
-    const built = await page.locator("#lines").getAttribute("viewBox");
+    await expect(page.locator(".wash")).not.toHaveAttribute("data-lit", "1"); // held back, so not run yet
     const before = await places();
     release();
-    await expect(page.locator("#lines")).not.toHaveAttribute("viewBox", built!);
+    await expect(page.locator(".wash")).toHaveAttribute("data-lit", "1"); // the chart has now been drawn for the real width
     await page.waitForTimeout(500);
     expect(await places()).toEqual(before);
   });
