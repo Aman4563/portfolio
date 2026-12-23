@@ -148,6 +148,24 @@ test("the loops in Experience and on the fix cards run only while they are on sc
   await expect(running).toHaveCount(0);
 });
 
+test("the chart's label stays inside its card at 320", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page);
+  const chart = page.locator(".city canvas");
+  await chart.scrollIntoViewIfNeeded();
+  await chart.focus();
+  const tip = page.locator(".city .tip");
+  await expect(tip).toHaveCSS("opacity", "1");
+  const room = (await chart.boundingBox())!;
+  // A week in October has the longest dates.
+  for (let i = 0; i < 12; i++) {
+    const label = (await tip.boundingBox())!;
+    expect(label.x, await tip.innerText()).toBeGreaterThanOrEqual(room.x - 0.5);
+    expect(label.x + label.width, await tip.innerText()).toBeLessThanOrEqual(room.x + room.width + 0.5);
+    await page.keyboard.press("ArrowLeft");
+  }
+});
+
 test("Back to top travels, and focus arrives with it", async ({ page }) => {
   await open(page, "");
   await page.locator("footer").scrollIntoViewIfNeeded();

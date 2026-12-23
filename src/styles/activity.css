@@ -190,6 +190,11 @@
   }
 }
 @media (max-width: 350px) {
+  .tip {
+    width: max-content;
+    max-width: 100%;
+    white-space: normal;
+  }
   .actl .rgx {
     flex-wrap: wrap;
   }
