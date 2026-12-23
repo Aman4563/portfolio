@@ -22,33 +22,49 @@ export function during(el: Element, on: () => void, off: () => void, threshold =
   document.addEventListener("visibilitychange", set);
 }
 
+/** Tells when a good part of el is on screen, or when it reaches the middle: on a short or zoomed screen, 35% of it may never fit. */
+function seen(el: Element, on: () => void, off: () => void = () => {}): () => void {
+  const part = new IntersectionObserver(
+    (e) => {
+      const x = e.at(-1)!;
+      if (x.intersectionRatio >= 0.35) on();
+      else if (!x.isIntersecting) off();
+    },
+    { threshold: [0, 0.35] },
+  );
+  const middle = new IntersectionObserver((e) => e.at(-1)!.isIntersecting && on(), { rootMargin: "-50% 0px -50% 0px" });
+  part.observe(el);
+  middle.observe(el);
+  return () => {
+    part.disconnect();
+    middle.disconnect();
+  };
+}
+
 /** Runs f each time el comes into view after leaving it. `f(true)` asks for the finished state at once. */
 export function again(el: Element, f: (now: boolean) => void) {
   if (flat) return f(true);
   let armed = true;
-  new IntersectionObserver(
-    (e) => {
-      const x = e.at(-1)!;
-      if (x.intersectionRatio >= 0.35 && armed) {
-        armed = false;
-        f(false);
-      } else if (!x.isIntersecting) armed = true;
+  seen(
+    el,
+    () => {
+      if (!armed) return;
+      armed = false;
+      f(false);
     },
-    { threshold: [0, 0.35] },
-  ).observe(el);
+    () => (armed = true),
+  );
 }
 
 /** Runs f once, when a good part of el is first on screen. */
 export function once(el: Element, f: () => void) {
-  const o = new IntersectionObserver(
-    (e) => {
-      if (e.at(-1)!.intersectionRatio < 0.35) return;
-      o.disconnect();
-      f();
-    },
-    { threshold: [0, 0.35] },
-  );
-  o.observe(el);
+  let done = false;
+  const stop = seen(el, () => {
+    if (done) return;
+    done = true;
+    stop();
+    f();
+  });
 }
 
 /** Runs f once, when el first comes close to the screen. */

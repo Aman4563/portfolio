@@ -341,8 +341,8 @@ test("nothing jumps while the page is read", async ({ page }) => {
 });
 
 // On a slow connection the later scripts arrive while their sections are being read.
-for (const width of [320, 390, 768, 1440])
-  test(`scripts that arrive late move nothing, at ${width}`, async ({ page }) => {
+for (const [width, larger] of [[320, 1], [390, 1], [768, 1], [1440, 1], [390, 1.5]])
+  test(`scripts that arrive late move nothing, at ${width}${larger > 1 ? " with larger text" : ""}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     let release = () => {};
     const held = new Promise<void>((r) => (release = r));
@@ -362,6 +362,12 @@ for (const width of [320, 390, 768, 1440])
         const top = (e: HTMLElement | null): number => (e ? e.offsetTop + top(e.offsetParent as HTMLElement | null) : 0);
         return Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[id], .panel .note, footer")].map((e) => [e.id || e.textContent!.slice(0, 40), top(e)]));
       });
+    if (larger > 1)
+      await page.locator("#research").evaluate((e, by) => {
+        const all = [...e.querySelectorAll<HTMLElement>("h2, h3, p, button, b, label")];
+        const sizes = all.map((x) => parseFloat(getComputedStyle(x).fontSize));
+        all.forEach((x, i) => (x.style.fontSize = `${sizes[i] * by}px`));
+      }, larger);
     const built = await page.locator("#lines").getAttribute("viewBox");
     const before = await places();
     release();
@@ -369,6 +375,24 @@ for (const width of [320, 390, 768, 1440])
     await page.waitForTimeout(500);
     expect(await places()).toEqual(before);
   });
+
+test("on a very short screen every part still appears", async ({ page }) => {
+  // About a phone held sideways at five times the size: 35% of a tall part never fits.
+  await page.setViewportSize({ width: 320, height: 90 });
+  await open(page, "");
+  await expect(page.locator("#skills .sg.wait")).toHaveCount(8);
+  const tallest = await page.locator("#skills .sg").evaluateAll((l) => Math.max(...l.map((e) => e.getBoundingClientRect().height)));
+  expect(tallest * 0.35, "a group too tall for the usual rule").toBeGreaterThan(90);
+  await page.evaluate(async () => {
+    const to = document.querySelector("#open")!.getBoundingClientRect().top + scrollY;
+    for (let y = document.querySelector("#skills")!.getBoundingClientRect().top + scrollY - innerHeight; y < to; y += 40) {
+      scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+  });
+  await expect(page.locator("#skills .sg.wait")).toHaveCount(0);
+  await expect(page.locator("#exp .role:not(.in)")).toHaveCount(0);
+});
 
 test("an unknown address gets the 404 page", async ({ page }) => {
   const r = await page.goto("/404.html");
