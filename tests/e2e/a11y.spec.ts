@@ -31,9 +31,8 @@ for (const width of [390, 1440]) {
         [...document.querySelectorAll<HTMLElement>("button,a,select,input:not([type=range]),[role=button]")]
           .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip,.vh"))
           .flatMap((e) => {
-            const around = getComputedStyle(e, "::after");
-            const extra = around.content !== "none" && around.position === "absolute" ? parseFloat(around.height) || 0 : 0;
-            const h = Math.max(e.getBoundingClientRect().height, extra);
+            const around = ["::before", "::after"].map((part) => getComputedStyle(e, part)).filter((s) => s.content !== "none" && s.position === "absolute");
+            const h = Math.max(e.getBoundingClientRect().height, ...around.map((s) => parseFloat(s.height) || 0));
             return h && h < 43.5 ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
           }),
       );
