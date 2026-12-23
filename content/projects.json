@@ -110,11 +110,11 @@
       "title": "Coding-agent tester",
       "look": "dk2",
       "status": "In development",
-      "text": "Finds out which coding agent suits your codebase, using work your own team has already merged. The agent never sees the tests that judge it.",
+      "text": "Will show which coding agent suits your codebase, using work your own team has already merged. Building and checking the tasks works today. Measuring agents comes next.",
       "facts": [
         {
-          "value": "3",
-          "label": "barriers: sealed history, no web access, hidden tests"
+          "value": "7",
+          "label": "tasks, all from one project, pass every check so far"
         }
       ],
       "links": [
@@ -127,7 +127,7 @@
         {
           "name": "Merged work",
           "line": "Your own history",
-          "what": "Starts from pull requests your team merged and the issues their authors saw.",
+          "what": "Starts from merged pull requests and the issues their authors saw. So far they come from one public project.",
           "why": "Public benchmarks do not look like your code.",
           "price": "Needs a repository with good tests."
         },
@@ -140,29 +140,29 @@
         },
         {
           "name": "Locked container",
-          "line": "The agent works here",
-          "what": "The agent runs in a locked-down container with a time limit.",
+          "line": "For the agent’s work",
+          "what": "A locked-down container with limits on memory and processors. A scripted stand-in runs in it today. Real agents come next.",
           "why": "Agents run arbitrary commands, so the machine has to be protected.",
           "price": "Every run needs its own clean start."
         },
         {
           "name": "Network limit",
-          "line": "Only its own model",
-          "what": "The container can reach the agent’s model service and nothing else.",
+          "line": "Named addresses only",
+          "what": "The container can reach only the addresses on its list. For a real agent, that will be its own model service.",
           "why": "Otherwise the easiest solution is to download it.",
           "price": "Agents cannot fetch packages during a run."
         },
         {
           "name": "Hidden tests",
-          "line": "Run somewhere else",
-          "what": "The tests that judge the work never enter the agent’s container.",
+          "line": "Kept apart",
+          "what": "The tests are stored apart from the task, and checked to fail without the real fix. Running them on an agent’s work is being built.",
           "why": "Tests an agent can read are tests it can cheat.",
-          "price": "Results come after the run, not during it."
+          "price": "Results will come after the run, not during it."
         },
         {
           "name": "Report",
-          "line": "Rates with error bars",
-          "what": "Pass rates with confidence intervals, cost per solved task, time and how it failed.",
+          "line": "Comes next",
+          "what": "The statistics are written: pass rates with confidence intervals and cost per solved task. The report comes once agents have been measured.",
           "why": "One lucky run says little.",
           "price": "Good intervals need repeated runs."
         }
@@ -172,22 +172,22 @@
           "name": "Copy the answer from git",
           "from": 2,
           "to": 2,
-          "start": "The agent searches the history for the real fix.",
-          "end": "Nothing to find. The history was sealed before the run."
+          "start": "An agent searches the history for the real fix.",
+          "end": "Nothing to find. Its copy of the code comes without the old history."
         },
         {
           "name": "Download the fix",
           "from": 2,
           "to": 3,
-          "start": "The agent tries to fetch the merged change from the web.",
-          "end": "Blocked. Only its own model service is reachable."
+          "start": "An agent tries to fetch the merged change from the web.",
+          "end": "Blocked. Only the addresses on its list can be reached."
         },
         {
           "name": "Hard-code the result",
           "from": 2,
           "to": 4,
-          "start": "The agent returns the expected value without doing the work.",
-          "end": "Caught. Tests it never saw use different cases."
+          "start": "An agent returns the expected value without doing the work.",
+          "end": "Comes next. The grader being built will run tests the agent never saw."
         }
       ]
     },
@@ -196,7 +196,7 @@
       "title": "RBI rule finder",
       "look": "lt",
       "status": "In development",
-      "text": "Pick a date and see whether a Reserve Bank of India rule was in force, with the sentence that proves it.",
+      "text": "Will let you search Reserve Bank of India rules by date, with the sentence that proves each answer. Reading the rules and working out their dates works today. The website comes next.",
       "facts": [
         {
           "value": "266",
@@ -227,7 +227,7 @@
         {
           "name": "Rule links",
           "line": "What replaced what",
-          "what": "Finds which rule withdrew or replaced another. An AI model may suggest links that are not stated outright.",
+          "what": "Finds which rule withdrew or replaced another where RBI says so. Next, an AI model will suggest links that are not stated outright.",
           "why": "A withdrawn rule often still looks current when you search for it.",
           "price": "Suggested links need checking."
         },
@@ -240,16 +240,16 @@
         },
         {
           "name": "Human review",
-          "line": "I confirm the rest",
-          "what": "A link suggested by a model changes no answer until I accept it.",
+          "line": "Nothing without my yes",
+          "what": "A link suggested by a model will change no answer until I accept it. The review tool is ready.",
           "why": "Calling a live rule withdrawn is the worst mistake this can make.",
           "price": "Slower than trusting the model."
         },
         {
           "name": "Date search",
           "line": "Pick a day",
-          "what": "Returns the rules in force on that day, with their quotes. Built to run in the browser.",
-          "why": "Your questions stay on your device.",
+          "what": "Works out which rules were in force on that day. Next, the search will run in your browser.",
+          "why": "Your questions will stay on your device.",
           "price": "Limited to models that fit in a browser."
         }
       ],

@@ -31,21 +31,21 @@
           "used": {
             "eth": "Built evaluation harnesses that benchmark reasoning, planning and tool use on long tasks.",
             "fin": "Every forecast is logged and scored once the real result is known.",
-            "try": "Measures pass rate, cost per solved task, time and failure type."
+            "try": "Statistics for solve rates, cost per solved task and comparing two agents, tested in simulation."
           }
         },
         {
           "name": "Graders that resist cheating",
           "used": {
             "eth": "Hardened graders against reward hacking with hidden tests and sandboxed runs.",
-            "try": "Hidden tests never enter the agent’s container."
+            "try": "Checks that hidden tests fail without the real fix, and tries an incomplete one on them."
           }
         },
         {
           "name": "Long agent benchmarks",
           "used": {
             "eth": "Built multi-issue software tasks from real merged pull requests.",
-            "try": "Turns a team’s own merged work into sealed tasks."
+            "try": "Turned 23 merged pull requests of one project into tasks. 7 pass every check."
           }
         },
         {
@@ -134,7 +134,7 @@
           "used": {
             "eth": "Used embeddings and vector search to ground model answers.",
             "fin": "Searches filings with pgvector in Postgres.",
-            "rbi": "Clause search with quotes that code checks."
+            "rbi": "Ranks clauses by keywords and vectors, with each rule’s status on a date."
           }
         },
         {
@@ -183,7 +183,7 @@
         {
           "name": "Transformers",
           "used": {
-            "rbi": "Measured small language models running inside the browser."
+            "rbi": "Measured search and language models running inside a browser."
           }
         },
         {
@@ -272,7 +272,7 @@
           "name": "NumPy",
           "used": {
             "rbi": "Vector maths for clause search.",
-            "try": "Statistics on repeated runs."
+            "try": "Intervals for solve rates and costs, tested in simulation."
           }
         },
         {
@@ -317,7 +317,7 @@
           "name": "Docker and sandboxing",
           "used": {
             "eth": "Cut image build times by more than half.",
-            "try": "Runs untrusted agents in locked-down containers."
+            "try": "A locked-down container for untrusted agents, tested with a scripted stand-in."
           }
         },
         {
@@ -329,7 +329,7 @@
         {
           "name": "GitHub Actions",
           "used": {
-            "rbi": "Runs every test on each change.",
+            "rbi": "Runs the tests on each change.",
             "try": "Runs unit and container tests on each change."
           }
         },
@@ -371,7 +371,7 @@
             "eth": "Evaluation frameworks and backend services.",
             "fin": "The whole research engine and its API.",
             "rbi": "Fetching, parsing and the rule graph.",
-            "try": "Task building, containers and grading.",
+            "try": "Task building, containers and statistics.",
             "cha": "The backend."
           }
         },
@@ -379,7 +379,7 @@
           "name": "TypeScript and React",
           "used": {
             "fin": "The Next.js app.",
-            "rbi": "The browser search work.",
+            "rbi": "The browser speed tests for the search.",
             "cha": "The chat interface, with Redux Toolkit."
           }
         },
