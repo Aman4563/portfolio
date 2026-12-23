@@ -11,18 +11,17 @@ export interface Live {
   at: number;
   merged: Merged[];
   stars: Record<string, number>;
-  about: Record<string, string>;
 }
 
 /** Checks what the API layer produced, fresh or from session storage. */
 export function parseLive(raw: unknown, base: Snapshot, now = Date.now()): Live | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { at, merged, stars, about } = raw as Record<string, unknown>;
+  const { at, merged, stars } = raw as Record<string, unknown>;
   if (typeof at !== "number" || !(at <= now + 60_000)) return null;
   // The rest of the snapshot stays, so checking the whole of it checks these parts with the same rules.
-  const s = parseSnapshot({ ...base, merged, stars, about }, now);
+  const s = parseSnapshot({ ...base, merged, stars }, now);
   // Far fewer merged fixes than the page already shows means a partial answer.
-  return s && !listFell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars, about: s.about } : null;
+  return s && !listFell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars } : null;
 }
 
 export async function getJson(url: string, accept = "application/json"): Promise<unknown> {
@@ -31,7 +30,7 @@ export async function getJson(url: string, accept = "application/json"): Promise
   return r.json();
 }
 
-/** Asks the GitHub API for merged fixes, stars and descriptions. Null when the list itself is missing, limited or
+/** Asks the GitHub API for merged fixes and stars. Null when the list itself is missing, limited or
  * malformed. One repository that answers oddly keeps what the page had and does not stop the others. */
 export async function fetchLive(base: Snapshot, skip: ReadonlySet<number>, owners: readonly string[] = []): Promise<Live | null> {
   try {
@@ -51,24 +50,22 @@ export async function fetchLive(base: Snapshot, skip: ReadonlySet<number>, owner
       fixes.set(m.id ?? m.u, { ...old, ...m });
     }
     if (read === 0) return null;
-    const { merged } = shown({ merged: [...fixes.values()].sort((a, b) => b.d.localeCompare(a.d)), about: {} }, skip, owners);
+    const { merged } = shown({ merged: [...fixes.values()].sort((a, b) => b.d.localeCompare(a.d)) }, skip, owners);
     const stars = { ...base.stars };
-    const about = { ...base.about };
     const repos = [...new Set(merged.map((m) => m.r))].slice(0, MAX_REPOS);
     // Lines changed never change after a merge, so only the newest fixes the page has not seen are asked for.
     const unknown = merged.filter((m) => m.a === undefined).slice(0, MAX_LINES);
     await Promise.allSettled([
       ...repos.map(async (r) => {
-        const { stargazers_count: n, description } = await api(`repos/${r}`);
+        const { stargazers_count: n } = await api(`repos/${r}`);
         if (Number.isInteger(n) && n >= 0 && !fell(stars[r] ?? 0, n)) stars[r] = n;
-        if (typeof description === "string") about[r] = description.slice(0, 400);
       }),
       ...unknown.map(async (m) => {
         const { additions: a, deletions: x } = await api(`repos/${m.r}/pulls/${m.n}`);
         if (Number.isInteger(a) && Number.isInteger(x) && a >= 0 && x >= 0) Object.assign(m, { a, x });
       }),
     ]);
-    return parseLive({ at: Date.now(), merged, stars, about }, base);
+    return parseLive({ at: Date.now(), merged, stars }, base);
   } catch {
     return null;
   }

@@ -172,11 +172,10 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
       }
   }
 
-  // Names, titles and descriptions are written by other people and shown on the page, so all go through its filter.
+  // Names and titles are written by other people and shown on the page, so all go through its filter.
   // A repository that is private, or whose owner is on the exclude list, is never shown.
   const skip = new Set(policy.bannedWords.map(wordHash));
   const stars: Snapshot["stars"] = {};
-  const about: Snapshot["about"] = {};
   const list = await part(
     "merged fixes",
     async () => {
@@ -184,7 +183,7 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
         const r = String(i.repository_url).replace(/^.*\/repos\//, "");
         return { r, n: i.number, d: indiaDay(i.closed_at), t: String(i.title).slice(0, 300), u: prUrl(r, i.number), id: i.id };
       });
-      const kept = shown({ merged: found, about: {} }, skip, policy.excludeOwners).merged;
+      const kept = shown({ merged: found }, skip, policy.excludeOwners).merged;
       if (!kept.length) throw new Error("GitHub gave none");
       return kept;
     },
@@ -202,14 +201,12 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
       const before = previous?.stars[r];
       if (!Number.isInteger(repo.stargazers_count) || (before !== undefined && fell(before, repo.stargazers_count))) throw new Error(`odd star count ${repo.stargazers_count}`);
       stars[r] = repo.stargazers_count;
-      if (typeof repo.description === "string") about[r] = repo.description.slice(0, 400);
       read += 1;
     } catch (e) {
       problems.push(`${r}: ${e instanceof Error ? e.message : String(e)}`);
       // Never seen before, so not known to be public: it waits for a day when GitHub says so.
       if (!previous?.merged.some((m) => m.r === r)) hidden.add(r);
       if (previous?.stars[r] !== undefined) stars[r] = previous.stars[r];
-      if (previous?.about[r] !== undefined) about[r] = previous.about[r];
     }
   }
   const merged = list.filter((m) => !hidden.has(m.r));
@@ -243,5 +240,5 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
     (a, b) => less(a.releases, b.releases),
   );
   if (read === 0) throw new Error(`nothing could be read from GitHub. ${problems[0]}`);
-  return { snapshot: { v: 1, at: now.toISOString(), act, merged, stars, about: shown({ merged: [], about }, skip, []).about, fin: { prs, ...release } }, problems };
+  return { snapshot: { v: 1, at: now.toISOString(), act, merged, stars, fin: { prs, ...release } }, problems };
 }

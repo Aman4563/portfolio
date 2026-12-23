@@ -65,7 +65,6 @@ describe("fetchSnapshot", () => {
   it("adds lines, a description and GitHub's own number, and empties a title with a filtered word", async () => {
     const s = await get([{ ...one, id: 5, title: "Add secretword" }]);
     expect(s.merged[0]).toMatchObject({ id: 5, a: 12, x: 3, t: "" });
-    expect(s.about["a/b"]).toBe("A tool");
   });
   it("keeps the latest full release when a prerelease is newer", async () => {
     const tags = (list: object[]): Answer => (u) => (u.includes("/releases") ? reply(list) : undefined);

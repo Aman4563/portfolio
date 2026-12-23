@@ -32,8 +32,6 @@ export interface Snapshot {
   act: Record<string, Period>;
   merged: Merged[];
   stars: Record<string, number>;
-  /** What each repository says about itself on GitHub. */
-  about: Record<string, string>;
   fin: { prs: number; releases: number; tag: string };
 }
 
@@ -115,16 +113,10 @@ export function parseSnapshot(raw: unknown, now = Date.now()): Snapshot | null {
     merged.push(ok);
   }
   if (merged.length === 0) return null;
-  const about: Snapshot["about"] = {};
-  if (raw.about !== undefined && !isRec(raw.about)) return null;
-  for (const [repo, text] of Object.entries(raw.about ?? {})) {
-    if (!REPO.test(repo) || typeof text !== "string" || text.length > 400) return null;
-    about[repo] = text;
-  }
 
   const { prs, releases, tag } = raw.fin;
   if (!isCount(prs) || !isCount(releases) || typeof tag !== "string" || !/^v\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.-]{1,30})?$/.test(tag)) return null;
-  return { v: 1, at, act, merged, stars, about, fin: { prs, releases, tag } };
+  return { v: 1, at, act, merged, stars, fin: { prs, releases, tag } };
 }
 
 /** A count that dropped to nothing, or by more than a fifth: GitHub answered badly, it did not happen. */
@@ -190,11 +182,10 @@ export function hasSkipped(text: string, skip: ReadonlySet<number>): boolean {
   return (text.match(/[a-z]+/gi) ?? []).some((w) => skip.has(wordHash(w)) || skip.has(wordHash(w.replace(/s$/i, ""))));
 }
 
-/** Leaves out what the page does not show: repositories by owner or name, titles and descriptions by word. */
-export function shown<T extends Pick<Snapshot, "merged" | "about">>(s: T, skip: ReadonlySet<number>, owners: readonly string[]): T {
-  const about = Object.fromEntries(Object.entries(s.about).filter(([, text]) => !hasSkipped(text, skip)));
+/** Leaves out what the page does not show: repositories by owner or name, titles by word. */
+export function shown<T extends Pick<Snapshot, "merged">>(s: T, skip: ReadonlySet<number>, owners: readonly string[]): T {
   const merged = s.merged.filter((m) => !ownerSkipped(m.r, owners) && !hasSkipped(m.r, skip)).map((m) => (hasSkipped(m.t, skip) ? { ...m, t: "" } : m));
-  return { ...s, merged, about };
+  return { ...s, merged };
 }
 /** True when the repository's owner has one of these names in its own. */
 export const ownerSkipped = (repo: string, owners: readonly string[]): boolean => {

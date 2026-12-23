@@ -41,8 +41,6 @@ describe("parseSnapshot", () => {
     ["a huge list", (s) => (s.act.recent.n = Array(5000).fill(0))],
     ["no merged fixes", (s) => (s.merged = [])],
     ["merged as an object", (s) => (s.merged = {})],
-    ["a description that is not text", (s) => (s.about["one/app"] = 5)],
-    ["a very long description", (s) => (s.about["one/app"] = "x".repeat(401))],
     ["lines as text", (s) => ((s.merged[0].a = "5"), (s.merged[0].x = 1))],
     ["stars as text", (s) => (s.stars["one/app"] = "1500")],
     ["a strange repository name", (s) => (s.stars["one/app/../x"] = 5)],
@@ -145,13 +143,12 @@ describe("what the page leaves out", () => {
   const skip = new Set([wordHash("secretword")]);
   const m = (r: string, t: string) => ({ ...sample().merged[0], r, t });
   it("drops excluded owners by part of their name, and repositories named with a filtered word", () => {
-    const s = shown({ merged: [m("Big-Work-AI/x", "Fix"), m("a/secretword", "Fix"), m("a/b", "Fix")], about: {} }, skip, ["work"]);
+    const s = shown({ merged: [m("Big-Work-AI/x", "Fix"), m("a/secretword", "Fix"), m("a/b", "Fix")] }, skip, ["work"]);
     expect(s.merged.map((x) => x.r)).toEqual(["a/b"]);
   });
   it("keeps a fix whose title has a filtered word, without the title", () => {
-    const s = shown({ merged: [m("a/b", "Support Secretword")], about: { "a/b": "Runs secretwords", "c/d": "Fine" } }, skip, []);
+    const s = shown({ merged: [m("a/b", "Support Secretword")] }, skip, []);
     expect(s.merged[0].t).toBe("");
-    expect(s.about).toEqual({ "c/d": "Fine" });
   });
   it("hides nothing when the list of owners is empty", () => expect(ownerSkipped("a/b", [""])).toBe(false));
   it("names the employer's organisations in the real policy", () => expect(policy.excludeOwners).toContain("ethara"));

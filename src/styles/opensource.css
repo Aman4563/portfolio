@@ -73,12 +73,7 @@
   padding: 0;
   min-height: 0;
 }
-#open h2 em {
-  font-style: normal;
-  color: var(--blue);
-}
 #open {
-  padding-top: 90px;
   padding-bottom: 40px;
 }
 .mg {
@@ -89,6 +84,9 @@
   border-radius: 8px;
   padding: 3px 11px;
 }
+.also a {
+  white-space: nowrap;
+}
 .also {
   margin-top: 12px;
   font-size: 16px;
@@ -98,7 +96,7 @@
 }
 .ofx article {
   background: #fff;
-  border-radius: 22px;
+  border-radius: var(--card);
   padding: 28px 30px;
   box-shadow:
     0 30px 70px -50px #1f3f99aa,
@@ -175,7 +173,7 @@
   display: flex;
   flex-direction: column;
   background: #fff;
-  border-radius: 18px;
+  border-radius: var(--card-small);
   padding: 18px 22px;
   box-shadow:
     0 24px 50px -42px #1f3f99aa,
@@ -224,23 +222,17 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 18px;
+  border-radius: var(--card-small);
 }
 .since a:focus-visible {
   outline: none;
 }
 .since a:focus-visible::after {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline: 3px solid var(--org);
+  outline-offset: 3px;
 }
 .since li p:empty {
   display: none;
-}
-.since .wh {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 .since a + p {
   margin-top: auto;
@@ -255,7 +247,7 @@
   min-height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #e8efff;
   color: var(--blue);
   font: 600 16px/1 "Hanken Grotesk";
@@ -296,9 +288,6 @@
   }
 }
 @media (max-width: 860px) {
-  #open {
-    padding-top: 60px;
-  }
   .ofx article {
     padding: 22px 20px;
   }

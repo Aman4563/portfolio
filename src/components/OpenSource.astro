@@ -21,7 +21,7 @@ const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
 
 <section class="w" id="open" data-src="fixes">
   <div class="top">
-    <h2>My fixes, merged into <em>open&#8209;source tools</em></h2>
+    <h2>My fixes, merged into open&#8209;source tools</h2>
     <p>I wrote each fix, and the maintainers merged it.</p>
   </div>
   <div class="ofx">
@@ -35,7 +35,7 @@ const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
             <div class="afx"><dt>After</dt><dd>{f.after}</dd></div>
           </dl>
           <a href={prUrl(f.repo, f.number)} data-id={f.id} aria-label={`Read the change to ${f.name}`}>Read the change</a>
-          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} data-id={f.also.id} aria-label={`Read it: the other change to ${f.name}`}>Read it</a></p>}
+          {f.also && <p class="also">{f.also.text} <a href={prUrl(f.repo, f.also.number)} data-id={f.also.id} aria-label={`Read the change: the second one to ${f.name}`}>Read the change</a></p>}
         </article>
       ))
     }

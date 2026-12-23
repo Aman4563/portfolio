@@ -21,7 +21,7 @@ export function showSince(s: Snapshot): void {
   list.replaceChildren(
     ...rows.map((row) => {
       const item = blank.cloneNode(true) as DocumentFragment;
-      for (const k of ["name", "about", "title", "size", "where"] as const) item.querySelector(`[data-row="${k}"]`)!.textContent = row[k];
+      for (const k of ["name", "title", "size", "where"] as const) item.querySelector(`[data-row="${k}"]`)!.textContent = row[k];
       item.querySelector("a")!.href = row.url;
       return item;
     }),

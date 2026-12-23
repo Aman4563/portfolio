@@ -34,7 +34,7 @@
       }
     },
     {
-      "name": "honojs/middleware",
+      "name": "Hono middleware",
       "repo": "honojs/middleware",
       "number": 2355,
       "id": 7140534395,

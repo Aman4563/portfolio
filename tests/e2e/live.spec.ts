@@ -224,7 +224,7 @@ for (const width of [320, 390, 1440])
         continue;
       }
       await expect(box.locator("li:visible")).toHaveCount(Math.min(4, n));
-      await expect(rows.first().locator("a")).toHaveText(LONG);
+      await expect(rows.first().locator("a")).toHaveText(`X${LONG.slice(1)}`);
       const fits = async () => {
         expect(await overflow(page), `${n} at ${width}`).toBeLessThanOrEqual(0);
         const bad = await rows.evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > 300)).length);

@@ -38,7 +38,6 @@ describe("fetchLive", () => {
     api([{ ...issue("a/b", 9, "Fix"), closed_at: "2026-09-02T19:30:00Z", id: 5 }, known], 10, {}, (u) => (u.includes("/pulls/9") ? { additions: 12, deletions: 3 } : { description: "A tool" }));
     const r = await fetchLive(sample(), none);
     expect(r?.merged[0]).toMatchObject({ d: "2026-09-03", id: 5, a: 12, x: 3 });
-    expect(r?.about["a/b"]).toBe("A tool");
   });
   it("does not let one odd repository stop the others", async () => {
     api([issue("a/b", 9, "Fix"), issue("c/d", 4, "Fix"), known], 50, {}, (u) => (u.endsWith("/repos/a/b") ? { stargazers_count: "many" } : u.endsWith("/repos/one/app") ? { stargazers_count: 0 } : {}));
@@ -73,7 +72,7 @@ describe("fetchLive", () => {
 });
 
 describe("parseLive, on what session storage holds", () => {
-  const good = { at: 1, merged: sample().merged, stars: sample().stars, about: sample().about };
+  const good = { at: 1, merged: sample().merged, stars: sample().stars };
   it("accepts what fetchLive saved", () => expect(parseLive(good, sample())).toEqual(good));
   it.each([null, "x", {}, { ...good, at: "1" }, { ...good, at: Date.now() + 1e9 }, { ...good, merged: [{}] }, { ...good, stars: { "one/app": "<b>" } }])(
     "refuses %j",

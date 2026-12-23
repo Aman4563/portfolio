@@ -64,7 +64,7 @@ export async function refresh(): Promise<void> {
     // Storage is blocked: leave the API alone, or every page view would ask it again.
   }
   if (live) {
-    current = shown({ ...current, merged: live.merged, stars: live.stars, about: live.about }, ...left);
+    current = shown({ ...current, merged: live.merged, stars: live.stars }, ...left);
     show(live.at);
   }
 }
