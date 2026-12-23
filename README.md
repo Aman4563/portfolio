@@ -43,7 +43,8 @@ again on the Actions tab.
 
 `.github/workflows/deploy.yml` runs on every push to `main`, daily and on demand. It refreshes the data, builds with the
 Vercel CLI, tests the built pages, deploys them and runs a smoke test on the live site. It needs the secrets
-`VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, and skips with a notice while they are missing.
+`VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. While any of them is missing it deploys nothing, stays green,
+and names the missing ones on the run's summary page.
 
 The content security policy lives in `src/lib/csp.ts` (in every page) and `vercel.json` (as a header). A test keeps them
 equal.
