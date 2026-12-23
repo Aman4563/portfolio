@@ -7,9 +7,10 @@ export function sample(at = "2026-09-03T06:00:00.000Z"): Snapshot {
   return {
     v: 1,
     at,
+    read: { years: at, merged: at, stars: at, prs: at, release: at },
     act: {
-      recent: { total: 6, commits: 4, prs: 1, issues: 1, from: "2026-09-01", n: [1, 2, 3] },
-      "2025": { total: 365, commits: 300, prs: 40, issues: 25, from: "2025-01-01", n: fill(365, 1) },
+      recent: { at, total: 6, commits: 4, prs: 1, issues: 1, from: "2026-09-01", n: [1, 2, 3] },
+      "2025": { at, total: 365, commits: 300, prs: 40, issues: 25, from: "2025-01-01", n: fill(365, 1) },
     },
     merged: [{ r: "one/app", n: 7, d: "2026-09-02", t: "Fix the parser", u: "https://github.com/one/app/pull/7" }],
     stars: { "one/app": 1500 },

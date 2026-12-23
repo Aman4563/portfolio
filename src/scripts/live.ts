@@ -4,7 +4,7 @@
 //   3. stars and newly merged fixes from the GitHub API, once per browser session.
 import { longDate, numbersFrom, stars as short } from "../lib/format.ts";
 import { fetchLive, getJson, parseLive, type Live } from "../lib/live.ts";
-import { DATA_URL, newer, parseSnapshot, shown, type Snapshot } from "../lib/snapshot.ts";
+import { DATA_URL, newer, oldest, parseSnapshot, shown, type Snapshot } from "../lib/snapshot.ts";
 import { all, byId } from "./env.ts";
 import { showSince } from "./since.ts";
 
@@ -17,7 +17,7 @@ export const github = (): Snapshot => current;
 /** Runs f whenever newer numbers arrive. */
 export const onNumbers = (f: () => void): void => void listeners.push(f);
 
-/** Writes every number and the date they are from; `checked` is when GitHub gave all the stars itself. Titles and names are set as text, never as HTML. */
+/** Writes every number and the date of the oldest; `checked` is when GitHub gave all the stars itself. Titles and names are set as text, never as HTML. */
 function show(checked?: number) {
   for (const e of all(document, "[data-star]")) {
     const n = current.stars[e.dataset.star!];
@@ -26,7 +26,7 @@ function show(checked?: number) {
   for (const e of all(document, "[data-fin]")) e.textContent = String(current.fin[e.dataset.fin as keyof Snapshot["fin"]]);
   showSince(current);
   const when = checked === undefined ? "" : Date.now() - checked < 600_000 ? "just now" : `on ${longDate(new Date(checked).toISOString())}`;
-  const text = when ? `Stars and merged fixes checked ${when}. Other ${numbersFrom(current.at)}` : numbersFrom(current.at);
+  const text = when ? `Stars and merged fixes checked ${when}. Other ${numbersFrom(oldest(current, true))}` : numbersFrom(oldest(current));
   for (const e of all(document, "[data-counted]")) e.textContent = text;
   listeners.forEach((f) => f());
 }
@@ -36,6 +36,7 @@ export function readBuilt(): void {
   const s = parseSnapshot(JSON.parse(byId("github-data").textContent!), Infinity);
   if (!s) throw new Error("the page has no GitHub data");
   current = s;
+  for (const e of all(document, "[data-counted]")) e.textContent = numbersFrom(oldest(s)); // a visitor's calendar may be behind the build's
 }
 
 /** Layers 2 and 3. Text from either goes through the same filter as the build's. */

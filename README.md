@@ -22,17 +22,19 @@ Numbers in the demos and in the opening scene that are simulated say so on the p
 ## How the GitHub numbers stay fresh
 
 Each layer replaces the one before only when its answer is valid, believable and newer. If it is not, the page keeps what
-it has and says nothing. The page always states the date of the numbers it shows.
+it has and says nothing. Each part of the file carries the date it was read. The page
+states the date of its oldest number, and the chart its own.
 
 1. **Build.** `npm run data` reads the GitHub API into `data/github.json` (not committed). The build puts it in the HTML.
 2. **Daily.** `.github/workflows/data.yml` runs the same script every morning and publishes the file on the `data` branch,
    which holds that one file in one commit. The page fetches it. No deploy and no secret is needed. A part GitHub does
-   not answer for keeps its last good value and shows as a warning on the run; a run that could read nothing fails.
-3. **Per visit.** Once per browser session the page asks the GitHub API for stars, descriptions and newly merged fixes.
+   not answer for keeps its last good value and shows as a warning on the run; a run that could read nothing fails, and
+   so does one with a part older than seven days, after it has published the rest.
+3. **Per visit.** Once per browser session the page asks the GitHub API for stars and newly merged fixes.
 
-`src/lib/snapshot.ts` defines the file and refuses anything that does not fit, and any number that fell to
-zero or dropped sharply. Titles and descriptions from other repositories are shown
-as text, never as HTML.
+`src/lib/snapshot.ts` defines the file and refuses anything that does not fit, and any number that fell to zero or dropped sharply.
+If a number really fell that far, delete the `data` branch and deploy again: the deployed page also compares each new
+file with the numbers it was built with. Titles from other repositories are shown as text, never as HTML.
 
 GitHub stops scheduled workflows in a public repository after 60 days without activity. If that happens, enable them
 again on the Actions tab.

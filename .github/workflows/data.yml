@@ -68,3 +68,5 @@ jobs:
       - run: bash scripts/publish-data.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The good parts are out by now. A red run says that one part has been old for more than a week.
+      - run: node scripts/check-data.ts data/github.json --fresh

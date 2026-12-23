@@ -29,6 +29,8 @@ export const periodTotals = (key: string, p: Period): [number, string][] => [
 export const onlyTotal = (p: Period): boolean => p.total > 0 && p.commits + p.prs + p.issues === 0;
 export const ONLY_TOTAL = "GitHub gives only the total for this period.";
 export const monthLabel = (m: string): string => `${MONTHS[Number(m.slice(5)) - 1].slice(0, 3)} ${m.slice(0, 4)}`;
-export const numbersFrom = (at: string): string => `GitHub numbers from ${longDate(at)}.`;
+/** The day a number was read, and never a day after today, whatever a clock somewhere says. */
+const readOn = (at: string): string => longDate(new Date(Math.min(Date.parse(at), Date.now())).toISOString());
+export const numbersFrom = (at: string): string => `GitHub numbers from ${readOn(at)}.`;
 export const chartNote = (at: string, by: "week" | "day", marked: boolean): string =>
-  `Public GitHub count on ${longDate(at)}. One block per ${by}, to scale.${marked ? " Orange marks when a fix was merged into someone else’s project." : ""}`;
+  `Public GitHub count on ${readOn(at)}. One block per ${by}, to scale.${marked ? " Orange marks when a fix was merged into someone else’s project." : ""}`;

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../../scripts/fetch-github.ts";
 import { fetchSnapshot } from "../../scripts/github-fetch.ts";
 import type { Policy } from "../../src/lib/schema.ts";
-import { parseSnapshot, type Snapshot } from "../../src/lib/snapshot.ts";
+import { oldest, parseSnapshot, stale, type Snapshot } from "../../src/lib/snapshot.ts";
 import { calendar, issue, reply } from "./sample.ts";
 
 const policy: Policy = { source: "test", login: "Aman4563", neverShow: [], excludeOwners: ["Work"], bannedWords: ["Secretword"] };
@@ -111,6 +111,23 @@ describe("one odd answer", () => {
     expect(part(snapshot)).toEqual(part(previous));
     expect(problems).toHaveLength(1);
     expect(snapshot.act.recent.n).toHaveLength(4); // the rest moved on
+  });
+  const DAY = 86_400_000;
+  const after = (days: number) => new Date(now.getTime() + days * DAY);
+  it("a part that keeps its value keeps its date, however many days it fails, and the rest is dated today", async () => {
+    const down: Answer = (u, b) => (u.includes("/releases") || u.endsWith("/repos/a/b") || b?.query.includes('from:"2026-09') ? reply({}, 404) : undefined);
+    let s = await good();
+    for (const day of [1, 2, 8]) s = (await ask([one], down, s, after(day))).snapshot;
+    const then = now.toISOString();
+    const today = after(8).toISOString();
+    expect(s.at).toBe(today);
+    expect(s.read).toEqual({ years: today, merged: today, stars: then, prs: today, release: then });
+    expect([s.act.recent.at, s.act["2025"].at]).toEqual([then, today]);
+    expect(parseSnapshot(s, after(8).getTime())).toEqual(s);
+    expect(stale(s, after(8).getTime()).map((x) => x.split(",")[0])).toEqual(["recent", "stars", "release"]);
+    const well = (await ask([one], undefined, s, after(9))).snapshot;
+    expect(stale(well, after(9).getTime())).toEqual([]);
+    expect(oldest(well)).toBe(after(9).toISOString());
   });
   it("does not wait for a new year that cannot be read yet", async () => {
     const previous = await good();

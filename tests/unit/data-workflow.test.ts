@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addDays, recentFrom } from "../../src/lib/snapshot.ts";
 import { sample } from "./sample.ts";
 
 const yml = readFileSync(".github/workflows/data.yml", "utf8").replace(/#.*$/gm, "");
@@ -31,6 +32,7 @@ describe("data workflow", () => {
     expect(publish).toMatch(/needs: read/);
     expect(publish.indexOf("scripts/check-data.ts")).toBeGreaterThan(publish.indexOf("download-artifact"));
     expect(publish.indexOf("scripts/publish-data.sh")).toBeGreaterThan(publish.indexOf("scripts/check-data.ts"));
+    expect(publish.indexOf("--fresh"), "a part too old fails the run once the rest is out").toBeGreaterThan(publish.indexOf("scripts/publish-data.sh"));
   });
 });
 
@@ -43,10 +45,10 @@ it("every action in every workflow is pinned to a commit", () => {
 });
 
 describe("check-data.ts", () => {
-  const check = (text: string) => {
+  const check = (text: string, ...flags: string[]) => {
     const dir = mkdtempSync(join(tmpdir(), "check-"));
     writeFileSync(join(dir, "x.json"), text);
-    const r = spawnSync(process.execPath, ["scripts/check-data.ts", join(dir, "x.json")]);
+    const r = spawnSync(process.execPath, ["scripts/check-data.ts", join(dir, "x.json"), ...flags]);
     rmSync(dir, { recursive: true });
     return r.status;
   };
@@ -54,6 +56,17 @@ describe("check-data.ts", () => {
     expect(check(JSON.stringify(sample()))).toBe(0);
     expect(check("{}")).toBe(1);
     expect(check("not json")).toBe(1);
+  });
+  it("fails with --fresh only when a part is more than a week old", () => {
+    const now = new Date().toISOString();
+    const s = sample(now);
+    const day = now.slice(0, 10);
+    s.act.recent = { ...s.act.recent, from: recentFrom(day), n: Array(1).fill(0) as number[], total: 0 };
+    while (addDays(s.act.recent.from, s.act.recent.n.length - 1) < day) s.act.recent.n.push(0);
+    expect(check(JSON.stringify(s), "--fresh")).toBe(0);
+    s.read.release = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    expect(check(JSON.stringify(s))).toBe(0);
+    expect(check(JSON.stringify(s), "--fresh")).toBe(1);
   });
   it("needs nothing installed", () => {
     for (const f of ["scripts/check-data.ts", "src/lib/snapshot.ts"])

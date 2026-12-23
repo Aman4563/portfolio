@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experiment } from "../../src/lib/experiment.ts";
 import { FIRST_SOLVE, rewardChart, solvedWithin } from "../../src/lib/figures.ts";
-import { chartNote, longDate, monthYear, onlyTotal, periodLabel, periodTotals, stars, thousands } from "../../src/lib/format.ts";
+import { chartNote, longDate, monthYear, numbersFrom, onlyTotal, periodLabel, periodTotals, stars, thousands } from "../../src/lib/format.ts";
 import { sample } from "./sample.ts";
 
 describe("the training experiment", () => {
@@ -72,6 +72,10 @@ describe("format", () => {
   });
   it("mentions orange marks only when there are some", () => {
     expect(chartNote("2026-12-22T06:00:00Z", "week", true)).toContain("Orange");
+    // A date is never after today, whatever a clock somewhere says.
+    const today = longDate(new Date().toISOString());
+    expect(numbersFrom("2099-01-01T00:00:00Z")).toBe(`GitHub numbers from ${today}.`);
+    expect(chartNote("2099-01-01T00:00:00Z", "day", false)).toContain(`count on ${today}.`);
     expect(chartNote("2026-12-22T06:00:00Z", "day", false)).not.toContain("Orange");
   });
 });

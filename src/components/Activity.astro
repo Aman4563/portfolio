@@ -24,7 +24,7 @@ const keys = periodKeys(gh);
   </div>
   <div class="cv js"><canvas role="img" tabindex="0"></canvas><div class="tip" aria-live="polite"></div></div>
   <p class="asof" data-kinds hidden={!onlyTotal(gh.act.recent)}>{ONLY_TOTAL}</p>
-  <p class="asof" data-note>{chartNote(gh.at, "week", true)}</p>
+  <p class="asof" data-note>{chartNote(gh.act.recent.at, "week", true)}</p>
   <a href={loadResume().github}>See my GitHub</a>
   <table class="vh">
     <caption>Contributions by month</caption>

@@ -20,8 +20,8 @@ export function parseLive(raw: unknown, base: Snapshot, now = Date.now()): Live 
   if (typeof raw !== "object" || raw === null) return null;
   const { at, merged, stars, whole } = raw as Record<string, unknown>;
   if (typeof at !== "number" || !(at <= now + 60_000)) return null;
-  // The rest of the snapshot stays, so checking the whole of it checks these parts with the same rules.
-  const s = parseSnapshot({ ...base, merged, stars }, now);
+  // The rest of the snapshot stays, so checking the whole of it, as if written now, checks these parts with the same rules.
+  const s = parseSnapshot({ ...base, at: new Date(Math.max(now, Date.parse(base.at))).toISOString(), merged, stars }, Infinity);
   // Far fewer merged fixes than the page already shows means a partial answer.
   return s && !listFell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars, whole: whole === true } : null;
 }

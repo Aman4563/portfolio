@@ -1,7 +1,7 @@
 // Gathers every GitHub number on the page into one snapshot (src/lib/snapshot.ts). Only public data is read. Each part
 // is read on its own: one that fails, or that cannot be true, keeps the value of the previous snapshot.
 import type { Policy } from "../src/lib/schema.ts";
-import { addDays, badPeriod, fell, indiaDay, listFell, ownerSkipped, prUrl, recentFrom, shown, wordHash, type Merged, type Period, type Snapshot } from "../src/lib/snapshot.ts";
+import { addDays, badPeriod, fell, indiaDay, listFell, ownerSkipped, prUrl, recentFrom, shown, wordHash, type Merged, type Part, type Period, type Snapshot } from "../src/lib/snapshot.ts";
 
 const API = "https://api.github.com";
 const MAX_PAGES = 10; // the search API stops at 1,000 results
@@ -94,7 +94,7 @@ class Client {
 }
 
 /** One period's contributions, a year at most: GitHub refuses longer ranges. The total is the sum of the days shown, so the chart and the figure always agree. */
-async function period(client: Client, login: string, from: string, to: string): Promise<Period> {
+async function period(client: Client, login: string, from: string, to: string, at: string): Promise<Period> {
   const c = await client.query(
     `query{user(login:"${login}"){contributionsCollection(from:"${from}T00:00:00Z",to:"${to}T23:59:59Z"){totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}`,
   );
@@ -108,6 +108,7 @@ async function period(client: Client, login: string, from: string, to: string): 
     n.push(count);
   }
   return {
+    at,
     total: n.reduce((a, b) => a + b, 0),
     commits: c.totalCommitContributions,
     prs: c.totalPullRequestContributions,
@@ -129,15 +130,18 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
   const end = indiaDay(now);
   const problems: string[] = [];
   let read = 0;
+  const at = now.toISOString();
+  const dates = {} as Snapshot["read"];
 
-  /** One part of the snapshot: today's value, or the previous one when today's is missing or cannot be true. */
-  async function part<T>(what: string, get: () => Promise<T>, before: T | undefined, odd: (before: T, after: T) => string | false = () => false): Promise<T> {
+  /** One part of the snapshot: today's value, or the previous one, with its date, when today's is missing or cannot be true. A period carries its own date. */
+  async function part<T>(what: string, get: () => Promise<T>, before: T | undefined, odd: (before: T, after: T) => string | false = () => false, name?: Part): Promise<T> {
     let why: string;
     try {
       const value = await get();
       const wrong = before !== undefined && odd(before, value);
       if (!wrong) {
         read += 1;
+        if (name) dates[name] = at;
         return value;
       }
       why = wrong;
@@ -146,10 +150,11 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
     }
     if (before === undefined) throw new Error(`${what}: ${why}`);
     problems.push(`${what}: ${why}`);
+    if (name) dates[name] = previous!.read[name];
     return before;
   }
 
-  const act: Snapshot["act"] = { recent: await part("recent", () => period(client, me, recentFrom(end), end), previous?.act.recent, badPeriod) };
+  const act: Snapshot["act"] = { recent: await part("recent", () => period(client, me, recentFrom(end), end, at), previous?.act.recent, badPeriod) };
   const known = Object.keys(previous?.act ?? {}).filter((k) => k !== "recent").map(Number);
   const years = await part(
     "years",
@@ -159,10 +164,12 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
       return list as number[];
     },
     known.length ? known : undefined,
+    undefined,
+    "years",
   );
   for (const y of known) if (!years.includes(y)) problems.push(`${y}: missing from the list of years`);
   for (const y of new Set([...years, ...known])) {
-    const get = () => part(`${y}`, () => period(client, me, `${y}-01-01`, `${y}-12-31` < end ? `${y}-12-31` : end), previous?.act[y], badPeriod);
+    const get = () => part(`${y}`, () => period(client, me, `${y}-01-01`, `${y}-12-31` < end ? `${y}-12-31` : end, at), previous?.act[y], badPeriod);
     if (!previous || previous.act[y]) act[y] = await get();
     else
       try {
@@ -189,8 +196,10 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
     },
     previous?.merged.filter((m) => !ownerSkipped(m.r, policy.excludeOwners)),
     (a, b) => listFell(a.length, b.length) && `only ${b.length} of ${a.length}`,
+    "merged",
   );
   const hidden = new Set<string>();
+  dates.stars = at;
   for (const r of new Set(list.map((m) => m.r))) {
     try {
       const repo = await client.call(`/repos/${r}`);
@@ -206,7 +215,10 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
       problems.push(`${r}: ${e instanceof Error ? e.message : String(e)}`);
       // Never seen before, so not known to be public: it waits for a day when GitHub says so.
       if (!previous?.merged.some((m) => m.r === r)) hidden.add(r);
-      if (previous?.stars[r] !== undefined) stars[r] = previous.stars[r];
+      if (previous?.stars[r] !== undefined) {
+        stars[r] = previous.stars[r];
+        dates.stars = previous.read.stars;
+      }
     }
   }
   const merged = list.filter((m) => !hidden.has(m.r));
@@ -227,7 +239,7 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
   // My own merged pull requests only, not the ones an update bot opened.
   const own = previous?.fin;
   const less = (a: number, b: number) => fell(a, b) && `fell from ${a} to ${b}`;
-  const prs = await part("finresearch pull requests", () => client.count(`repo:${me}/finresearch+type:pr+is:merged+author:${me}`), own?.prs, less);
+  const prs = await part("finresearch pull requests", () => client.count(`repo:${me}/finresearch+type:pr+is:merged+author:${me}`), own?.prs, less, "prs");
   const release = await part(
     "finresearch releases",
     async () => {
@@ -238,7 +250,8 @@ export async function fetchSnapshot({ token, policy, previous = null, fetchImpl 
     },
     own && { releases: own.releases, tag: own.tag },
     (a, b) => less(a.releases, b.releases),
+    "release",
   );
   if (read === 0) throw new Error(`nothing could be read from GitHub. ${problems[0]}`);
-  return { snapshot: { v: 1, at: now.toISOString(), act, merged, stars, fin: { prs, ...release } }, problems };
+  return { snapshot: { v: 1, at, read: dates, act, merged, stars, fin: { prs, ...release } }, problems };
 }

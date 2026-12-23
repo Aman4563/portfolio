@@ -2,8 +2,10 @@
 // it back, so this file is the only gate: whatever does not pass parseSnapshot is ignored. Runs in Node and in the
 // browser, so it has no dependencies.
 
-/** Contributions from one start date to the snapshot's date or the end of the year; `n[i]` belongs to day `from + i`. */
+/** Contributions from one start date to the day they were read or the end of the year; `n[i]` belongs to day `from + i`. */
 export interface Period {
+  /** When GitHub gave these numbers. */
+  at: string;
   total: number;
   commits: number;
   prs: number;
@@ -25,9 +27,15 @@ export interface Merged {
   a?: number;
   x?: number;
 }
+/** The parts beside the periods. "years" is the list of years, "stars" the oldest of the star counts. */
+const PARTS = ["years", "merged", "stars", "prs", "release"] as const;
+export type Part = (typeof PARTS)[number];
 export interface Snapshot {
   v: 1;
+  /** When the file was written. A part that could not be read that day is older: see `read` and Period.at. */
   at: string;
+  /** When GitHub gave each part. */
+  read: Record<Part, string>;
   /** "recent" (since RECENT_FROM) and one entry per year. */
   act: Record<string, Period>;
   merged: Merged[];
@@ -38,6 +46,10 @@ export interface Snapshot {
 export const RECENT_FROM = "2026-09-01";
 export const DATA_URL = "https://raw.githubusercontent.com/Aman4563/portfolio/data/github.json";
 const DAY = 86_400_000;
+/** How far ahead of the visitor's clock a file may be dated. */
+const CLOCKS = 10 * 60_000;
+/** A part older than this makes the daily run fail. */
+export const STALE_DAYS = 7;
 const REPO = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 type Rec = Record<string, unknown>;
@@ -49,6 +61,10 @@ const isDay = (v: unknown): v is string =>
   /^20\d\d-\d\d-\d\d$/.test(v) &&
   !Number.isNaN(Date.parse(v)) &&
   new Date(v).toISOString().slice(0, 10) === v;
+
+/** A moment in UTC, written as toISOString does; fractions may be missing. */
+const isTime = (v: unknown): v is string =>
+  typeof v === "string" && /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(v) && !Number.isNaN(Date.parse(v));
 
 /** The first day of "recent": September 2026, and once that is more than twelve months ago, twelve months back. */
 export const recentFrom = (lastDay: string): string => {
@@ -69,33 +85,39 @@ export function parseMerged(v: unknown): Merged | null {
   return { r, n, d, t, u, ...(id === undefined ? {} : { id: id as number }), ...(a === undefined || x === undefined ? {} : { a: a as number, x: x as number }) };
 }
 
-function parsePeriod(key: string, v: unknown, lastDay: string): Period | null {
+function parsePeriod(key: string, v: unknown, written: number): Period | null {
   if (!isRec(v) || !isDay(v.from) || !Array.isArray(v.n)) return null;
-  const { total, commits, prs, issues, from, n } = v;
+  const { at, total, commits, prs, issues, from, n } = v;
+  if (!isTime(at) || Date.parse(at) > written) return null;
   if (!isDay(from) || (key !== "recent" && from !== `${key}-01-01`)) return null;
   if (!isCount(total) || !isCount(commits) || !isCount(prs) || !isCount(issues)) return null;
   // Three years is far past what "recent" can hold, and stops a huge list from being drawn.
   if (n.length === 0 || n.length > 1100 || !n.every((x) => isCount(x, 100_000))) return null;
   const last = addDays(from, n.length - 1);
   if (key === "recent" && from !== recentFrom(last)) return null;
-  if (last > lastDay || (key !== "recent" && !last.startsWith(key))) return null;
+  if (last > indiaDay(at) || (key !== "recent" && !last.startsWith(key))) return null;
   if (n.reduce((a: number, x: number) => a + x, 0) !== total) return null;
-  return { total, commits, prs, issues, from, n: [...n] };
+  return { at, total, commits, prs, issues, from, n: [...n] };
 }
 
 /** The snapshot, rebuilt field by field, or null when anything about it is wrong. */
 export function parseSnapshot(raw: unknown, now = Date.now()): Snapshot | null {
-  if (!isRec(raw) || raw.v !== 1 || typeof raw.at !== "string") return null;
+  if (!isRec(raw) || raw.v !== 1 || !isTime(raw.at)) return null;
   const { at } = raw;
   const time = Date.parse(at);
-  if (!/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(at) || Number.isNaN(time) || time > now + DAY) return null;
-  if (!isRec(raw.act) || !Array.isArray(raw.merged) || !isRec(raw.stars) || !isRec(raw.fin)) return null;
+  if (time > now + CLOCKS) return null;
+  if (!isRec(raw.act) || !Array.isArray(raw.merged) || !isRec(raw.stars) || !isRec(raw.fin) || !isRec(raw.read)) return null;
 
-  const lastDay = new Date(time + DAY).toISOString().slice(0, 10); // a day of grace for time zones ahead of UTC
+  const read = {} as Snapshot["read"];
+  for (const k of PARTS) {
+    const when = raw.read[k];
+    if (!isTime(when) || Date.parse(when) > time) return null;
+    read[k] = when;
+  }
   const act: Snapshot["act"] = {};
   for (const [key, value] of Object.entries(raw.act)) {
     if (key !== "recent" && !/^20\d\d$/.test(key)) return null;
-    const p = parsePeriod(key, value, lastDay);
+    const p = parsePeriod(key, value, time);
     if (!p) return null;
     act[key] = p;
   }
@@ -109,15 +131,23 @@ export function parseSnapshot(raw: unknown, now = Date.now()): Snapshot | null {
   const merged: Merged[] = [];
   for (const m of raw.merged) {
     const ok = parseMerged(m);
-    if (!ok) return null;
+    if (!ok || ok.d > indiaDay(at)) return null;
     merged.push(ok);
   }
   if (merged.length === 0) return null;
 
   const { prs, releases, tag } = raw.fin;
   if (!isCount(prs) || !isCount(releases) || typeof tag !== "string" || !/^v\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.-]{1,30})?$/.test(tag)) return null;
-  return { v: 1, at, act, merged, stars, fin: { prs, releases, tag } };
+  return { v: 1, at, read, act, merged, stars, fin: { prs, releases, tag } };
 }
+
+const first = (dates: string[]): string => dates.reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a));
+/** The date of the oldest number on the page. With `live`, GitHub has just given the stars and fixes itself. */
+export const oldest = (s: Snapshot, live = false): string =>
+  first([...Object.values(s.act).map((p) => p.at), s.read.prs, s.read.release, ...(live ? [] : [s.read.merged, s.read.stars])]);
+/** The parts GitHub has not given for more than a week. */
+export const stale = (s: Snapshot, now = Date.now()): string[] =>
+  [...Object.entries(s.act).map(([k, p]) => [k, p.at]), ...Object.entries(s.read)].filter(([, at]) => Date.parse(at) < now - STALE_DAYS * DAY).map(([k, at]) => `${k}, last read ${indiaDay(at)}`);
 
 /** A count that dropped to nothing, or by more than a fifth: GitHub answered badly, it did not happen. */
 export const fell = (before: number, after: number, keep = 0.8): boolean => (before > 0 && after === 0) || (before >= 20 && after < before * keep);

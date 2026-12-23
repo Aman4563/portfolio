@@ -96,7 +96,7 @@ export function activity(root: HTMLElement) {
       e.hidden = i > 0 && onlyTotal(p);
     });
     one(root, "[data-kinds]").hidden = !onlyTotal(p);
-    one(root, "[data-note]").textContent = chartNote(s.at, by, list.some((b) => b.fixes > 0));
+    one(root, "[data-note]").textContent = chartNote(p.at, by, list.some((b) => b.fixes > 0));
     all(root, "[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
     all(root, "[data-b]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.b === by)));
     one(root, ".vh tbody").replaceChildren(

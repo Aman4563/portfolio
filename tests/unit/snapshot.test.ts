@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import policy from "../../content/policy.json";
 import { isCopySafeWith } from "../../src/lib/copy.ts";
-import { DATA_URL, addDays, byMonth, hasSkipped, implausible, indiaDay, newer, ownerSkipped, parseMerged, parseSnapshot, periodKeys, recentFrom, shown, wordHash } from "../../src/lib/snapshot.ts";
+import { DATA_URL, addDays, byMonth, hasSkipped, implausible, indiaDay, newer, oldest, ownerSkipped, parseMerged, parseSnapshot, periodKeys, recentFrom, shown, stale, wordHash } from "../../src/lib/snapshot.ts";
 import { clone, sample } from "./sample.ts";
 
 const NOW = Date.parse("2026-09-03T12:00:00Z");
@@ -25,6 +25,14 @@ describe("parseSnapshot", () => {
     ["no date", (s) => delete s.at],
     ["a loose date", (s) => (s.at = "3 September 2026")],
     ["a date far in the future", (s) => (s.at = "2027-09-03T06:00:00Z")],
+    ["a date an hour ahead of the visitor", (s) => (s.at = "2026-09-03T13:00:00Z")],
+    ["a part dated after the file", (s) => (s.read.stars = "2026-09-03T07:00:00Z")],
+    ["a period dated after the file", (s) => (s.act.recent.at = "2026-09-03T07:00:00Z")],
+    ["a period without a date", (s) => delete s.act.recent.at],
+    ["a part without a date", (s) => delete s.read.merged],
+    ["no dates for its parts", (s) => delete s.read],
+    ["a fix merged after the file", (s) => (s.merged[0].d = "2026-09-04")],
+    ["days after the period was read", (s) => (s.act.recent.at = "2026-09-02T06:00:00Z")],
     ["no periods", (s) => (s.act = {})],
     ["only recent", (s) => delete s.act["2025"]],
     ["no recent", (s) => delete s.act.recent],
@@ -47,6 +55,26 @@ describe("parseSnapshot", () => {
     ["a tag with markup", (s) => (s.fin.tag = "v1.2.3<img>")],
     ["no release count", (s) => delete s.fin.releases],
   ])("refuses %s", (_, change) => expect(parse(with_(change))).toBeNull());
+});
+
+describe("dates", () => {
+  it("allow a visitor's clock to be ten minutes behind, not more", () => {
+    const at = Date.parse(sample().at);
+    expect(parseSnapshot(sample(), at - 9 * 60_000)).not.toBeNull();
+    expect(parseSnapshot(sample(), at - 11 * 60_000)).toBeNull();
+  });
+  const old = "2026-08-20T06:00:00.000Z";
+  it("the page takes the oldest one, and leaves out what GitHub has just given itself", () => {
+    expect(oldest(sample())).toBe(sample().at);
+    expect(oldest(with_((s) => (s.act["2025"].at = old)))).toBe(old);
+    expect(oldest(with_((s) => (s.read.stars = old)))).toBe(old);
+    expect(oldest(with_((s) => (s.read.stars = old)), true)).toBe(sample().at);
+  });
+  it("names the parts that are older than a week", () => {
+    expect(stale(sample(), NOW)).toEqual([]);
+    const s = with_((x) => ((x.act.recent.at = old), (x.read.release = old), (x.read.stars = "2026-08-28T06:00:00.000Z")));
+    expect(stale(s, NOW)).toEqual(["recent, last read 2026-08-20", "release, last read 2026-08-20"]);
+  });
 });
 
 describe("parseMerged", () => {
@@ -130,8 +158,8 @@ describe("the recent period", () => {
   it("is accepted by the page when it has moved", () => {
     const s = with_((x) => {
       x.at = "2027-10-15T06:00:00.000Z";
-      x.act.recent = { total: 365, commits: 300, prs: 1, issues: 1, from: "2026-10-16", n: Array(365).fill(1) };
-      x.act["2027"] = { total: 288, commits: 200, prs: 1, issues: 1, from: "2027-01-01", n: Array(288).fill(1) };
+      x.act.recent = { at: x.at, total: 365, commits: 300, prs: 1, issues: 1, from: "2026-10-16", n: Array(365).fill(1) };
+      x.act["2027"] = { at: x.at, total: 288, commits: 200, prs: 1, issues: 1, from: "2027-01-01", n: Array(288).fill(1) };
     });
     const ok = parseSnapshot(s, Date.parse("2027-10-15T12:00:00Z"));
     expect(ok).not.toBeNull();

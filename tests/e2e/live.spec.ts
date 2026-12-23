@@ -1,13 +1,16 @@
 import type { Page } from "@playwright/test";
+import policy from "../../content/policy.json" with { type: "json" };
 import { prUrl, type Snapshot } from "../../src/lib/snapshot.ts";
 import { API, DATA_FILE, data, expect, open, overflow, test } from "./site.ts";
 
 const DAY = 86_400_000;
 const later = new Date(Date.parse(data.at) + 60_000).toISOString();
 /** Today's file with a change made to it. */
-const daily = (change: (s: Snapshot) => void): Snapshot => {
+const daily = (change: (s: Snapshot) => void, at = later): Snapshot => {
   const s = structuredClone(data);
-  s.at = later;
+  s.at = at;
+  for (const k of Object.keys(s.read) as (keyof Snapshot["read"])[]) s.read[k] = at;
+  for (const p of Object.values(s.act)) p.at = at;
   change(s);
   return s;
 };
@@ -49,6 +52,59 @@ test("the daily file replaces the numbers, the chart and the date", async ({ pag
   await expect(page.locator('[data-fin="tag"]')).toHaveText("v9.9.9");
   await expect(page.locator('[data-fin="prs"]')).toHaveText("999");
   await expect(page.locator(".yr .tot b")).toHaveText((data.act.recent.total + 1000).toLocaleString("en-US"));
+});
+
+const DATE = (at: string) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+
+for (const width of [390, 1440])
+  test(`numbers that could not be read lately keep their own date, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const at = new Date(Date.parse(data.at) + 5 * DAY).toISOString();
+    await page.clock.setFixedTime(at);
+    await serve(page, on(at, (s) => {
+      s.act.recent.at = data.at;
+      s.fin.tag = "v9.9.9";
+    }));
+    await github(page);
+    await settled(page);
+    await expect(page.locator('[data-fin="tag"]')).toHaveText("v9.9.9");
+    const note = page.locator("[data-note]");
+    await expect(note).toContainText(`Public GitHub count on ${DATE(data.at)}.`);
+    await expect(page.locator("[data-counted]").first()).toHaveText(`Stars and merged fixes checked just now. Other GitHub numbers from ${DATE(data.at)}.`);
+    await page.locator('.rgx [data-k="2025"]').click();
+    await expect(note).toContainText(`Public GitHub count on ${DATE(at)}.`);
+  });
+
+test("a daily file from the future changes nothing, and no date is after today", async ({ page }) => {
+  const before = await built(page);
+  await serve(page, on(new Date(Date.now() + 3_600_000).toISOString(), (s) => (s.fin.tag = "v9.9.9")));
+  await settled(page);
+  await expect(page.locator('[data-fin="tag"]')).not.toHaveText("v9.9.9");
+  await expect(page.locator("[data-counted]").first()).toHaveText(before.at);
+  // A visitor whose clock is two days behind.
+  const today = new Date(Date.parse(data.at) - 2 * DAY).toISOString();
+  await page.clock.setFixedTime(today);
+  await settled(page);
+  await expect(page.locator("[data-note]")).toContainText(`count on ${DATE(today)}.`);
+  await expect(page.locator("[data-counted]").first()).toHaveText(`GitHub numbers from ${DATE(today)}.`);
+});
+
+test("the word filter also covers the daily file", async ({ page }) => {
+  const word = policy.bannedWords[0];
+  const owner = policy.excludeOwners[0];
+  const day = data.at.slice(0, 10);
+  const fix = (r: string, n: number, t: string) => ({ r, n, d: day, t, u: prUrl(r, n) });
+  await serve(page, daily((s) => {
+    s.fin.tag = "v9.9.9";
+    s.merged.push(fix("a/named", 9001, `Add ${word} support`), fix("a/plain", 9002, "Add a quiet mode"), fix(`a/${word}-kit`, 9003, "Fix a typo"), fix(`${owner}-labs/x`, 9004, "Fix a crash"));
+  }));
+  await settled(page);
+  await expect(page.locator('[data-fin="tag"]')).toHaveText("v9.9.9");
+  const list = page.locator("#since-list");
+  await expect(list.locator('a[href$="/pull/9002"]')).toHaveText("Add a quiet mode");
+  await expect(list.locator('a[href$="/pull/9001"]')).toHaveText("Read the change");
+  await expect(list.locator('a[href$="/pull/9003"], a[href$="/pull/9004"]')).toHaveCount(0);
+  expect((await list.innerHTML()).toLowerCase()).not.toContain(word.toLowerCase());
 });
 
 test("a daily file that is old, broken or empty changes nothing", async ({ page }) => {
@@ -138,7 +194,7 @@ test("one repository that answers oddly keeps its stars, and the rest still refr
 });
 
 /** What a page built today meets later: the daily file of that day. */
-const on = (at: string, act: (s: Snapshot) => void) => daily((s) => ((s.at = at), act(s)));
+const on = (at: string, act: (s: Snapshot) => void) => daily(act, at);
 const filled = (n: number, each = 1) => Array(n).fill(each) as number[];
 const whole2026 = (s: Snapshot) => {
   const last = s.act["2026"];
@@ -152,10 +208,10 @@ for (const width of [320, 390, 1440])
     const at = "2027-10-15T06:00:00.000Z";
     await page.clock.setFixedTime(at);
     await serve(page, on(at, (s) => {
-      s.act.recent = { total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: [...filled(20), 40, ...filled(344)] };
+      s.act.recent = { at, total: 365, commits: 300, prs: 40, issues: 25, from: "2026-10-16", n: [...filled(20), 40, ...filled(344)] };
       s.act.recent.total = 404;
       whole2026(s);
-      s.act["2027"] = { total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: filled(288) };
+      s.act["2027"] = { at, total: 288, commits: 200, prs: 48, issues: 40, from: "2027-01-01", n: filled(288) };
     }));
     await settled(page);
     const buttons = page.locator(".rgx button");
@@ -182,7 +238,7 @@ test("a year with nothing in it yet draws an empty chart and does not trip the k
     whole2026(s);
     const n = [...s.act.recent.n, ...filled(123 - s.act.recent.n.length)];
     s.act.recent = { ...s.act.recent, n, total: n.reduce((a, b) => a + b) };
-    s.act["2027"] = { total: 0, commits: 0, prs: 0, issues: 0, from: "2027-01-01", n: [0] };
+    s.act["2027"] = { at, total: 0, commits: 0, prs: 0, issues: 0, from: "2027-01-01", n: [0] };
   }));
   await settled(page);
   await page.locator('.rgx [data-k="2027"]').click();
@@ -253,7 +309,17 @@ for (const width of [320, 390, 1440])
         continue;
       }
       await expect(box.locator("li:visible")).toHaveCount(Math.min(4, n));
-      await expect(rows.first().locator("a")).toHaveText(`X${LONG.slice(1)}`);
+      const long = rows.first().locator("a");
+      await expect(long).toHaveText(`X${LONG.slice(1)}`);
+      // One word of 300 letters breaks inside the row: more than one line, three at most, nothing past the edge.
+      const shape = await long.evaluate((a) => {
+        const row = a.closest("li")!.getBoundingClientRect();
+        const box = a.getBoundingClientRect();
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(a).lineHeight)), out: box.right - row.right };
+      });
+      expect(shape.lines, `lines at ${width}`).toBeGreaterThanOrEqual(2);
+      expect(shape.lines, `lines at ${width}`).toBeLessThanOrEqual(3);
+      expect(shape.out).toBeLessThanOrEqual(0);
       const fits = async () => {
         expect(await overflow(page), `${n} at ${width}`).toBeLessThanOrEqual(0);
         const bad = await rows.evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > 300)).length);

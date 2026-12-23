@@ -2,6 +2,7 @@
 import "../styles/footer.css";
 import { loadGithub, loadResume } from "../lib/content.ts";
 import { numbersFrom } from "../lib/format.ts";
+import { oldest } from "../lib/snapshot.ts";
 const r = loadResume();
 ---
 
@@ -22,7 +23,7 @@ const r = loadResume();
     <canvas class="js" id="sig" role="img" aria-label={r.name}></canvas>
     <div class="btm">
       <span>{r.title}, {r.location}</span>
-      <span data-counted data-src="github">{numbersFrom(loadGithub().at)}</span>
+      <span data-counted data-src="github">{numbersFrom(oldest(loadGithub()))}</span>
       <a class="totop" href="#hero"><span>Back to top</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38V11M12 22l12-12 12 12"></path></svg></a>
     </div>
   </div>
