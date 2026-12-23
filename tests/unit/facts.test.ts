@@ -37,7 +37,7 @@ describe("projects", () => {
     const words = (id: string) => text(page.querySelector(`#p-${id} .tx > p`));
     expect(words("try")).toMatch(/^Will show which coding agent suits your codebase.* works today\. Measuring agents comes next\.$/);
     expect(words("rbi")).toMatch(/^Will let you search .* works today\. The website comes next\.$/);
-    expect(facts("try")).toEqual([["7", "tasks, all from one project, pass every check so far"]]);
+    expect(facts("try")).toEqual([["7", "tasks ready so far, all from one project"]]);
     const { projects } = JSON.parse(readFileSync("content/projects.json", "utf8")) as { projects: { id: string; steps: { name: string; what: string }[] }[] };
     const step = (id: string, name: string) => projects.find((p) => p.id === id)!.steps.find((s) => s.name === name)!.what;
     expect(step("try", "Hidden tests")).toContain("is being built");
@@ -45,6 +45,7 @@ describe("projects", () => {
     expect(step("rbi", "Date search")).toContain("Next, the search will run in your browser");
     const { areas } = JSON.parse(readFileSync("content/skills.json", "utf8")) as { areas: { skills: { used?: Record<string, string> }[] }[] };
     const proofs = areas.flatMap((a) => a.skills.map((s) => s.used?.try ?? "")).join(" ");
+    expect(proofs).toContain("7 are valid so far, 3 of them with weak tests");
     expect(proofs).not.toMatch(/measures|\bgrading\b|repeated runs|failure type/i); // no agent has been measured yet
   });
   it("count what they say they count", () => {

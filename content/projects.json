@@ -114,7 +114,7 @@
       "facts": [
         {
           "value": "7",
-          "label": "tasks, all from one project, pass every check so far"
+          "label": "tasks ready so far, all from one project"
         }
       ],
       "links": [
@@ -391,7 +391,7 @@
           "line": "Your choice",
           "what": "The question, history and files go to the model picked in the app.",
           "why": "Fast and careful models suit different questions.",
-          "price": "It needs an API key."
+          "price": "Hosted models need an API key."
         },
         {
           "name": "Stream",

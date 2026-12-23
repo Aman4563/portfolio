@@ -45,7 +45,7 @@
           "name": "Long agent benchmarks",
           "used": {
             "eth": "Built multi-issue software tasks from real merged pull requests.",
-            "try": "Turned 23 merged pull requests of one project into tasks. 7 pass every check."
+            "try": "Turned 23 merged pull requests of one project into tasks. 7 are valid so far, 3 of them with weak tests."
           }
         },
         {
