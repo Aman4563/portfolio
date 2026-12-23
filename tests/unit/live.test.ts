@@ -44,6 +44,19 @@ describe("fetchLive", () => {
     const r = await fetchLive(sample(), none);
     expect(r?.merged).toHaveLength(3);
     expect(r?.stars).toEqual({ "one/app": 1500, "c/d": 50 });
+    expect(r?.whole).toBe(false);
+  });
+  it("says the stars are checked only when every repository answered", async () => {
+    api([issue("a/b", 9, "Fix"), known]);
+    expect((await fetchLive(sample(), none))?.whole).toBe(true);
+    const refused = (which: RegExp) =>
+      vi.stubGlobal("fetch", async (url: string) => (url.includes("/search/") ? reply({ items: [issue("a/b", 9, "Fix"), known] }) : which.test(url) ? reply({ message: "rate limit" }, 403) : reply({ stargazers_count: 5000 })));
+    refused(/repos/);
+    const none1 = await fetchLive(sample(), none);
+    expect(none1).toMatchObject({ whole: false, stars: { "one/app": 1500 } });
+    expect(none1?.merged).toHaveLength(2); // the list itself did arrive
+    refused(/a\/b/);
+    expect((await fetchLive(sample(), none))?.whole).toBe(false);
   });
   it("shows a fix once after its repository was renamed", async () => {
     const base = sample();
@@ -68,11 +81,12 @@ describe("fetchLive", () => {
     const r = await fetchLive(sample(), none);
     expect(calls).toHaveLength(1 + 12 + 4); // the search, the repositories, and the lines of the newest four
     expect(r?.merged).toHaveLength(31); // the rest are listed without stars
+    expect(r?.whole).toBe(false);
   });
 });
 
 describe("parseLive, on what session storage holds", () => {
-  const good = { at: 1, merged: sample().merged, stars: sample().stars };
+  const good = { at: 1, merged: sample().merged, stars: sample().stars, whole: true };
   it("accepts what fetchLive saved", () => expect(parseLive(good, sample())).toEqual(good));
   it.each([null, "x", {}, { ...good, at: "1" }, { ...good, at: Date.now() + 1e9 }, { ...good, merged: [{}] }, { ...good, stars: { "one/app": "<b>" } }])(
     "refuses %j",

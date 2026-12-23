@@ -17,7 +17,7 @@ export const github = (): Snapshot => current;
 /** Runs f whenever newer numbers arrive. */
 export const onNumbers = (f: () => void): void => void listeners.push(f);
 
-/** Writes every number and the date they are from. Titles and names are set as text, never as HTML. */
+/** Writes every number and the date they are from; `checked` is when GitHub gave all the stars itself. Titles and names are set as text, never as HTML. */
 function show(checked?: number) {
   for (const e of all(document, "[data-star]")) {
     const n = current.stars[e.dataset.star!];
@@ -26,7 +26,7 @@ function show(checked?: number) {
   for (const e of all(document, "[data-fin]")) e.textContent = String(current.fin[e.dataset.fin as keyof Snapshot["fin"]]);
   showSince(current);
   const when = checked === undefined ? "" : Date.now() - checked < 600_000 ? "just now" : `on ${longDate(new Date(checked).toISOString())}`;
-  const text = when ? `GitHub numbers checked ${when}. Contributions counted on ${longDate(current.at)}.` : numbersFrom(current.at);
+  const text = when ? `Stars and merged fixes checked ${when}. Other ${numbersFrom(current.at)}` : numbersFrom(current.at);
   for (const e of all(document, "[data-counted]")) e.textContent = text;
   listeners.forEach((f) => f());
 }
@@ -65,6 +65,6 @@ export async function refresh(): Promise<void> {
   }
   if (live) {
     current = shown({ ...current, merged: live.merged, stars: live.stars }, ...left);
-    show(live.at);
+    show(live.whole ? live.at : undefined);
   }
 }

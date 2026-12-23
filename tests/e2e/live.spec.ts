@@ -16,7 +16,7 @@ const items = (extra: object[] = []) => [
   ...extra,
   ...data.merged.map((m) => ({ repository_url: `https://api.github.com/repos/${m.r}`, number: m.n, closed_at: `${m.d}T00:00:00Z`, title: m.t, id: m.id })),
 ];
-const github = (page: Page, extra: object[] = [], stars: unknown = 4321) => {
+const github = (page: Page, extra: object[] = [], stars: unknown = 900_000) => {
   const asked: string[] = [];
   return page
     .route(API, (r) => {
@@ -80,8 +80,26 @@ test("a newly merged fix appears by itself, as plain text, and stars refresh", a
   await expect(link).toHaveText(HOSTILE);
   await expect(link).toHaveAttribute("href", "https://github.com/a/b/pull/9");
   await expect(page.locator("#since img")).toHaveCount(0);
-  await expect(star(page)).toHaveText("4.3k stars");
+  await expect(star(page)).toHaveText("900k stars");
   await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
+});
+
+test("the page says \"just now\" only when the stars were really fetched", async ({ page }) => {
+  const before = await built(page);
+  const says = page.locator("[data-counted]").first();
+  // The list of fixes arrives, and every star request is refused.
+  await page.route(API, (r) => r.fulfill(r.request().url().includes("/search/") ? { json: { items: items() } } : { status: 403, json: { message: "rate limit" } }));
+  await settled(page);
+  expect(await star(page).innerText()).toBe(before.star);
+  await expect(says).toHaveText(before.at);
+  // The same answer, read back from this session.
+  await settled(page);
+  await expect(says).toHaveText(before.at);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.unroute(API);
+  await github(page);
+  await settled(page);
+  await expect(says).toHaveText(/^Stars and merged fixes checked just now\. Other GitHub numbers from \d+ \w+ \d{4}\.$/);
 });
 
 test("GitHub is asked once per session, and the answer is kept", async ({ page }) => {
@@ -91,7 +109,7 @@ test("GitHub is asked once per session, and the answer is kept", async ({ page }
   expect(first).toBeGreaterThan(1);
   await settled(page);
   expect(asked.length).toBe(first);
-  await expect(star(page)).toHaveText("4.3k stars");
+  await expect(star(page)).toHaveText("900k stars");
 });
 
 test("the API limit, a junk answer and no network keep the built numbers", async ({ page, context }) => {
