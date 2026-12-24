@@ -1,36 +1,45 @@
 ---
-import { loadGithub, loadSkills } from "../lib/content.ts";
+// Every skill under its area. The ones with a proof are buttons that open it (src/scripts/skills.ts). All proofs are in
+// the page, and stand open without JavaScript.
+import "../styles/skills.css";
+import { loadSkills } from "../lib/content.ts";
 
-const skills = loadSkills();
-const evidence = loadGithub().skillEvidence;
-// First verified evidence entry per skill; unverified or missing means plain text.
-const proof = new Map<string, { repo: string; path: string }>();
-for (const e of evidence) if (e.verified && !proof.has(e.skill)) proof.set(e.skill, e);
-const url = (p: { repo: string; path: string }) => `https://github.com/Aman4563/${p.repo}/blob/HEAD/${p.path}`;
+const { areas, places } = loadSkills();
+const place = Object.fromEntries(places.map((p) => [p.id, p.name]));
 ---
 
-<div class="skills" data-src="skills">
-  <h3>Skills, with evidence</h3>
-  <p class="sk-note">Linked skills open the file in my repos that uses them.</p>
-  <div class="sk-groups" data-reveal>
-    {skills.groups.map((g, i) => (
-      <div class="sk-group">
-        <h4 id={`sk-${i}`}>{g.name}</h4>
-        <ul class="chips" aria-labelledby={`sk-${i}`}>
-          {g.items.map((it) => {
-            const p = proof.get(it.name);
-            return (
-              <li>
-                {p ? (
-                  <a href={url(p)} target="_blank" rel="noopener noreferrer" title={`${p.repo}/${p.path}`}>{it.name}</a>
-                ) : (
-                  <span>{it.name}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    ))}
+<section id="skills" data-src="skills">
+  <div class="w">
+    <h2>Skills</h2>
+    <div class="sgs">
+      {
+        areas.map((a, i) => (
+          <div class="sg">
+            <h3>{a.name}</h3>
+            <ul>
+              {a.skills.map((s, n) => (
+                <li>{s.used ? <button class="skill" type="button" aria-expanded="false" aria-controls={`s-${i}-${n}`}>{s.name}</button> : <span class="skill">{s.name}</span>}</li>
+              ))}
+            </ul>
+            {a.skills.map(
+              (s, n) =>
+                s.used && (
+                  <div class="pr" id={`s-${i}-${n}`}>
+                    <h4>{s.name}</h4>
+                    <dl>
+                      {Object.entries(s.used).map(([id, text]) => (
+                        <div>
+                          <dt>{id === "eth" ? place[id] : <a href={`#p-${id}`}>{place[id]}</a>}</dt>
+                          <dd>{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ),
+            )}
+          </div>
+        ))
+      }
+    </div>
   </div>
-</div>
+</section>

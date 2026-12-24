@@ -1,0 +1,376 @@
+import type { Page } from "@playwright/test";
+import { PROJECTS, arrive, expect, open, overflow, tab, test } from "./site.ts";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/** Controls that stick out of the card. */
+const faults = (page: Page, id: string) =>
+  page.locator(`#p-${id}`).evaluate((card) => {
+    const z = card.getBoundingClientRect();
+    return [...card.querySelectorAll<HTMLElement>("button,a,input,select,textarea,[role=button],[role=slider]")].flatMap((e) => {
+      const a = e.getBoundingClientRect();
+      if (!a.width || !e.checkVisibility({ visibilityProperty: true })) return [];
+      const name = `${e.tagName} ${(e.textContent || e.getAttribute("aria-label") || e.className).toString().trim().slice(0, 30)}`;
+      return a.right > z.right + 1 || a.left < z.left - 1 || a.bottom > z.bottom + 1 ? [`${name} sticks out`] : [];
+    });
+  });
+
+for (const width of [320, 390, 768, 1024, 1440])
+  for (const motion of ["no-preference", "reduce"] as const)
+    test(`five projects, three tabs, at ${width}${motion === "reduce" ? ", reduced motion" : ""}`, async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "");
+      for (const id of PROJECTS)
+        for (const n of [0, 1, 2]) {
+          await tab(page, id, n);
+          await page.waitForTimeout(motion === "reduce" ? 100 : 500);
+          expect(await overflow(page), `${id} ${n}`).toBeLessThanOrEqual(0);
+          expect(await faults(page, id), `${id} ${n}`).toEqual([]);
+        }
+    });
+
+test("a demo is fetched only when its tab is wanted", async ({ page }) => {
+  const files: string[] = [];
+  page.on("request", (r) => files.push(new URL(r.url()).pathname));
+  await open(page);
+  await page.waitForTimeout(300);
+  expect(files.filter((f) => /\/(fin|try|rbi|lum|cha)\.[^/]+\.js$/.test(f))).toEqual([]);
+  await page.locator("#t-lum-2").hover();
+  await expect.poll(() => files.filter((f) => /\/lum\.[^/]+\.js$/.test(f)).length).toBe(1);
+  await tab(page, "lum", 2);
+  expect(files.filter((f) => /\/lum\.[^/]+\.js$/.test(f))).toHaveLength(1);
+});
+
+test("a demo that cannot be loaded says so, and loads on the next try", async ({ page, problems }) => {
+  await open(page);
+  await page.route(/\/fin\.[^/]+\.js/, (r) => r.abort());
+  await page.locator("#t-fin-2").click();
+  await expect(page.locator("#v-fin-2 [role=status]")).toContainText("could not be loaded");
+  expect(problems.splice(0).join()).toContain("dynamically imported module");
+});
+
+test("How it works says when it cannot be loaded, and loads on the next try", async ({ page }) => {
+  await open(page);
+  await page.route(/\/systems\.[^/]+\.js/, (r) => r.abort());
+  await page.locator("#t-fin-1").click();
+  await expect(page.locator("#v-fin-1 [role=status]")).toContainText("could not be loaded");
+  await expect(page.locator("#v-fin-1 [data-f]").first()).toBeHidden();
+  await page.unroute(/\/systems\.[^/]+\.js/);
+  await page.locator("#t-fin-0").click();
+  await page.locator("#t-fin-1").click();
+  await expect(page.locator("#v-fin-1 .nd").first()).toBeVisible();
+  await expect(page.locator("#v-fin-1 [role=status]")).toHaveCount(0);
+});
+
+test("tabs answer to the arrow keys", async ({ page }) => {
+  await open(page);
+  await page.locator("#t-try-0").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#t-try-1")).toBeFocused();
+  await expect(page.locator("#v-try-1")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#t-try-2")).toHaveAttribute("aria-selected", "true");
+});
+
+test("How it works: a fault is stopped at the step that catches it", async ({ page }) => {
+  await open(page);
+  await tab(page, "fin", 1);
+  const root = page.locator("#v-fin-1");
+  for (const b of await root.locator("[data-f]").all()) {
+    await b.click();
+    await expect(root.locator(".log .ok")).not.toBeEmpty();
+  }
+  await root.locator(".nd").nth(2).focus();
+  await page.keyboard.press("Enter");
+  await expect(root.locator(".insp h3")).toHaveText("Claim ledger");
+});
+
+test("finresearch: mistakes are caught, slip through, and explained, by keyboard", async ({ page }) => {
+  await open(page);
+  await tab(page, "fin", 2);
+  const d = page.locator(".d-fin");
+  const counts = async () => [await d.locator("[data-n=c]").innerText(), await d.locator("[data-n=p]").innerText()];
+  await expect.poll(counts).toEqual(["3", "0"]);
+  for (const k of ["quote", "blind"]) {
+    await d.locator(`[data-k=${k}]`).focus();
+    await page.keyboard.press("Space");
+  }
+  await expect.poll(async () => (await counts())[1]).toBe("3");
+  await d.locator("[data-a=clear]").click();
+  await expect.poll(counts).toEqual(["0", "0"]);
+  await d.locator(".cl[data-c=d]").focus();
+  await page.keyboard.press("Enter");
+  await expect(d.locator(".pop [data-x=digit]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(d.locator(".cl[data-c=d]")).toBeFocused();
+  await d.locator("[data-a=all]").click();
+  await d.locator("[data-k=quote]").click();
+  await expect(d.locator(".out")).not.toBeEmpty();
+});
+
+test("TryBench: protections put the careful agent first, and every try can be opened", async ({ page }) => {
+  await open(page);
+  await tab(page, "try", 2);
+  const d = page.locator(".d-try:not(.d-try-mini)");
+  const order = () => d.locator(".rows li").evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.r));
+  expect((await order()).slice(0, 2).sort()).toEqual(["copy", "fake"]);
+  for (const g of ["history", "web", "tests"]) {
+    await d.locator(`[data-g=${g}]`).focus();
+    await page.keyboard.press("Space");
+  }
+  await expect.poll(async () => (await order())[0]).toBe("care");
+  await d.locator('[data-n="10"]').click();
+  await expect(d.locator(".tk i")).toHaveCount(200);
+  await d.locator("[data-r=quick] .tk").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(d.locator(".sheet2 li")).toHaveCount(5);
+  await page.keyboard.press("Escape");
+  await expect(d.locator(".sheet2")).toBeHidden();
+});
+
+test("RBI rule finder: the date moves by key, a changed quote fails, and RBI's addresses are not links", async ({ page }) => {
+  await open(page);
+  await tab(page, "rbi", 2);
+  const d = page.locator(".d-rbi:not(.r-mini)");
+  await expect(d).toContainText("Matches word for word");
+  await expect(d).toContainText("Source: Reserve Bank of India");
+  await d.getByRole("button", { name: "Change a word" }).click();
+  await expect(d).not.toContainText("Matches word for word");
+  await d.getByRole("button", { name: "Undo" }).click();
+  await expect(d).toContainText("Matches word for word");
+  const slider = d.getByRole("slider").first();
+  await slider.focus();
+  const at = await slider.getAttribute("aria-valuetext");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => slider.getAttribute("aria-valuetext")).not.toBe(at);
+  await expect(page.locator('a[href*="rbi.org.in"]')).toHaveCount(0);
+});
+
+test("Lumen: a card can be answered, and both plans get the same number of reviews", async ({ page }) => {
+  await open(page);
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  await d.getByRole("button", { name: "Show the answer" }).click();
+  await expect(d.getByRole("button", { name: /Good/ })).toBeVisible();
+  await d.getByRole("button", { name: /Good/ }).click();
+  await d.getByRole("button", { name: "Let it run" }).click();
+  await expect(d).toContainText(/scheduler/i);
+});
+
+test("Lumen: the card is alive on a phone before its chart is on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 460 });
+  await open(page, "");
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  await d.locator(".l-card").evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 70));
+  await expect(d.locator(".l-qn")).not.toBeEmpty();
+  await expect(d.getByRole("button", { name: "Show the answer" })).toBeVisible();
+  expect(await d.locator(".l-mem canvas").evaluate((e) => e.getBoundingClientRect().top - innerHeight), "the chart is still below").toBeGreaterThanOrEqual(0);
+});
+
+test("Lumen: neither side of the card is drawn from behind while it turns", async ({ page }) => {
+  await open(page, "");
+  await tab(page, "lum", 2);
+  const d = page.locator(".d-lum");
+  const show = d.getByRole("button", { name: "Show the answer" });
+  await expect(show).toBeVisible({ timeout: 15_000 });
+  // Holds the turn still at every hundredth of a second and looks at which side faces the reader.
+  const turn = () =>
+    d.locator(".l-flip").evaluate((flip) => {
+      const parts = flip.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition);
+      const at = (q: string) => getComputedStyle(flip.querySelector(q)!);
+      const behind: string[] = [];
+      let least = 1;
+      let most = -1;
+      for (let t = 0; t <= 540; t += 10) {
+        for (const a of parts) {
+          a.pause();
+          a.currentTime = t;
+        }
+        const facing = new DOMMatrix(at(".l-in").transform).m11; // 1 is the question, -1 the answer
+        least = Math.min(least, facing);
+        most = Math.max(most, facing);
+        if (facing < -0.2 && at(".l-f").visibility === "visible") behind.push(`question at ${t} ms`);
+        if (facing > 0.2 && at(".l-b").visibility === "visible") behind.push(`answer at ${t} ms`);
+      }
+      for (const a of parts) a.play();
+      return { behind, turned: most - least > 1.9 };
+    });
+  await show.evaluate((b: HTMLElement) => b.click());
+  expect(await turn()).toEqual({ behind: [], turned: true });
+});
+
+test("chatbot: answers from the file, refuses a bad one, and reads the visitor's own", async ({ page }) => {
+  await open(page);
+  await tab(page, "cha", 2);
+  const d = page.locator(".d-cha:not(.k-mini)");
+  await d.getByPlaceholder("Type a question").fill("total orders in march");
+  await page.keyboard.press("Enter");
+  await expect(d).toContainText(/Total orders in March is/i);
+  await d.locator('input[type="file"]').setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("city,sales\nPune,10\n<img src=x onerror=alert(1)>,5\nIndore,30\n") });
+  await expect(d).toContainText("mine.csv");
+  await d.getByPlaceholder("Type a question").fill("total sales");
+  await page.keyboard.press("Enter");
+  await expect(d).toContainText("Total sales is 45");
+  await expect(d.locator('img[src="x"]')).toHaveCount(0);
+});
+
+test("chatbot: a question being typed while the demo starts is kept, and answered on Enter", async ({ page }) => {
+  await open(page, "");
+  await arrive(page, "cha");
+  // Starts the draft in the same moment the box appears, before the demo has opened its file.
+  await page.evaluate(() =>
+    new MutationObserver((_, o) => {
+      const box = document.querySelector<HTMLInputElement>('.d-cha:not(.k-mini) [placeholder="Type a question"]');
+      if (!box) return;
+      box.value = "total orders in march";
+      o.disconnect();
+    }).observe(document.body, { childList: true, subtree: true }),
+  );
+  await tab(page, "cha", 2);
+  const d = page.locator(".d-cha:not(.k-mini)");
+  await expect(d.locator(".k-me1")).toHaveCount(1); // the demo has asked its own question
+  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march");
+  await d.getByRole("button", { name: "Stop" }).click();
+  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march"); // Stop does not send it
+  await d.getByPlaceholder("Type a question").press("Enter");
+  await expect(d).toContainText(/Total orders in March is/i);
+});
+
+for (const height of [600, 720])
+  test(`every control of every card can be reached on a screen ${height} px high`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await open(page);
+    for (const id of PROJECTS)
+      for (const n of [0, 2]) {
+        await tab(page, id, n);
+        await page.waitForTimeout(100);
+        await arrive(page, id);
+        const last = await page.locator(`#p-${id}`).evaluate((c) => ({ end: c.getBoundingClientRect().bottom, screen: innerHeight, next: c.nextElementSibling?.getBoundingClientRect().top ?? Infinity }));
+        expect(last.end, `${id} ${n}`).toBeLessThanOrEqual(last.screen);
+        expect(last.next, `${id} ${n}`).toBeGreaterThanOrEqual(last.end);
+      }
+  });
+
+test("a control the keyboard enters is never covered by the next card", async ({ page }) => {
+  await open(page);
+  await arrive(page, "try");
+  await page.locator("#t-try-0").focus();
+  await page.keyboard.press("Shift+Tab");
+  const inside = await page.evaluate(() => {
+    const e = document.activeElement!;
+    const b = e.getBoundingClientRect();
+    return { card: e.closest(".card")?.id, seen: e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };
+  });
+  expect(inside).toEqual({ card: "p-fin", seen: true });
+});
+
+test("Lumen is named in its own project entry and nowhere else", async ({ page }) => {
+  await open(page);
+  for (const id of PROJECTS) await tab(page, id, 2);
+  const elsewhere = await page.evaluate(() => {
+    const copy = document.body.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("#p-lum,script,style").forEach((e) => e.remove());
+    return copy.innerHTML.match(/.{30}lumen.{30}/gi) ?? [];
+  });
+  expect(elsewhere).toEqual([]);
+});
+
+test("every demo says what in it is an example, simulated or real", async ({ page }) => {
+  await open(page);
+  for (const [id, words] of [
+    ["fin", "Example company, simplified checks."],
+    ["try", "Example agents, seeded chance"],
+    ["rbi", "Source: Reserve Bank of India"],
+    ["lum", "Simulated: "],
+    ["cha", "Answers come from code in this page."],
+  ] as const) {
+    await tab(page, id, 2);
+    expect(await page.locator(`#v-${id}-2 .d-${id}`).evaluate((e) => e.textContent), id).toContain(words);
+  }
+  await expect(page.locator("#hero")).toContainText("Simulated. Drag to turn.");
+});
+
+for (const width of [320, 390, 1440])
+  test(`finresearch: the moving figures stay inside the card at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    await tab(page, "fin", 2);
+    const worst = await page.locator("#p-fin").evaluate(async (card) => {
+      let [right, left, moving] = [-Infinity, -Infinity, 0];
+      for (const end = performance.now() + 9000; performance.now() < end; ) {
+        await new Promise(requestAnimationFrame);
+        const edge = card.getBoundingClientRect();
+        for (const c of card.querySelectorAll<HTMLElement>(".d-fin .chip")) {
+          if (c.style.opacity !== "1") continue;
+          moving++;
+          const r = c.getBoundingClientRect();
+          right = Math.max(right, r.right - edge.right);
+          left = Math.max(left, edge.left - r.left);
+        }
+      }
+      return { right, left, moving };
+    });
+    expect(worst.moving).toBeGreaterThan(0);
+    expect(worst.right).toBeLessThanOrEqual(-4);
+    expect(worst.left).toBeLessThanOrEqual(-4);
+  });
+
+for (const width of [390, 1440])
+  test(`Coding-agent tester: every square keeps its size and line while tries run, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    await tab(page, "try", 2);
+    for (const tries of ["1", "3", "10"]) {
+      await page.locator(`.d-try [data-n="${tries}"]`).click();
+      const seen = await page.locator(".d-try:not(.d-try-mini)").evaluate(async (d) => {
+        // By place in the group: the least and most seen of its top and its height, in real pixels.
+        const seen: Record<string, [least: number, most: number]> = {};
+        const note = (k: string, v: number) => (seen[k] = [Math.min(seen[k]?.[0] ?? v, v), Math.max(seen[k]?.[1] ?? v, v)]);
+        let running = 0;
+        for (const end = performance.now() + 2500; performance.now() < end; ) {
+          await new Promise(requestAnimationFrame);
+          for (const g of d.querySelectorAll<HTMLElement>(".tk")) {
+            if (g.querySelector(".now, .go")) running++;
+            const { top } = g.getBoundingClientRect();
+            [...g.children].forEach((e, i) => {
+              const r = e.getBoundingClientRect();
+              note(`${i} top`, r.top - top);
+              note(`${i} height`, r.height);
+            });
+          }
+        }
+        return { moved: Object.entries(seen).filter(([, [a, b]]) => b - a > 0.6), running };
+      });
+      expect(seen.running, `${tries} tries: some were running`).toBeGreaterThan(0);
+      expect(seen.moved, `${tries} tries`).toEqual([]);
+    }
+  });
+
+test("Lumen: the recording never shows an empty page", async ({ page }) => {
+  await open(page, "");
+  await arrive(page, "lum");
+  const video = page.locator("#p-lum video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+  const empty = await video.evaluate(async (v: HTMLVideoElement) => {
+    v.pause();
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [400, 250];
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    const out: string[] = [];
+    for (let t = 0.02; t < v.duration; t += 0.12) {
+      await new Promise((r) => (v.addEventListener("seeked", r, { once: true }), (v.currentTime = t)));
+      g.drawImage(v, 0, 0, 400, 250);
+      const d = g.getImageData(80, 25, 310, 215).data; // the app's page, without its menu and top bar
+      const light = Array.from({ length: d.length / 4 }, (_, i) => d[i * 4]);
+      const mean = light.reduce((a, b) => a + b) / light.length;
+      const marks = light.filter((x) => Math.abs(x - mean) > 40).length / light.length;
+      if (marks < 0.006) out.push(`${t.toFixed(2)} s: ${marks.toFixed(4)}`);
+    }
+    return out;
+  });
+  expect(empty).toEqual([]);
+});

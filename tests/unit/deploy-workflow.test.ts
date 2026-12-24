@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -25,42 +25,45 @@ function stepScript(name: string): string {
 const dirs: string[] = [];
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-/** Runs the token check as Actions would: bash -e, with the event name and a GITHUB_OUTPUT file. */
-function tokenCheck(event: string, token = "") {
+const NAMES = ["VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"];
+const EVENTS = ["schedule", "push", "workflow_dispatch"];
+/** Runs the check as Actions would: bash -e, with the event name and files for the output and the summary. */
+function check(event: string, set: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "deploy-"));
   dirs.push(dir);
-  const out = join(dir, "output");
-  const r = spawnSync("bash", ["-e", "-c", stepScript("Check for VERCEL_TOKEN")], {
+  const file = (name: string) => join(dir, name);
+  for (const f of ["output", "summary"]) writeFileSync(file(f), "");
+  const r = spawnSync("bash", ["-e", "-c", stepScript("Check for the Vercel secrets")], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: out, VERCEL_TOKEN: token },
+    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: file("output"), GITHUB_STEP_SUMMARY: file("summary"), ...Object.fromEntries(NAMES.map((n) => [n, set.includes(n) ? "a-secret-value" : ""])) },
   });
-  let output = "";
-  try {
-    output = readFileSync(out, "utf8");
-  } catch {}
-  return { status: r.status, stdout: r.stdout, output };
+  return { status: r.status, stdout: r.stdout, output: readFileSync(file("output"), "utf8"), summary: readFileSync(file("summary"), "utf8") };
 }
 
 describe("deploy workflow", () => {
-  it("fails a scheduled run when VERCEL_TOKEN is missing, with an error that names it", () => {
-    const r = tokenCheck("schedule");
-    expect(r.status).not.toBe(0);
-    expect(r.stdout).toMatch(/^::error::.*VERCEL_TOKEN.*not set/m);
-  });
-
-  it.each(["push", "workflow_dispatch"])("skips a %s run green, with a notice, when the token is missing", (event) => {
-    const r = tokenCheck(event);
+  const missing = [NAMES, ...NAMES.map((n) => [n]), ["VERCEL_TOKEN", "VERCEL_PROJECT_ID"]];
+  it.each(EVENTS.flatMap((e) => missing.map((m) => [e, m] as const)))("skips a %s run green and names what is missing: %j", (event, names) => {
+    const r = check(event, NAMES.filter((n) => !names.includes(n)));
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/^::notice::.*VERCEL_TOKEN/m);
-    expect(r.output).toContain("present=false");
+    expect(r.output).toBe("present=false\n");
+    expect(r.stdout).toMatch(/^::notice /m);
+    expect(r.stdout).not.toContain("::error::");
+    for (const said of [r.stdout, r.summary]) {
+      expect(NAMES.filter((n) => said.includes(n))).toEqual(names);
+      expect(said).toContain("Not deployed");
+      expect(said).not.toContain("a-secret-value");
+    }
   });
 
-  it("goes ahead on every event when the token is set", () => {
-    for (const event of ["schedule", "push", "workflow_dispatch"]) {
-      const r = tokenCheck(event, "x");
-      expect(r.status).toBe(0);
-      expect(r.output).toContain("present=true");
-    }
+  it("does nothing after the check unless all three are there", () => {
+    const steps = lines.filter((l) => /^      - /.test(l)).slice(1);
+    expect(steps.length).toBeGreaterThan(8);
+    expect(steps.filter((l) => l.trim() !== "- if: steps.secrets.outputs.present == 'true'")).toEqual([]);
+    expect(yml).toMatch(/^        id: secrets$/m);
+  });
+
+  it("goes ahead on every event when all three are set", () => {
+    for (const event of EVENTS) expect(check(event, NAMES)).toEqual({ status: 0, stdout: "", output: "present=true\n", summary: "" });
   });
 
   it("runs the unit tests (copy scan, provenance) on the built output after vercel build and before vercel deploy", () => {

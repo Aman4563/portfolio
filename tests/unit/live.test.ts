@@ -1,111 +1,95 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchLiveCommits, relativeTime, resetLiveCommits } from "../../src/lib/live";
-import { loadPolicy } from "../../src/lib/content";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchLive, parseLive } from "../../src/lib/live.ts";
+import { wordHash } from "../../src/lib/snapshot.ts";
+import { issue, reply, sample } from "./sample.ts";
 
-const policy = loadPolicy().bannedWords;
-
-const raw = (sha: string, message: string, date: string) => ({
-  sha,
-  commit: { message, author: { date } },
-  html_url: `https://github.com/Aman4563/x/commit/${sha}`,
-});
-
-function stub(byRepo: Record<string, { status: number; body: unknown }>) {
-  const calls: string[] = [];
-  vi.stubGlobal("fetch", async (input: string) => {
-    calls.push(String(input));
-    const m = /\/repos\/Aman4563\/([^/]+)\/commits/.exec(String(input));
-    const r = byRepo[m?.[1] ?? ""] ?? { status: 404, body: {} };
-    return new Response(JSON.stringify(r.body), { status: r.status });
-  });
-  return calls;
-}
-
-beforeEach(() => resetLiveCommits());
 afterEach(() => vi.unstubAllGlobals());
-
-describe("fetchLiveCommits", () => {
-  it("returns null on 403", async () => {
-    stub({ a: { status: 403, body: { message: "rate limit exceeded" } } });
-    expect(await fetchLiveCommits(["a"], "Aman4563", policy)).toBeNull();
+const calls: string[] = [];
+/** Answers the search with these items, and every repository with this many stars. */
+function api(items: unknown[], stars: unknown = 4321, search: object = {}, repo: (url: string) => object = () => ({})) {
+  calls.length = 0;
+  vi.stubGlobal("fetch", async (url: string) => {
+    calls.push(url);
+    return url.includes("/search/") ? reply({ total_count: items.length, items, ...search }) : reply({ stargazers_count: stars, ...repo(url) });
   });
+}
+const none = new Set<number>();
+const known = issue("one/app", 7, "Fix the parser");
 
-  it("merges and sorts across repos, querying only the given repos", async () => {
-    const calls = stub({
-      a: { status: 200, body: [raw("a1", "Older in a", "2026-12-20T10:00:00Z")] },
-      b: { status: 200, body: [raw("b1", "Newest in b", "2026-12-21T10:00:00Z"), raw("b2", "Middle in b", "2026-12-20T20:00:00Z")] },
-    });
-    const out = await fetchLiveCommits(["a", "b"], "Aman4563", policy);
-    expect(out?.map((c) => c.sha)).toEqual(["b1", "b2", "a1"]);
-    expect(out?.[0]).toMatchObject({ repo: "b", message: "Newest in b", date: "2026-12-21T10:00:00Z" });
-    expect(calls).toEqual([
-      "https://api.github.com/repos/Aman4563/a/commits?author=Aman4563&per_page=5",
-      "https://api.github.com/repos/Aman4563/b/commits?author=Aman4563&per_page=5",
-    ]);
+describe("fetchLive", () => {
+  it("returns stars and a newly merged fix, with links built here", async () => {
+    api([issue("a/b", 9, "<img src=x onerror=alert(1)> new fix"), known]);
+    const r = await fetchLive(sample(), none);
+    expect(r?.stars).toEqual({ "a/b": 4321, "one/app": 4321 });
+    expect(r?.merged[0]).toMatchObject({ r: "a/b", n: 9, d: "2026-09-02", t: "<img src=x onerror=alert(1)> new fix", u: "https://github.com/a/b/pull/9" });
   });
-
-  it("drops unsafe messages and truncates long ones", async () => {
-    stub({
-      a: {
-        status: 200,
-        body: [
-          raw("s1", "Port the harness to Claude", "2026-12-21T10:00:00Z"),
-          raw("s2", "x".repeat(300) + "\n\nbody", "2026-12-21T09:00:00Z"),
-        ],
-      },
-    });
-    const out = await fetchLiveCommits(["a"], "Aman4563", policy);
-    expect(out?.map((c) => c.sha)).toEqual(["s2"]);
-    expect(out?.[0].message?.length).toBe(120);
+  it("asks only the public GitHub API", async () => {
+    api([known]);
+    await fetchLive(sample(), none);
+    expect(calls.every((u) => u.startsWith("https://api.github.com/"))).toBe(true);
   });
-
-  it("returns null when the request fails", async () => {
-    vi.stubGlobal("fetch", async () => {
-      throw new TypeError("network");
-    });
-    expect(await fetchLiveCommits(["a"], "Aman4563", policy)).toBeNull();
+  it("leaves out a repository with a filtered word or an excluded owner, and empties a title with one", async () => {
+    api([issue("a/b", 9, "Support Secretword models"), issue("secretword/x", 2, "Fix"), issue("The-Work-Co/y", 3, "Fix"), known]);
+    const r = await fetchLive(sample(), new Set([wordHash("secretword")]), ["work"]);
+    expect(r?.merged.map((m) => [m.r, m.t])).toEqual([["a/b", ""], ["one/app", "Fix the parser"]]);
+    expect(calls.join()).not.toMatch(/work-co|secretword/i);
+  });
+  it("adds the description and the lines of a new fix, and dates it in India", async () => {
+    api([{ ...issue("a/b", 9, "Fix"), closed_at: "2026-09-02T19:30:00Z", id: 5 }, known], 10, {}, (u) => (u.includes("/pulls/9") ? { additions: 12, deletions: 3 } : { description: "A tool" }));
+    const r = await fetchLive(sample(), none);
+    expect(r?.merged[0]).toMatchObject({ d: "2026-09-03", id: 5, a: 12, x: 3 });
+  });
+  it("does not let one odd repository stop the others", async () => {
+    api([issue("a/b", 9, "Fix"), issue("c/d", 4, "Fix"), known], 50, {}, (u) => (u.endsWith("/repos/a/b") ? { stargazers_count: "many" } : u.endsWith("/repos/one/app") ? { stargazers_count: 0 } : {}));
+    const r = await fetchLive(sample(), none);
+    expect(r?.merged).toHaveLength(3);
+    expect(r?.stars).toEqual({ "one/app": 1500, "c/d": 50 });
+    expect(r?.whole).toBe(false);
+  });
+  it("says the stars are checked only when every repository answered", async () => {
+    api([issue("a/b", 9, "Fix"), known]);
+    expect((await fetchLive(sample(), none))?.whole).toBe(true);
+    const refused = (which: RegExp) =>
+      vi.stubGlobal("fetch", async (url: string) => (url.includes("/search/") ? reply({ items: [issue("a/b", 9, "Fix"), known] }) : which.test(url) ? reply({ message: "rate limit" }, 403) : reply({ stargazers_count: 5000 })));
+    refused(/repos/);
+    const none1 = await fetchLive(sample(), none);
+    expect(none1).toMatchObject({ whole: false, stars: { "one/app": 1500 } });
+    expect(none1?.merged).toHaveLength(2); // the list itself did arrive
+    refused(/a\/b/);
+    expect((await fetchLive(sample(), none))?.whole).toBe(false);
+  });
+  it("shows a fix once after its repository was renamed", async () => {
+    const base = sample();
+    base.merged[0].id = 77;
+    api([{ ...issue("new/name", 7, "Fix the parser"), id: 77 }]);
+    expect((await fetchLive(base, none))?.merged.map((m) => m.r)).toEqual(["new/name"]);
+  });
+  it.each<[string, () => void]>([
+    ["the API limit is reached", () => vi.stubGlobal("fetch", async () => reply({ message: "rate limit" }, 403))],
+    ["the network is down", () => vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("offline")))],
+    ["the answer is not JSON", () => vi.stubGlobal("fetch", async () => reply("<html>"))],
+    ["the answer has no items", () => vi.stubGlobal("fetch", async () => reply({}))],
+    ["the search is incomplete", () => api([known], 5, { incomplete_results: true })],
+    ["no fix comes back at all", () => api([])],
+    ["items are junk", () => api([null, 5, {}])],
+  ])("gives nothing when %s", async (_, set) => {
+    set();
+    expect(await fetchLive(sample(), none)).toBeNull();
+  });
+  it("asks for at most 12 repositories", async () => {
+    api([known, ...Array.from({ length: 30 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
+    const r = await fetchLive(sample(), none);
+    expect(calls).toHaveLength(1 + 12 + 4); // the search, the repositories, and the lines of the newest four
+    expect(r?.merged).toHaveLength(31); // the rest are listed without stars
+    expect(r?.whole).toBe(false);
   });
 });
 
-describe("relativeTime", () => {
-  const now = Date.parse("2026-12-21T12:00:00Z");
-  it("clamps a future timestamp (clock skew) to just now", () => {
-    expect(relativeTime("2026-12-21T12:05:00Z", now)).toBe("just now");
-    expect(relativeTime("2026-12-23T12:00:00Z", now)).toBe("just now");
-  });
-  it("still reads past times", () => {
-    expect(relativeTime("2026-12-21T11:59:30Z", now)).toBe("just now");
-    expect(relativeTime("2026-12-21T09:00:00Z", now)).toBe("3 hours ago");
-    expect(relativeTime("2026-12-19T12:00:00Z", now)).toBe("2 days ago");
-  });
-});
-
-describe("fetchLiveCommits shares one set of calls per page view", () => {
-  it("serves concurrent and later callers from the first request", async () => {
-    const calls = stub({
-      p: { status: 200, body: [raw("p1", "Shared commit in p", "2026-12-21T10:00:00Z")] },
-      q: { status: 200, body: [raw("q1", "Shared commit in q", "2026-12-21T09:00:00Z")] },
-    });
-    // The now line (client:idle) and the push feed (client:visible) ask for the same repos.
-    const [a, b] = await Promise.all([
-      fetchLiveCommits(["p", "q"], "Aman4563", policy),
-      fetchLiveCommits(["p", "q"], "Aman4563", policy),
-    ]);
-    const later = await fetchLiveCommits(["p", "q"], "Aman4563", policy);
-    expect(calls).toHaveLength(2);
-    expect(a?.map((c) => c.sha)).toEqual(["p1", "q1"]);
-    expect(b).toEqual(a);
-    expect(later).toEqual(a);
-  });
-
-  it("one caller's abort neither cancels the shared request nor answers the other caller", async () => {
-    const calls = stub({ r: { status: 200, body: [raw("r1", "Commit in r", "2026-12-21T10:00:00Z")] } });
-    const ctl = new AbortController();
-    const first = fetchLiveCommits(["r"], "Aman4563", policy, ctl.signal);
-    const second = fetchLiveCommits(["r"], "Aman4563", policy);
-    ctl.abort();
-    expect(await first).toBeNull();
-    expect((await second)?.map((c) => c.sha)).toEqual(["r1"]);
-    expect(calls).toHaveLength(1);
-  });
+describe("parseLive, on what session storage holds", () => {
+  const good = { at: 1, merged: sample().merged, stars: sample().stars, whole: true };
+  it("accepts what fetchLive saved", () => expect(parseLive(good, sample())).toEqual(good));
+  it.each([null, "x", {}, { ...good, at: "1" }, { ...good, at: Date.now() + 1e9 }, { ...good, merged: [{}] }, { ...good, stars: { "one/app": "<b>" } }])(
+    "refuses %j",
+    (v) => expect(parseLive(v, sample())).toBeNull(),
+  );
 });

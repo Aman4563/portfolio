@@ -1,58 +1,23 @@
-// Smoke test for the deployed site. Runs only with SITE_URL set (playwright.config.ts), never in `npm run e2e`:
-//   SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts
-import { readFileSync } from "node:fs";
-import { test, expect } from "@playwright/test";
+// Runs against a deployed site only (SITE_URL=...), after a deploy: the page is up, complete and without errors.
+import { expect, test } from "@playwright/test";
 
-const resume = JSON.parse(readFileSync("content/resume.json", "utf8"));
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** Today's calendar date in Asia/Kolkata (the zone the footer date is written in), as a UTC midnight timestamp. */
-function todayInKolkata(): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "numeric", year: "numeric" }).formatToParts(new Date());
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return Date.UTC(get("year"), get("month") - 1, get("day"));
-}
-
-test("h1 is the headline", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toHaveText(resume.hero.headline.map((s: { t: string }) => s.t).join(""));
-});
-
-test("footer data date is within 2 days of today", async ({ page }) => {
-  await page.goto("/");
-  const text = await page.locator(".site-footer").getByText(/^Data refreshed /).textContent();
-  const m = /^Data refreshed (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(text?.trim() ?? "");
-  expect(m, `footer text: ${text}`).not.toBeNull();
-  expect(MONTHS).toContain(m![2]);
-  const refreshed = Date.UTC(Number(m![3]), MONTHS.indexOf(m![2]), Number(m![1]));
-  expect(Math.abs(todayInKolkata() - refreshed) / 86_400_000).toBeLessThanOrEqual(2);
-});
-
-test("the Gurugram clock shows", async ({ page }) => {
-  await page.goto("/");
-  const clock = page.locator("[data-clock]").first();
-  await expect(clock).toBeVisible();
-  await expect(clock).toHaveText(/^\d{2}:\d{2}$/);
-});
-
-test("resume PDF returns 200", async ({ request }) => {
-  const res = await request.get("/resume/aman-yadav-resume.pdf");
-  expect(res.status()).toBe(200);
-  expect(res.headers()["content-type"]).toContain("application/pdf");
-});
-
-test("now line renders with api.github.com blocked", async ({ page }) => {
-  let blocked = 0;
-  await page.route("https://api.github.com/**", (r) => {
-    blocked += 1;
-    return r.abort();
+test("the deployed page works", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    // GitHub may answer with its rate limit, and the daily file may not exist yet: the page copes with both.
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(m.text());
   });
-  await page.goto("/");
-  const line = page.locator(".now-line");
-  await expect(line).toBeVisible();
-  await expect(line.locator(".sr-only")).toHaveText(/^\$ git log -1 → [\w.-]+: .+ · .+$/);
-  // The island did try the live call, and the snapshot line stayed.
-  await expect.poll(() => blocked).toBeGreaterThan(0);
-  await expect(line.locator(".sr-only")).toHaveText(/^\$ git log -1 → [\w.-]+: .+ · .+$/);
+  const r = await page.goto("/");
+  expect(r?.status()).toBe(200);
+  expect(r?.headers()["content-security-policy"]).toContain("script-src 'self'");
+  await page.waitForSelector("body[data-ready]");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Aman Yadav");
+  await expect(page.locator(".card")).toHaveCount(5);
+  await page.locator("#t-try-2").click();
+  await expect(page.locator("#v-try-2 .d-try")).toBeVisible();
+  for (const file of ["/og.png", "/favicon.svg", "/icon-180.png", "/resume/aman-yadav-resume.pdf", "/sitemap-index.xml", "/robots.txt"])
+    expect((await page.request.get(file)).status(), file).toBe(200);
+  expect((await page.request.get("/no-such-page")).status()).toBe(404);
+  expect(errors).toEqual([]);
 });

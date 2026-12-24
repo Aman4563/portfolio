@@ -1,0 +1,403 @@
+import type { Page } from "@playwright/test";
+import { arrive, data, expect, open, overflow, test, walk } from "./site.ts";
+
+for (const width of [320, 390, 768, 1024, 1440, 1920])
+  test(`nothing is wider than the screen at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await walk(page);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+for (const width of [390, 1440])
+  test(`every year's total is the sum of its table, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    for (const key of Object.keys(data.act)) {
+      await page.locator(`[data-k="${key}"]`).click();
+      await expect(page.locator(".yr .tot b")).toHaveText(data.act[key].total.toLocaleString("en-US"));
+      const months = await page.locator(".vh td").allTextContents();
+      expect(months.reduce((a, n) => a + Number(n), 0), key).toBe(data.act[key].total);
+      for (const by of ["day", "week"]) {
+        await page.locator(`[data-b="${by}"]`).click();
+        await expect(page.locator("[data-note]")).toContainText(`One block per ${by}`);
+      }
+    }
+  });
+
+test("the chart reads out its blocks with the arrow keys", async ({ page }) => {
+  await open(page);
+  const chart = page.locator(".city canvas");
+  await chart.focus();
+  const seen = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("ArrowRight");
+    seen.add(await page.locator(".tip").innerText());
+  }
+  expect(seen.size).toBeGreaterThan(2);
+});
+
+for (const width of [390, 1440])
+  test(`every skill is listed under its area, and 30 open a proof, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const skills = page.locator("#skills");
+    await expect(skills.getByRole("heading", { level: 3 })).toHaveCount(8);
+    await expect(skills.locator(".skill")).toHaveCount(89);
+    expect(new Set(await skills.locator(".skill").evaluateAll((l) => l.map((e) => getComputedStyle(e).fontSize))).size, "one size").toBe(1);
+    await expect(skills.locator(".pr:visible")).toHaveCount(0); // nothing is open at first
+    const opens = skills.locator("button.skill");
+    await expect(opens).toHaveCount(30);
+    for (const b of await opens.all()) {
+      await b.click();
+      await expect(b).toHaveAttribute("aria-expanded", "true");
+      const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
+      await expect(proof).toBeVisible();
+      await expect(proof.locator("h4")).toHaveText((await b.innerText()).trim());
+      expect(await proof.locator("dd").count()).toBeGreaterThan(0);
+    }
+    await expect(skills.locator(".pr:visible")).toHaveCount(await skills.locator(".sg:has(button)").count()); // one at a time in each area
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+test("a skill opens and closes by keyboard, and its proof links to the project", async ({ page }) => {
+  await open(page);
+  const b = page.locator("button.skill", { hasText: "OCR" });
+  await b.focus();
+  await page.keyboard.press("Enter");
+  const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
+  await expect(proof).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(proof).toBeHidden();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(proof).toBeHidden();
+  await expect(b).toBeFocused();
+  await page.keyboard.press("Enter");
+  await proof.getByRole("link", { name: "finresearch" }).click();
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#p-fin")!.getBoundingClientRect().top - 96))).toBeLessThan(40);
+});
+
+test("the skills fit on one screen at 1440", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.locator('header a[href="#skills"]').click();
+  const at = () => page.locator("#skills").evaluate((e) => [e.querySelector("h2")!.getBoundingClientRect().top, [...e.querySelectorAll(".sg")].at(-1)!.getBoundingClientRect().bottom]);
+  await expect.poll(async () => (await at())[0]).toBeLessThan(200);
+  const [top, bottom] = await at();
+  expect(top).toBeGreaterThan(62); // below the menu
+  expect(bottom).toBeLessThanOrEqual(900);
+});
+
+/** Everything the results show: figures, lines, dots, and whatever still moves. */
+const resultsNow = (page: Page) =>
+  page.locator("#results").evaluate((e) => ({
+    moving: e.getAnimations({ subtree: true }).filter((a) => a.playState !== "finished").length,
+    figures: [...e.querySelectorAll(".nm [aria-hidden]")].map((x) => x.textContent),
+    drawn: [...e.querySelectorAll<SVGElement>(".dr")].map((x) => parseFloat(getComputedStyle(x).strokeDashoffset)),
+    dots: [...e.querySelectorAll(".mv")].map((x) => [x.getAttribute("cx"), x.getAttribute("cy")].map((v) => Math.round(Number(v) * 10) / 10)),
+    parts: [...e.querySelectorAll(".go1, .kp, .lay, .fd, .scan")].map((x) => `${getComputedStyle(x).opacity} ${getComputedStyle(x).fillOpacity} ${getComputedStyle(x).transform}`),
+  }));
+
+for (const width of [390, 1440])
+  test(`the results play once and then rest, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // What a visitor who asked for less motion sees is the end frame.
+    await open(page);
+    const end = await resultsNow(page);
+    expect(end.figures).toEqual(["98%", "50%+", "30%", "$100K+"]);
+    expect(end.moving).toBe(0);
+    await open(page, "");
+    await page.evaluate(() => {
+      const plays = ((window as any).plays = [0, 0, 0, 0]);
+      document.querySelectorAll(".bt").forEach((t, i) => new MutationObserver(() => t.classList.contains("play") && plays[i]++).observe(t, { attributes: true, attributeFilter: ["class"] }));
+    });
+    const plays = () => page.evaluate(() => (window as any).plays as number[]);
+    expect(await plays()).toEqual([0, 0, 0, 0]); // nothing runs before it is seen
+    // A picture below the screen waits, also when the top of its tile is already in view.
+    await page.locator(".bt").nth(2).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight + e.clientHeight * 0.45));
+    await expect.poll(async () => (await resultsNow(page)).figures[2]).toBe("30%");
+    expect((await plays())[2]).toBe(0);
+    await page.locator(".bt").first().scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await resultsNow(page)).moving, { intervals: [50] }).toBeGreaterThan(0);
+    for (const tile of await page.locator(".bt").all()) {
+      await tile.scrollIntoViewIfNeeded();
+      await expect(tile).not.toHaveClass(/\b(wait|play)\b/, { timeout: 30_000 }); // the page says when it has played
+    }
+    expect(await plays()).toEqual([1, 1, 1, 1]);
+    expect(await resultsNow(page)).toEqual(end);
+    await page.waitForTimeout(1500);
+    expect(await resultsNow(page)).toEqual(end);
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    for (const tile of await page.locator(".bt").all()) {
+      await tile.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      expect(await resultsNow(page)).toEqual(end);
+    }
+    expect(await plays()).toEqual([1, 1, 1, 1]);
+  });
+
+test("the loops in Experience and on the fix cards run only while they are on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "");
+  const running = page.locator(":is(.role, .spn, .ofx article).run");
+  await page.locator("#exp").scrollIntoViewIfNeeded();
+  await expect.poll(() => running.count()).toBeGreaterThan(0);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(running).toHaveCount(0);
+});
+
+test("the chart's label stays inside its card at 320", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page);
+  const chart = page.locator(".city canvas");
+  await chart.scrollIntoViewIfNeeded();
+  await chart.focus();
+  const tip = page.locator(".city .tip");
+  await expect(tip).toHaveCSS("opacity", "1");
+  const room = (await chart.boundingBox())!;
+  // A week in October has the longest dates.
+  for (let i = 0; i < 12; i++) {
+    const label = (await tip.boundingBox())!;
+    expect(label.x, await tip.innerText()).toBeGreaterThanOrEqual(room.x - 0.5);
+    expect(label.x + label.width, await tip.innerText()).toBeLessThanOrEqual(room.x + room.width + 0.5);
+    await page.keyboard.press("ArrowLeft");
+  }
+});
+
+test("Back to top travels, and focus arrives with it", async ({ page }) => {
+  await open(page, "");
+  await page.locator("footer").scrollIntoViewIfNeeded();
+  await page.locator(".totop").click();
+  const steps: number[] = [];
+  await expect
+    .poll(async () => {
+      const y = await page.evaluate(() => scrollY);
+      steps.push(y);
+      return y;
+    }, { intervals: [120], timeout: 10_000 })
+    .toBe(0);
+  expect(new Set(steps).size).toBeGreaterThan(2);
+  await expect(page.locator("header .me")).toBeFocused();
+});
+
+test("the time bar opens the role", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "");
+  await page.locator(".spn .s").click();
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#r-swe")!.getBoundingClientRect().top - 96)), { timeout: 8000 }).toBeLessThan(5);
+});
+
+for (const width of [320, 390])
+  test(`words outside the demos are at least 15 px at ${width}, also inside pictures`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    await walk(page);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll("body *")]
+        .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility() && !e.closest('.vis, .lab, .vh, .spn button, script, style'))
+        .map((e) => [e.textContent!.trim().slice(0, 30), parseFloat(getComputedStyle(e).fontSize) * ((e as SVGGraphicsElement).getScreenCTM?.()?.a ?? 1)] as const)
+        .filter(([, size]) => size < 14.5),
+    );
+    expect(small).toEqual([]);
+  });
+
+test("on a phone the steps of the research section follow each other without gaps", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const gaps = await page.locator(".walk").evaluate((e) => {
+    const parts = [...e.querySelectorAll("h2, .st1 h3, .st1 p, .panel")].map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return parts.slice(1).map((x, i) => Math.round(x.top - parts[i].bottom));
+  });
+  expect(Math.max(...gaps)).toBeLessThan(70);
+});
+
+test("the menu marks the section being read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "?still");
+  await page.locator('header a[href="#skills"]').click();
+  await expect(page.locator('header a[aria-current="true"]')).toHaveAttribute("href", "#skills");
+});
+
+test("the email is copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page);
+  await page.locator("#copy").click();
+  await expect(page.locator("#copy")).toHaveText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("amanyadavmhow2@gmail.com");
+});
+
+test("the three opening scenes answer to their buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  const said = new Set<string>();
+  for (const b of await page.locator(".jobs button").all()) {
+    await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+    said.add(await page.locator(".read").innerText());
+  }
+  expect(said.size).toBe(3);
+});
+
+test("the page stands without WebGL", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith("webgl") ? null : get.call(this, kind, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await open(page);
+  await expect(page.locator("#hero")).toHaveClass(/no3d/);
+  await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
+});
+
+test("with reduced motion nothing runs and no recording plays", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.route(/githubusercontent|api\.github/, (r) => r.abort());
+  await open(page, "");
+  await walk(page);
+  const moving = await page.evaluate(() => [
+    ...[...document.querySelectorAll(".run")].map((e) => String(e.className)),
+    ...document.getAnimations().filter((a) => a.playState === "running" && (a.effect as KeyframeEffect).getTiming().iterations === Infinity).map((a) => (a as CSSAnimation).animationName),
+    ...[...document.querySelectorAll("video")].filter((v) => !v.paused).map((v) => v.currentSrc),
+  ]);
+  expect(moving).toEqual([]);
+  await context.close();
+});
+
+test("recordings play only while they are seen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "");
+  const paused = () => page.locator("#p-fin video").evaluate((v: HTMLVideoElement) => v.paused);
+  expect(await paused()).toBe(true);
+  await page.locator("#p-fin").scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(false);
+  await page.locator("footer").scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(true);
+});
+
+for (const width of [390, 768, 1440, 1920])
+  test(`a playing recording covers its still picture exactly, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    for (const id of ["fin", "lum"]) {
+      await arrive(page, id);
+      const video = page.locator(`#p-${id} video`);
+      await video.scrollIntoViewIfNeeded();
+      await expect(video, id).toHaveClass(/on/);
+      expect(await video.evaluate((v: HTMLVideoElement) => v.paused), id).toBe(false);
+      const off = await video.evaluate((v) => {
+        const a = v.getBoundingClientRect();
+        const b = v.parentElement!.querySelector("img")!.getBoundingClientRect();
+        return Math.max(...(["left", "top", "width", "height"] as const).map((k) => Math.abs(a[k] - b[k])));
+      });
+      expect(off, `${id}: px between the recording's box and the picture's`).toBeLessThanOrEqual(1);
+    }
+  });
+
+test("reads in full without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Multi-modal chatbot", "How I test AI systems", "Medi-Caps University", "datasketch"])
+    await expect(page.getByText(text).first(), text).toBeVisible();
+  expect((await resultsNow(page)).dots).toEqual([[410, 48], [410, 118.6], [600, 18], [600, 160]]);
+  expect((await resultsNow(page)).drawn).toEqual([0, 0, 0, 0]);
+  await expect(page.locator("#skills .skill")).toHaveCount(89);
+  await expect(page.locator("#skills .pr:visible")).toHaveCount(30);
+  await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
+  await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
+  await expect(page.locator(".js:visible")).toHaveCount(0);
+  await expect(page.locator("header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await context.close();
+});
+
+test("nothing jumps while the page is read", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const moved: { by: number; at: number; what: string[] }[] = ((window as any).moved = []);
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as any[])
+        if (!e.hadRecentInput)
+          moved.push({
+            by: e.value,
+            at: Math.round(e.startTime),
+            what: e.sources.map((x: any) => `${(x.node?.outerHTML ?? x.node?.textContent ?? "gone").slice(0, 80)} from ${Math.round(x.previousRect.y)} to ${Math.round(x.currentRect.y)}`),
+          });
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await open(page, "");
+  await walk(page);
+  await page.waitForTimeout(500);
+  const moved = await page.evaluate(() => (window as any).moved as { by: number; what: string[] }[]);
+  expect(moved.reduce((sum, m) => sum + m.by, 0), JSON.stringify(moved, null, 1)).toBeLessThan(0.05);
+});
+
+// On a slow connection the later scripts arrive while their sections are being read.
+for (const [width, larger] of [[320, 1], [390, 1], [768, 1], [1440, 1], [390, 1.5]])
+  test(`scripts that arrive late move nothing, at ${width}${larger > 1 ? " with larger text" : ""}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    const late: string[] = [];
+    await page.route(/\/_astro\/(research|mini)\.[^/]+\.js/, async (r) => {
+      late.push(r.request().url());
+      await held;
+      await r.continue();
+    });
+    await open(page, "");
+    await walk(page);
+    await page.locator("#lines").scrollIntoViewIfNeeded();
+    await expect.poll(() => late.some((u) => u.includes("/research."))).toBe(true);
+    // Places in the layout: on a wide screen the figures also slide in, which moves nothing around them.
+    const places = () =>
+      page.evaluate(() => {
+        const top = (e: HTMLElement | null): number => (e ? e.offsetTop + top(e.offsetParent as HTMLElement | null) : 0);
+        return Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[id], .panel .note, footer")].map((e) => [e.id || e.textContent!.slice(0, 40), top(e)]));
+      });
+    if (larger > 1)
+      await page.locator("#research").evaluate((e, by) => {
+        const all = [...e.querySelectorAll<HTMLElement>("h2, h3, p, button, b, label")];
+        const sizes = all.map((x) => parseFloat(getComputedStyle(x).fontSize));
+        all.forEach((x, i) => (x.style.fontSize = `${sizes[i] * by}px`));
+      }, larger);
+    await expect(page.locator(".wash")).not.toHaveAttribute("data-lit", "1"); // held back, so not run yet
+    const before = await places();
+    release();
+    await expect(page.locator(".wash")).toHaveAttribute("data-lit", "1"); // the chart has now been drawn for the real width
+    await page.waitForTimeout(500);
+    expect(await places()).toEqual(before);
+  });
+
+test("on a very short screen every part still appears", async ({ page }) => {
+  // About a phone held sideways at five times the size: 35% of a tall part never fits.
+  await page.setViewportSize({ width: 320, height: 90 });
+  await open(page, "");
+  await expect(page.locator("#skills .sg.wait")).toHaveCount(8);
+  const tallest = await page.locator("#skills .sg").evaluateAll((l) => Math.max(...l.map((e) => e.getBoundingClientRect().height)));
+  expect(tallest * 0.35, "a group too tall for the usual rule").toBeGreaterThan(90);
+  await page.evaluate(async () => {
+    const to = document.querySelector("#open")!.getBoundingClientRect().top + scrollY;
+    for (let y = document.querySelector("#skills")!.getBoundingClientRect().top + scrollY - innerHeight; y < to; y += 40) {
+      scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+  });
+  await expect(page.locator("#skills .sg.wait")).toHaveCount(0);
+  await expect(page.locator("#exp .role:not(.in)")).toHaveCount(0);
+});
+
+test("an unknown address gets the 404 page", async ({ page }) => {
+  const r = await page.goto("/404.html");
+  expect(r?.ok()).toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
+  await page.getByRole("link", { name: "Go to the portfolio" }).click();
+  await expect(page).toHaveURL("/");
+});

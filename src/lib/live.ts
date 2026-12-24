@@ -1,95 +1,77 @@
-import { isCopySafeWith, truncate } from "./copy.ts";
-import type { Commit } from "./schema.ts";
+// The per-visit check with the GitHub API: stars and newly merged fixes. No DOM here, so it is tested on its own.
+import { fell, listFell, indiaDay, ownerSkipped, parseMerged, parseSnapshot, prUrl, shown, type Merged, type Snapshot } from "./snapshot.ts";
 
-const TIMEOUT_MS = 4000;
-const API = "https://api.github.com";
+const API = "https://api.github.com/";
+const LOGIN = "Aman4563";
+const MAX_REPOS = 12;
+const MAX_LINES = 4;
 
-type RawCommit = { sha?: unknown; commit?: { message?: unknown; author?: { date?: unknown } | null; committer?: { date?: unknown } | null }; html_url?: unknown };
-
-function toCommit(repo: string, raw: RawCommit, bannedWords: string[]): Commit | null {
-  const first = typeof raw.commit?.message === "string" ? raw.commit.message.split("\n")[0].trim() : "";
-  const date = raw.commit?.author?.date ?? raw.commit?.committer?.date;
-  if (!first || typeof raw.sha !== "string" || typeof date !== "string" || typeof raw.html_url !== "string") return null;
-  if (!isCopySafeWith(first, bannedWords)) return null;
-  return { repo, sha: raw.sha, message: truncate(first, 120), date, url: raw.html_url };
+export interface Live {
+  /** When GitHub answered. */
+  at: number;
+  merged: Merged[];
+  stars: Record<string, number>;
+  /** True when every repository answered with its stars. */
+  whole: boolean;
 }
 
-// One request per page view for each set of arguments: the now line (client:idle) and the push feed (client:visible)
-// ask for the same repos, at different times, and share the first answer.
-const shared = new Map<string, Promise<Commit[] | null>>();
-
-/** Forgets the shared answers (tests only; a page view keeps them). */
-export function resetLiveCommits(): void {
-  shared.clear();
+/** Checks what the API layer produced, fresh or from session storage. */
+export function parseLive(raw: unknown, base: Snapshot, now = Date.now()): Live | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { at, merged, stars, whole } = raw as Record<string, unknown>;
+  if (typeof at !== "number" || !(at <= now + 60_000)) return null;
+  // The rest of the snapshot stays, so checking the whole of it, as if written now, checks these parts with the same rules.
+  const s = parseSnapshot({ ...base, at: new Date(Math.max(now, Date.parse(base.at))).toISOString(), merged, stars }, Infinity);
+  // Far fewer merged fixes than the page already shows means a partial answer.
+  return s && !listFell(base.merged.length, s.merged.length) ? { at, merged: s.merged, stars: s.stars, whole: whole === true } : null;
 }
 
-/**
- * Newest commits across the given repos (callers pass only allowlisted repos), or null
- * on any error, timeout or rate limit. Browser-safe: no node imports.
- * The request is shared by every caller with the same arguments. A caller's `signal` only stops it waiting (it then
- * gets null); the shared request keeps going for the others and ends on its own timeout.
- */
-export function fetchLiveCommits(
-  repos: string[],
-  login: string,
-  bannedWords: string[],
-  signal?: AbortSignal,
-): Promise<Commit[] | null> {
-  const key = JSON.stringify([login, repos, bannedWords]);
-  let request = shared.get(key);
-  if (!request) {
-    request = requestLiveCommits(repos, login, bannedWords);
-    shared.set(key, request);
-  }
-  if (!signal) return request;
-  if (signal.aborted) return Promise.resolve(null);
-  const answer = request;
-  return new Promise((resolve) => {
-    const onAbort = () => resolve(null);
-    signal.addEventListener("abort", onAbort, { once: true });
-    void answer.then((commits) => {
-      signal.removeEventListener("abort", onAbort);
-      resolve(commits);
-    });
-  });
+export async function getJson(url: string, accept = "application/json"): Promise<unknown> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { accept }, credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
 }
 
-async function requestLiveCommits(repos: string[], login: string, bannedWords: string[]): Promise<Commit[] | null> {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+/** Asks the GitHub API for merged fixes and stars. Null when the list itself is missing, limited or
+ * malformed. One repository that answers oddly keeps what the page had and does not stop the others. */
+export async function fetchLive(base: Snapshot, skip: ReadonlySet<number>, owners: readonly string[] = []): Promise<Live | null> {
   try {
-    const pages = await Promise.all(
-      repos.map(async (repo) => {
-        const url = `${API}/repos/${login}/${repo}/commits?author=${login}&per_page=5`;
-        const res = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/vnd.github+json" } });
-        if (!res.ok) throw new Error(`GitHub ${res.status}`);
-        const body: unknown = await res.json();
-        if (!Array.isArray(body)) throw new Error("unexpected payload");
-        return body.map((r) => toCommit(repo, r as RawCommit, bannedWords)).filter((c): c is Commit => c !== null);
+    const api = (path: string) => getJson(API + path, "application/vnd.github+json") as Promise<any>;
+    const found = await api(`search/issues?q=author:${LOGIN}+type:pr+is:merged+-user:${LOGIN}&per_page=100`);
+    if (found.incomplete_results || !Array.isArray(found.items)) return null;
+    const fixes = new Map(base.merged.map((m) => [m.id ?? m.u, m]));
+    let read = 0;
+    for (const i of found.items) {
+      if (typeof i?.closed_at !== "string" || Number.isNaN(Date.parse(i.closed_at))) continue;
+      const r = String(i.repository_url).replace(/^.*\/repos\//, "");
+      const m = parseMerged({ r, n: i.number, d: indiaDay(i.closed_at), t: String(i.title).slice(0, 300), u: prUrl(r, Number(i.number)), id: i.id });
+      if (!m || ownerSkipped(m.r, owners)) continue;
+      read += 1;
+      const old = fixes.get(m.id!) ?? fixes.get(m.u);
+      if (old) fixes.delete(old.id ?? old.u);
+      fixes.set(m.id ?? m.u, { ...old, ...m });
+    }
+    if (read === 0) return null;
+    const { merged } = shown({ merged: [...fixes.values()].sort((a, b) => b.d.localeCompare(a.d)) }, skip, owners);
+    const stars = { ...base.stars };
+    const repos = [...new Set(merged.map((m) => m.r))];
+    let answered = 0;
+    // Lines changed never change after a merge, so only the newest fixes the page has not seen are asked for.
+    const unknown = merged.filter((m) => m.a === undefined).slice(0, MAX_LINES);
+    await Promise.allSettled([
+      ...repos.slice(0, MAX_REPOS).map(async (r) => {
+        const { stargazers_count: n } = await api(`repos/${r}`);
+        if (!Number.isInteger(n) || n < 0 || fell(stars[r] ?? 0, n)) return;
+        stars[r] = n;
+        answered += 1;
       }),
-    );
-    return pages.flat().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+      ...unknown.map(async (m) => {
+        const { additions: a, deletions: x } = await api(`repos/${m.r}/pulls/${m.n}`);
+        if (Number.isInteger(a) && Number.isInteger(x) && a >= 0 && x >= 0) Object.assign(m, { a, x });
+      }),
+    ]);
+    return parseLive({ at: Date.now(), merged, stars, whole: answered === repos.length }, base);
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
-}
-
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "always" });
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 31536000],
-  ["month", 2592000],
-  ["day", 86400],
-  ["hour", 3600],
-  ["minute", 60],
-];
-
-/** "3 hours ago", "2 days ago"; "just now" for under a minute, and for a time in the future (a fast commit clock). */
-export function relativeTime(iso: string, now: number): string {
-  const secs = Math.round((Date.parse(iso) - now) / 1000);
-  if (secs > -60) return "just now";
-  const abs = -secs;
-  for (const [unit, size] of UNITS) if (abs >= size) return rtf.format(Math.round(secs / size), unit);
-  return "just now";
 }

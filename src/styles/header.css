@@ -1,0 +1,51 @@
+.flat header {
+  position: absolute;
+}
+header .w {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-top: 20px;
+  padding-bottom: 16px;
+}
+header a {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 500;
+}
+header .me {
+  font-weight: 700;
+}
+.sp {
+  flex: 1;
+}
+header {
+  position: fixed;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: transparent;
+  transition: background 0.3s;
+}
+header.on {
+  background: #fff;
+  box-shadow: 0 -4px #fff; /* Firefox can leave a sliver open above it */
+}
+header a[aria-current] {
+  color: var(--blue);
+}
+@media (scripting: none) {
+  header {
+    background: #fff;
+  }
+}
+@media (max-width: 860px) {
+  header .n {
+    display: none;
+  }
+  header .w {
+    gap: 20px;
+  }
+}

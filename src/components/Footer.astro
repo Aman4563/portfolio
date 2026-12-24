@@ -1,17 +1,30 @@
 ---
-import { loadGithub } from "../lib/content.ts";
-import { formatDate } from "../lib/time.ts";
-
-const refreshed = formatDate(loadGithub().fetchedAt);
+import "../styles/footer.css";
+import { loadGithub, loadResume } from "../lib/content.ts";
+import { numbersFrom } from "../lib/format.ts";
+import { oldest } from "../lib/snapshot.ts";
+const r = loadResume();
 ---
 
-<footer class="site-footer">
-  <a href="https://github.com/Aman4563/portfolio" rel="noopener">Source code</a>
-  <span data-src="github">Data refreshed {refreshed}</span>
-  <span data-src="ui">
-    <a
-      href="https://github.com/Aman4563/lumen-ai-notes/blob/main/LICENSES/NOTES-CC-BY-4.0.md"
-      rel="noopener">Curriculum content from Lumen AI Notes, CC BY 4.0</a
-    >
-  </span>
+<footer id="contact" data-src="resume">
+  <div class="w">
+    <div class="top">
+      <div>
+        <h2>Need to know if your AI really works?</h2>
+        {r.openToRoles && <p>I’m open to AI research engineer roles in evaluation, agents and reinforcement learning.</p>}
+        <div class="ct"><a class="btn" href={`mailto:${r.email}`}>{r.email}</a><button class="btn js" id="copy" data-copy={r.email}>Copy email</button></div>
+      </div>
+      <ul class="lks">
+        <li><a href={r.github}>GitHub<span>Code for every project above</span></a></li>
+        <li><a href={r.linkedin}>LinkedIn<span>Work history and messages</span></a></li>
+        <li><a href={r.resumePdf}>Resume<span>PDF</span></a></li>
+      </ul>
+    </div>
+    <canvas class="js" id="sig" role="img" aria-label={r.name}></canvas>
+    <div class="btm">
+      <span>{r.title}, {r.location}</span>
+      <span data-counted data-src="github">{numbersFrom(oldest(loadGithub()))}</span>
+      <a class="totop" href="#hero"><span>Back to top</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38V11M12 22l12-12 12 12"></path></svg></a>
+    </div>
+  </div>
 </footer>

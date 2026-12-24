@@ -1,79 +1,59 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { loadPolicy, loadRepos, loadResume, loadSkills } from "../../src/lib/content";
-import { isCopySafe } from "../../src/lib/copy";
-import { isShownRepo } from "../../src/lib/github";
-import { readFileSync } from "node:fs";
+import { loadFixes, loadGithub, loadPolicy, loadProjects, loadResume, loadSkills } from "../../src/lib/content.ts";
+import { isCopySafe } from "../../src/lib/copy.ts";
 
-function strings(v: unknown, out: string[] = []): string[] {
-  if (typeof v === "string") out.push(v);
-  else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
-  else if (v && typeof v === "object") Object.values(v).forEach((x) => strings(x, out));
-  return out;
-}
+const strings = (v: unknown): string[] =>
+  typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+const read = (f: string) => JSON.parse(readFileSync(`content/${f}.json`, "utf8"));
+const FILES = ["resume", "projects", "skills", "fixes"];
 
 describe("content files", () => {
-  const resume = loadResume();
-  const skills = loadSkills();
-  const repos = loadRepos();
   const policy = loadPolicy();
-
-  it("parses all four files", () => {
-    expect(resume.name).toBe("Aman Yadav");
-    expect(skills.groups.length).toBeGreaterThan(0);
-    expect(repos.length).toBe(4);
-    expect(policy.login).toBe("Aman4563");
-  });
-
-  it("has the seven README groups with items carrying evidence", () => {
-    expect(skills.groups.map((g) => g.name)).toEqual([
-      "Languages",
-      "AI / ML & Deep Learning",
-      "LLM Training, Evaluation & Agents",
-      "NLP & Computer Vision",
-      "Voice AI & Real-Time",
-      "Cloud, Inference & DevOps",
-      "Databases & Vector Search",
-    ]);
-    const items = skills.groups.flatMap((g) => g.items);
-    const withEv = items.filter((i) => i.evidence).map((i) => i.name);
-    expect(withEv).toEqual(["Python", "TypeScript", "MCP", "FastAPI", "Next.js", "React"]);
-    expect(skills.groups[0].items.map((i) => i.name)).toEqual(["Python", "TypeScript", "JavaScript", "C++", "SQL", "Bash"]);
-    expect(skills.groups[6].items.map((i) => i.name)).toEqual(["Qdrant", "OpenSearch", "PostgreSQL", "MongoDB", "Elasticsearch", "Redis", "Firebase"]);
-  });
+  const resume = loadResume();
+  const projects = loadProjects();
+  const skills = loadSkills().areas.flatMap((a) => a.skills);
 
   it("has the right roles and location", () => {
-    const are = resume.roles.find((r) => r.id === "are")!;
-    const swe = resume.roles.find((r) => r.id === "swe")!;
-    expect(are.start).toBe("2025-04");
-    expect(are.end).toBeNull();
-    expect(swe.start).toBe("2024-02");
-    expect(swe.end).toBe("2025-03");
-    expect(are.bullets).toHaveLength(8);
-    expect(swe.bullets).toHaveLength(9);
+    const role = (id: string) => resume.roles.find((r) => r.id === id)!;
+    expect(role("are")).toMatchObject({ start: "2025-04", end: null });
+    expect(role("swe")).toMatchObject({ start: "2024-02", end: "2025-03" });
+    expect(role("are").bullets).toHaveLength(8);
+    expect(role("swe").bullets).toHaveLength(9);
     expect(resume.location).toBe("Gurugram, India");
   });
-
-  it("shows no repo matching a neverShow glob", () => {
-    for (const r of repos) expect(isShownRepo(`${policy.login}/${r.name}`, policy), r.name).toBe(true);
+  it("has five projects, each with steps, a status and working media", () => {
+    expect(projects.map((p) => p.id)).toEqual(["fin", "try", "rbi", "lum", "cha"]);
+    for (const p of projects) {
+      expect(p.steps.length, p.id).toBeGreaterThan(3);
+      for (const f of p.faults) {
+        expect(f.from, f.name).toBeLessThanOrEqual(f.to);
+        expect(f.to, f.name).toBeLessThan(p.steps.length);
+      }
+      if (p.media) for (const ext of ["webp", "mp4", "webm"]) expect(statSync(`public/media/${p.media.video}.${ext}`).size).toBeGreaterThan(1000);
+    }
+    expect(projects.filter((p) => /develop/i.test(p.status)).map((p) => p.id)).toEqual(["try", "rbi"]);
   });
-
-  it("only lumen-ai-notes and portfolio are live-demo", () => {
-    expect(repos.filter((r) => r.live).map((r) => r.name).sort()).toEqual(["lumen-ai-notes", "portfolio"]);
+  it("has every skill once, 30 of them with a proof from a place it names", () => {
+    expect(skills).toHaveLength(89);
+    expect(new Set(skills.map((s) => s.name)).size).toBe(89);
+    const proved = skills.filter((s) => s.used);
+    expect(proved).toHaveLength(30);
+    const places = new Set(loadSkills().places.map((p) => p.id));
+    for (const s of proved) for (const [place, text] of Object.entries(s.used!)) expect(places.has(place) && text.length > 5, `${s.name} ${place}`).toBe(true);
   });
-
-  it("has no banned brand name in any content file", () => {
-    for (const f of ["resume", "skills", "repos", "policy"]) {
-      const json = JSON.parse(readFileSync(`content/${f}.json`, "utf8"));
-      // policy.bannedWords lists the words themselves; skip it
-      const data = f === "policy" ? { ...json, bannedWords: [] } : json;
-      for (const s of strings(data)) expect(isCopySafe(s, policy), `${f}: ${s}`).toBe(true);
+  it("shows only fixes that GitHub reports as merged", () => {
+    const merged = new Set(loadGithub().merged.map((m) => m.u));
+    for (const f of loadFixes()) expect(merged.has(`https://github.com/${f.repo}/pull/${f.number}`), f.repo).toBe(true);
+  });
+  it("uses no banned word", () => {
+    for (const f of FILES) for (const s of strings(read(f))) expect(isCopySafe(s, policy), `${f}: ${s}`).toBe(true);
+  });
+  it("links only over https, never to a repository that must not be shown", () => {
+    for (const s of FILES.flatMap((f) => strings(read(f)))) {
+      if (/^http/.test(s)) expect(s).toMatch(/^https:\/\//);
+      for (const r of policy.neverShow) expect(s).not.toContain(r);
     }
   });
-
-  it("carries a source string in every content file", () => {
-    for (const f of ["resume", "skills", "repos", "policy"]) {
-      const json = JSON.parse(readFileSync(`content/${f}.json`, "utf8"));
-      expect(typeof json.source).toBe("string");
-    }
-  });
+  it("offers the resume that the site serves", () => expect(existsSync(`public${resume.resumePdf}`)).toBe(true));
 });

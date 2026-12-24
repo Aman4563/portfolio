@@ -1,35 +1,53 @@
 # Portfolio
 
-Portfolio of Aman Yadav, AI Research Engineer: real projects, real data. Live at
-**https://aman-yadav-ai.vercel.app**.
+Portfolio of Aman Yadav, AI Research Engineer: five projects you can try in the page, and GitHub numbers that keep
+themselves up to date. Live at **https://aman-yadav-ai.vercel.app**.
 
-A static site built with Astro, React islands and Tailwind, with self-hosted fonts. Projects are shown as runs. Every number traces back to a source file. A daily rebuild keeps the GitHub figures
-current.
+A static site built with Astro and TypeScript, without a UI framework. All text is in the HTML and reads without
+JavaScript. Scripts add the opening scene (plain WebGL), the charts and the demos. The font is self-hosted.
 
-## How data flows
+## Layout
 
-- **Curated content** lives in `content/`:
-  - `resume.json`: roles, dates, headline and metrics
-  - `repos.json`: the only repos the site shows
-  - `skills.json`
-  - `policy.json`: repos never shown, and words the copy may not contain
-- **GitHub data.** `npm run data` reads the GitHub API for the repos in `content/repos.json` and writes
-  `data/github.json`, which holds commits (the activity heatmap and feed come from them), languages, releases, CI
-  status, merged PRs and external PRs.
-  The file is generated, so it is gitignored. The build fails without it.
-- **Build.** `astro build` renders everything from those two sources into static HTML in `dist/`. The footer shows the
-  snapshot's date ("Data refreshed").
-- **In the browser,** the "now" line and the commit feed ask `api.github.com` for newer commits. If that call fails or
-  is rate-limited, the snapshot rows from the build stay in place.
-- **Deploy.** `.github/workflows/deploy.yml` runs on every push to `main`, daily at 07:00 IST and on demand. It runs
-  `npm ci`, refreshes the data, builds with the Vercel CLI, runs the unit tests on the built pages, deploys the
-  prebuilt output to production and then runs the smoke test against the live URL. It never commits. It needs the repo
-  secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Without the token, push and manual runs write a
-  notice and skip the deploy, and the daily scheduled run fails, so GitHub emails the owner.
-- **Keeping the daily run alive.** GitHub disables scheduled workflows in public repos after 60 days without repo
-  activity. If that happens, re-enable the Deploy workflow on the repo's Actions tab.
-- **`public/galaxy.json`** is the embedding map in the hero. It is rebuilt by hand with `npm run galaxy` (see below)
-  and committed.
+| Path | What it holds |
+| --- | --- |
+| `content/` | Everything written by hand: resume, projects, skills, fixes, and what the page leaves out |
+| `src/components/` | One Astro file per section |
+| `src/styles/` | One stylesheet per section; colours and fonts are in `base.css` |
+| `src/scripts/` | One script per section; `live.ts` keeps the GitHub numbers fresh |
+| `src/demos/` | The five demos. Each is its own file, with its own styles, fetched when its tab is opened |
+| `src/lib/` | Code shared by the build, the browser and the tests |
+
+Numbers in the demos and in the opening scene that are simulated say so on the page.
+
+## How the GitHub numbers stay fresh
+
+Each layer replaces the one before only when its answer is valid, believable and newer. If it is not, the page keeps what
+it has and says nothing. Each part of the file carries the date it was read. The page
+states the date of its oldest number, and the chart its own.
+
+1. **Build.** `npm run data` reads the GitHub API into `data/github.json` (not committed). The build puts it in the HTML.
+2. **Daily.** `.github/workflows/data.yml` runs the same script every morning and publishes the file on the `data` branch,
+   which holds that one file in one commit. The page fetches it. No deploy and no secret is needed. A part GitHub does
+   not answer for keeps its last good value and shows as a warning on the run; a run that could read nothing fails, and
+   so does one with a part older than seven days, after it has published the rest.
+3. **Per visit.** Once per browser session the page asks the GitHub API for stars and newly merged fixes.
+
+`src/lib/snapshot.ts` defines the file and refuses anything that does not fit, and any number that fell to zero or dropped sharply.
+If a number really fell that far, delete the `data` branch and deploy again: the deployed page also compares each new
+file with the numbers it was built with. Titles from other repositories are shown as text, never as HTML.
+
+GitHub stops scheduled workflows in a public repository after 60 days without activity. If that happens, enable them
+again on the Actions tab.
+
+## Deploy
+
+`.github/workflows/deploy.yml` runs on every push to `main`, daily and on demand. It refreshes the data, builds with the
+Vercel CLI, tests the built pages, deploys them and runs a smoke test on the live site. It needs the secrets
+`VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. While any of them is missing it deploys nothing, stays green,
+and names the missing ones on the run's summary page.
+
+The content security policy lives in `src/lib/csp.ts` (in every page) and `vercel.json` (as a header). A test keeps them
+equal.
 
 ## Commands
 
@@ -37,22 +55,18 @@ Requires Node 26 (see `.nvmrc`).
 
 ```sh
 npm ci
-GITHUB_TOKEN=... npm run data   # refresh data/github.json (a token raises the API rate limit)
-npm run dev       # local dev server
-npm run build     # static build into dist/
-npm run verify    # check + build + unit tests (some read dist/) + e2e
-npm run lhci      # Lighthouse mobile, 3 runs, median run asserted (local gate)
-npm run linkcheck # every link in dist/, external ones included
-npm run og        # rebuild, then screenshot /og into public/og.png
-npm run galaxy -- --lumen ../lumen-ai-notes   # rebuild public/galaxy.json
+GITHUB_TOKEN=... npm run data   # write data/github.json
+npm run dev         # local server
+npm run build       # static build into dist/
+npx playwright install chromium webkit firefox   # once, for the browser tests
+npm run verify      # types, build, unit tests (some read dist/) and browser tests
+npm run lhci        # Lighthouse, mobile, median of three runs
+npm run linkcheck   # every link in dist/, external ones included
+npm run og          # draw the share card and the home screen icon again
 
-# Smoke test against the deployed site (not part of npm run e2e)
-SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts
+# Smoke test against a deployed site
+SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.spec.ts --project=chromium
 ```
-
-`npm run galaxy` embeds every Lumen lecture, finresearch experiment and architecture section, and the README
-sections of the other listed repos (model `Xenova/bge-small-en-v1.5`), projects them to 3D with seeded UMAP and
-writes `public/galaxy.json`. Re-running it at the same commits gives the same file.
 
 ## License
 

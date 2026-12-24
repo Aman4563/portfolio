@@ -1,0 +1,72 @@
+name: Data
+
+# Reads the public GitHub numbers once a day and publishes them as github.json on the `data` branch. Pages that are
+# already deployed fetch that file, so the site stays current without a new deploy. It uses only the token GitHub gives
+# every run: no secret to add. The branch holds one file and one commit, and is replaced on every run.
+
+on:
+  schedule:
+    - cron: "10 1 * * *" # 06:40 IST, daily
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  # Installs packages and reads GitHub, so it may write nothing.
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # One part that cannot be read keeps its last value and shows as a warning. Fails when nothing could be read.
+      - run: npm run data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: github-data
+          path: data/github.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # May push, so it installs nothing: it checks the file and replaces the `data` branch with it.
+  publish:
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: rm -f data/github.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: github-data
+          path: data
+      - run: node scripts/check-data.ts data/github.json
+      - run: bash scripts/publish-data.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The good parts are out by now. A red run says that one part has been old for more than a week.
+      - run: node scripts/check-data.ts data/github.json --fresh

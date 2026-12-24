@@ -1,0 +1,201 @@
+.city {
+  margin-top: 44px;
+  border-radius: var(--card);
+  padding: 40px 44px 34px;
+  color: #fff;
+  background:
+    radial-gradient(60% 80% at 78% 0, #2450d8 0, transparent 72%),
+    radial-gradient(40% 60% at 0 100%, #1b3da8 0, transparent 70%), #0a1533;
+  position: relative;
+}
+.yr {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px 44px;
+  flex-wrap: wrap;
+}
+.yr b {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.yr span {
+  color: #c9d5f3;
+  font-size: 17px;
+}
+.yr .tot {
+  margin-right: auto;
+}
+.cv {
+  position: relative;
+  margin-top: 14px;
+}
+.cv canvas {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.asof {
+  color: #b4c3ec;
+  font-size: 15.5px;
+  margin: 10px 0 6px;
+}
+.city [hidden] {
+  display: none;
+}
+.city > a {
+  color: #fff;
+  display: inline-block;
+  min-height: 32px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  display: block;
+}
+.rgx {
+  display: inline-flex;
+  gap: 4px;
+  background: #ffffff1c;
+  border-radius: 12px;
+  padding: 4px;
+  margin-top: 24px;
+}
+.rgx button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 16px "Hanken Grotesk";
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.rgx button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.actl {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  position: relative;
+  z-index: 1;
+}
+.actl .rgx {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.byx {
+  display: inline-flex;
+  gap: 4px;
+  background: #ffffff1c;
+  border-radius: 12px;
+  padding: 4px;
+}
+.byx button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 16px "Hanken Grotesk";
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.byx button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 15px;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    left 0.15s,
+    top 0.15s;
+  line-height: 1.35;
+}
+.yr .tot b {
+  font-size: 84px;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+@media (min-width: 861px) {
+  .yr {
+    position: relative;
+    z-index: 1;
+  }
+  .rgx {
+    position: relative;
+    z-index: 1;
+    margin-top: 20px;
+  }
+  .cv {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 860px) {
+  .city {
+    padding: 28px 18px 24px;
+    margin: 32px -6px 0;
+  }
+  .yr {
+    gap: 16px 26px;
+  }
+  .yr .tot {
+    flex-basis: 100%;
+  }
+  .yr .tot b {
+    font-size: 66px;
+  }
+  .yr b {
+    font-size: 24px;
+  }
+  .yr span {
+    font-size: 15.5px;
+  }
+  .actl {
+    margin-top: 20px;
+  }
+  .byx button {
+    padding: 0 11px;
+    font-size: 15px;
+  }
+  .actl .rgx {
+    flex-wrap: nowrap;
+  }
+  /* A sixth period no longer fits in one row. */
+  .actl .rgx:has(:nth-child(6)) {
+    flex-wrap: wrap;
+  }
+  .actl .rgx button {
+    padding: 0 9px;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-width: 350px) {
+  .tip {
+    width: max-content;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .actl .rgx {
+    flex-wrap: wrap;
+  }
+}
