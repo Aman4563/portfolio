@@ -208,8 +208,9 @@ test("Answer-marking study: an order is made by keyboard, compared with three ot
   await open(page);
   await tab(page, "ans", 2);
   const d = page.locator(".d-ans");
-  const card = (i: number) => d.locator(`.list [data-c="${i}"]`);
-  await expect(d.locator(".do")).toContainText("Click the strongest answer");
+  const card = (i: number) => d.locator(`.a-list [data-c="${i}"]`);
+  await d.getByRole("button", { name: "Question 3" }).click();
+  await expect(d.locator(".a-do")).toContainText("Click the strongest answer");
   await card(1).focus();
   await page.keyboard.press("Enter");
   await expect(card(1)).toContainText("1st");
@@ -217,22 +218,22 @@ test("Answer-marking study: an order is made by keyboard, compared with three ot
   await expect(card(1)).not.toContainText("1st");
   for (const i of [1, 0, 2]) await card(i).click(); // the last one places itself
   await expect(card(3)).toContainText("4th");
-  await expect(d.locator(".do")).toContainText("all 6 pairs");
-  const orders = await d.locator(".bd").getAttribute("aria-label");
+  await expect(d.locator(".a-do")).toContainText("on all 6 pairs");
+  const orders = await d.locator(".a-bd").getAttribute("aria-label");
   expect(orders).toContain("Your order: B, then A, then C, then D.");
   expect(orders).toContain("By people’s grades: B, then A, then C, then D.");
   expect(orders).toContain("By the model’s marks: B and C, then A, then D.");
   expect(orders).toContain("By number of words: D, then B, then C, then A.");
-  await expect(d.locator(".say")).toContainText("0.217 for counting words and 0.673 for the model");
+  await expect(d.locator(".a-say")).toContainText("0.217 for counting words and 0.673 for the model");
   await card(2).click();
-  await expect(d.locator(".pts .lb")).toHaveText("The model ticked 3 in answer C");
+  await expect(d.locator(".a-pts .a-lb")).toHaveText("The model ticked 3 in answer C");
   await expect(card(2).locator("mark")).toContainText("Manchester encoding");
-  await d.locator('.pts [data-p="1"]').focus();
+  await d.locator('.a-pts [data-p="1"]').focus();
   await page.keyboard.press("Enter");
   await expect(card(2).locator("mark")).toContainText("We can use Bit encoding");
-  await expect(d.locator('.pts [data-p="1"]')).toBeFocused();
+  await expect(d.locator('.a-pts [data-p="1"]')).toBeFocused();
   await d.getByRole("button", { name: "Start again" }).click();
-  await expect(d.locator(".do")).toContainText("Click the strongest answer");
+  await expect(d.locator(".a-do")).toContainText("Click the strongest answer");
   await expect(d.locator("mark")).toHaveCount(0);
 });
 
@@ -242,7 +243,7 @@ test("Answer-marking study: every answer is shown word for word", async ({ page 
   const d = page.locator(".d-ans");
   for (const [i, set] of (SETS as unknown as { answers: { text: string }[] }[]).entries()) {
     await d.locator(`[data-s="${i}"]`).click();
-    const shown = await d.locator(".list .t").evaluateAll((l) => l.map((e) => (e as HTMLElement).textContent));
+    const shown = await d.locator(".a-list .a-t").evaluateAll((l) => l.map((e) => (e as HTMLElement).textContent));
     expect(shown).toEqual(set.answers.map((a) => a.text.replace(/\n/g, "")));
   }
 });
@@ -267,10 +268,10 @@ test("Answer-marking study: the whole test is drawn in every order, from one end
   }
   const people = await ends();
   await d.getByRole("button", { name: "Word count" }).click();
-  await expect(d.locator(".say")).toContainText("0.364");
+  await expect(d.locator(".a-say")).toContainText("0.364");
   expect(await ends()).not.toEqual(people);
   await d.getByRole("button", { name: "Tuned model" }).click();
-  await expect(d.locator(".say")).toContainText("The goal was 0.10");
+  await expect(d.locator(".a-say")).toContainText("The goal was 0.10");
   await expect(d.locator("tbody tr").nth(4)).toHaveText("Mobile routing0.4480.283");
 });
 

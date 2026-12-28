@@ -296,9 +296,6 @@
     margin-top: 18px;
     grid-template-columns: minmax(0, 1fr);
   }
-  .card dt {
-    min-width: 72px;
-  }
 }
 /* A still picture, with the recording over it once it plays. */
 .win img {

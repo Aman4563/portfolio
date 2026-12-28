@@ -409,7 +409,7 @@
           "price": "Only 10 questions could be ranked, so the intervals are wide."
         },
         {
-          "name": "The answer",
+          "name": "The outcome",
           "line": "Not shown, so it stops",
           "what": "The closest model came 0.089 ahead of the number of words, and its interval includes zero. For every model, the two AI readers accepted fewer than three ticks in four. The coach was not built.",
           "why": "Someone who practises with a coach has to be able to trust its ticks.",

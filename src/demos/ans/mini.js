@@ -12,23 +12,23 @@ const LOW = -0.17,
 export function mini(el, { flat } = {}) {
   style(css);
   const root = document.createElement("div");
-  root.className = "d-ans-mini on" + (flat ? " still" : "");
+  root.className = "d-ans-mini a-on" + (flat ? " a-still" : "");
   root.setAttribute("role", "img");
   root.setAttribute(
     "aria-label",
     `Lead over counting words in agreement with people. The goal was ${signed(GOAL)}. ${MODELS.map((m) => `${m.name}: ${signed(m.lead)}, 95% interval ${signed(m.low)} to ${signed(m.high)}`).join(". ")}. None reached the goal.`,
   );
-  root.innerHTML = `<div aria-hidden="true"><p class="q">Does a model beat counting words?</p><p class="u">Its lead in agreement with people, with the 95% interval</p>
- <div class="pl" style="--z:${at(0)};--g:${at(GOAL)}"><div class="ax"><span>Just counting words</span><span>Goal +0.10</span></div>
- ${MODELS.map((m, i) => `<div class="r" style="--i:${i};--x:${at(m.lead)};--l:${at(m.low)};--h:${at(m.high)}"><p>${m.name}<b>${signed(m.lead)}</b></p><div class="tr"><i class="iv"></i><i class="dot"></i></div></div>`).join("")}</div>
- <p class="end">All four stop short of the goal.</p></div>`;
+  root.innerHTML = `<div aria-hidden="true"><p class="a-q">Does a model beat counting words?</p><p class="a-u">Its lead in agreement with people, with the 95% interval</p>
+ <div class="a-pl" style="--z:${at(0)};--g:${at(GOAL)}"><div class="a-ax"><span>Just counting words</span><span>Goal +0.10</span></div>
+ ${MODELS.map((m, i) => `<div class="a-r" style="--i:${i};--x:${at(m.lead)};--l:${at(m.low)};--h:${at(m.high)}"><p><span>${m.name}</span><b>${signed(m.lead)}</b></p><div class="a-tr"><i class="a-iv"></i><i class="a-dot"></i></div></div>`).join("")}</div>
+ <p class="a-end">All four stop short of the goal.</p></div>`;
   el.append(root);
   if (flat) return;
   let timer = 0;
   const play = () => {
-    root.classList.remove("on");
+    root.classList.remove("a-on");
     void root.offsetWidth; // the start has to be drawn before the way to the end can be seen
-    root.classList.add("on");
+    root.classList.add("a-on");
     timer = setTimeout(play, 11000);
   };
   during(root, play, () => clearTimeout(timer));

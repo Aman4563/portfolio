@@ -10,53 +10,8 @@
 //
 // How the answers were picked, before any mark was looked at: the three ranked questions with the shortest answers (by
 // their median), and for each grade that people gave there, the answer whose ID sorts lowest. They stand in the order of
-// their IDs.
+// their IDs. The set with the fewest words to read comes at the start.
 export const SETS = [
-  {
-    of: 153,
-    ask: "Assume you have a local network with three users who are all interconnected and have perfect clocks. The network is often congested, because the users generate more traffic than the links can carry. Which encoding technique should be used in this network to encode bitstreams? Give two reasons for your answer.",
-    rule: "The encoding, and two of the three reasons",
-    points: [
-      "Binary encoding should be used.",
-      "Binary encoding uses the bandwidth most efficiently.",
-      "Because the clocks are perfect, the encoding does not have to provide self-clocking or clock recovery.",
-      "Binary encoding is simple and cheap.",
-    ],
-    answers: [
-      {
-        id: "0404cf9b",
-        grade: 0.6,
-        words: 11,
-        mark: 0.6,
-        text: "Binary encoding. beacause it has a good utilization of the bandwidth.",
-        found: [[0, 0, 68], [1, 0, 68]],
-      },
-      {
-        id: "04909a8d",
-        grade: 1,
-        words: 53,
-        mark: 1,
-        text: "Binary encoding should be used.\n\n- As the users already have perfect clocks, we do not need any self-clocking feature.\n- The users are already generating more traffic than the link's capacities, so we should use the encoding that has the best utilization of the bandwidth, which is binary encoding (1bit per Baud)",
-        found: [[0, 0, 91], [1, 92, 288], [2, 0, 197]],
-      },
-      {
-        id: "06a81344",
-        grade: 0.5,
-        words: 50,
-        mark: 1,
-        text: "We can use Bit encoding - it has a good utilization of the bandwidth, and it can work because the users have perfect clocks. \nanother technique we can use is Manchester encoding - is it not sensitive to  מoise on the line and therefore can deal with more users using the line.",
-        found: [[0, 81, 266], [1, 0, 182], [2, 81, 266]],
-      },
-      {
-        id: "2c77bf61",
-        grade: 0,
-        words: 60,
-        mark: 0,
-        text: "The Sliding Window technique should be used in this scenario for these reasons:\n1) The network is often congested. The SW has better capability for dealing with that by better utilizing channels / generating more throughput.\n2) Its a small network of 3 users meaning that increasing complexity (buffer demand) does not scale that much, neutralizing one of the main drawbacks of SW",
-        found: [],
-      },
-    ],
-  },
   {
     of: 92,
     ask: "What is the problem with Distributed Queue Dual Buses?",
@@ -151,6 +106,51 @@ export const SETS = [
         mark: 0.3333,
         text: "Frame bursting is  a Transmission technique which is used to increase the Transmission rate of data Frames in the data link layer.\nAdvantage:the number of collision chances is reduced.\nDisadvantage:Frame Bursting does not address the primary goal of reducing the header Overhead.",
         found: [[0, 0, 203], [1, 204, 278]],
+      },
+    ],
+  },
+  {
+    of: 153,
+    ask: "Assume you have a local network with three users who are all interconnected and have perfect clocks. The network is often congested, because the users generate more traffic than the links can carry. Which encoding technique should be used in this network to encode bitstreams? Give two reasons for your answer.",
+    rule: "The encoding, and two of the three reasons",
+    points: [
+      "Binary encoding should be used.",
+      "Binary encoding uses the bandwidth most efficiently.",
+      "Because the clocks are perfect, the encoding does not have to provide self-clocking or clock recovery.",
+      "Binary encoding is simple and cheap.",
+    ],
+    answers: [
+      {
+        id: "0404cf9b",
+        grade: 0.6,
+        words: 11,
+        mark: 0.6,
+        text: "Binary encoding. beacause it has a good utilization of the bandwidth.",
+        found: [[0, 0, 68], [1, 0, 68]],
+      },
+      {
+        id: "04909a8d",
+        grade: 1,
+        words: 53,
+        mark: 1,
+        text: "Binary encoding should be used.\n\n- As the users already have perfect clocks, we do not need any self-clocking feature.\n- The users are already generating more traffic than the link's capacities, so we should use the encoding that has the best utilization of the bandwidth, which is binary encoding (1bit per Baud)",
+        found: [[0, 0, 91], [1, 92, 288], [2, 0, 197]],
+      },
+      {
+        id: "06a81344",
+        grade: 0.5,
+        words: 50,
+        mark: 1,
+        text: "We can use Bit encoding - it has a good utilization of the bandwidth, and it can work because the users have perfect clocks. \nanother technique we can use is Manchester encoding - is it not sensitive to  מoise on the line and therefore can deal with more users using the line.",
+        found: [[0, 81, 266], [1, 0, 182], [2, 81, 266]],
+      },
+      {
+        id: "2c77bf61",
+        grade: 0,
+        words: 60,
+        mark: 0,
+        text: "The Sliding Window technique should be used in this scenario for these reasons:\n1) The network is often congested. The SW has better capability for dealing with that by better utilizing channels / generating more throughput.\n2) Its a small network of 3 users meaning that increasing complexity (buffer demand) does not scale that much, neutralizing one of the main drawbacks of SW",
+        found: [],
       },
     ],
   },

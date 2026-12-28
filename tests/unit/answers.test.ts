@@ -60,7 +60,9 @@ describe("the whole test", () => {
 
 describe("the answers to put in order", () => {
   it("are one for each grade, so that people's order has no ties, and never stand in that order at the start", () => {
-    expect(sets.map((s) => s.answers.length)).toEqual([4, 4, 5]);
+    expect(sets.map((s) => s.answers.length)).toEqual([4, 5, 4]);
+    const read = sets.map((x) => x.answers.reduce((n, a) => n + a.words, 0));
+    expect(read).toEqual([...read].sort((a, b) => a - b));
     for (const s of sets) {
       const grades = s.answers.map((a) => a.grade);
       expect(new Set(grades).size, s.ask).toBe(grades.length);
@@ -69,7 +71,7 @@ describe("the answers to put in order", () => {
     }
   });
   it("are answers of the whole test, with the same grade, words and mark", () => {
-    const at = ["Clock encoding", "Dual buses", "Frame bursting"].map((n) => test.find((q) => q.name === n)!);
+    const at = ["Dual buses", "Frame bursting", "Clock encoding"].map((n) => test.find((q) => q.name === n)!);
     sets.forEach((s, i) => {
       expect(s.of).toBe(at[i].all.length);
       for (const a of s.answers) expect(at[i].all, a.id).toContainEqual([a.grade, a.words, a.mark]);

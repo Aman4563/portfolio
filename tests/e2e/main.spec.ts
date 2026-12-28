@@ -28,11 +28,11 @@ const FIRST: Record<(typeof PROJECTS)[number], (d: Locator) => Promise<void>> = 
     await expect(d.locator(".l-b").first()).toBeHidden();
   },
   ans: async (d) => {
-    for (const i of [1, 0, 2]) await d.locator(`.list [data-c="${i}"]`).click();
-    await expect(d.locator(".do")).toContainText("all 6 pairs");
+    for (const i of [0, 3, 1]) await d.locator(`.a-list [data-c="${i}"]`).click();
+    await expect(d.locator(".a-do")).toContainText("on all 6 pairs");
     await d.getByRole("button", { name: "The whole test" }).click();
     await d.getByRole("button", { name: "Tuned model" }).click();
-    await expect(d.locator(".say")).toContainText("0.454");
+    await expect(d.locator(".a-say")).toContainText("0.454");
   },
 };
 
