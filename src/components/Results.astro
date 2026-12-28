@@ -84,17 +84,17 @@ const FLAT = "M10 160H600";
         <div class="bx">
           <div class="nm"><span class="vh">{m.tokens.prefix}{m.tokens.value}{m.tokens.suffix}</span><span aria-hidden="true">{m.tokens.prefix}<span data-n>{m.tokens.value}</span>{m.tokens.suffix}</span></div>
           <h3>Saved in token costs</h3>
-          <p>I built a bridge that moved experimental runs from pay-per-token to a flat-rate plan.</p>
+          <p>I built an inference bridge that serves the experimental runs.</p>
         </div>
         <div class="pic">
-          <svg viewBox="0 0 620 190" role="img" aria-label="Paying per token keeps climbing. A flat rate stays level. The gap is what was saved.">
+          <svg viewBox="0 0 620 190" role="img" aria-label="Paying per token keeps climbing. With the bridge the cost stays level. The gap is what was saved.">
             <path d="M10 160L600 160V18L70 160Z" class="fd" fill="#FF6A3D" fill-opacity=".24"></path>
             <path d={METERED} class="dr" pathLength="1" stroke="#FF8D68" stroke-width="5" stroke-linecap="round"></path>
             <path d={FLAT} class="dr" pathLength="1" stroke="#fff" stroke-width="5" stroke-linecap="round"></path>
             <circle class="mv" cx="600" cy="18" r="8" fill="#FF8D68"></circle>
             <circle class="mv" cx="600" cy="160" r="8" fill="#fff"></circle>
             <text x="330" y="60" {...type} font-size="19" fill="#FFB199" text-anchor="end">Pay per token</text>
-            <text x="600" y="146" {...type} font-size="19" fill="#fff" text-anchor="end">Flat rate</text>
+            <text x="600" y="146" {...type} font-size="19" fill="#fff" text-anchor="end">With the bridge</text>
             <text x="470" y="112" {...type} font-size="19" class="sv" fill="#FFD3C4" text-anchor="middle">Saved</text>
           </svg>
         </div>
