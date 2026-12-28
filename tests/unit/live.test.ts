@@ -76,10 +76,14 @@ describe("fetchLive", () => {
     set();
     expect(await fetchLive(sample(), none)).toBeNull();
   });
-  it("asks for at most 12 repositories", async () => {
+  it("still says the stars are checked with 13 repositories, one more than there were on 28 December 2026", async () => {
+    api([known, ...Array.from({ length: 12 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
+    expect((await fetchLive(sample(), none))?.whole).toBe(true);
+  });
+  it("asks for at most 20 repositories", async () => {
     api([known, ...Array.from({ length: 30 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
     const r = await fetchLive(sample(), none);
-    expect(calls).toHaveLength(1 + 12 + 4); // the search, the repositories, and the lines of the newest four
+    expect(calls).toHaveLength(1 + 20 + 4); // the search, the repositories, and the lines of the newest four
     expect(r?.merged).toHaveLength(31); // the rest are listed without stars
     expect(r?.whole).toBe(false);
   });

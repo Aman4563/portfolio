@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { SETS } from "../../src/demos/ans/ans-data.js";
 import { PROJECTS, arrive, expect, open, overflow, tab, test } from "./site.ts";
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -36,7 +37,7 @@ test("a demo is fetched only when its tab is wanted", async ({ page }) => {
   page.on("request", (r) => files.push(new URL(r.url()).pathname));
   await open(page);
   await page.waitForTimeout(300);
-  expect(files.filter((f) => /\/(fin|try|rbi|lum|cha)\.[^/]+\.js$/.test(f))).toEqual([]);
+  expect(files.filter((f) => /\/(fin|try|rbi|lum|ans)\.[^/]+\.js$/.test(f))).toEqual([]);
   await page.locator("#t-lum-2").hover();
   await expect.poll(() => files.filter((f) => /\/lum\.[^/]+\.js$/.test(f)).length).toBe(1);
   await tab(page, "lum", 2);
@@ -203,41 +204,75 @@ test("Lumen: neither side of the card is drawn from behind while it turns", asyn
   expect(await turn()).toEqual({ behind: [], turned: true });
 });
 
-test("chatbot: answers from the file, refuses a bad one, and reads the visitor's own", async ({ page }) => {
+test("Answer-marking study: an order is made by keyboard, compared with three others, and opened point by point", async ({ page }) => {
   await open(page);
-  await tab(page, "cha", 2);
-  const d = page.locator(".d-cha:not(.k-mini)");
-  await d.getByPlaceholder("Type a question").fill("total orders in march");
+  await tab(page, "ans", 2);
+  const d = page.locator(".d-ans");
+  const card = (i: number) => d.locator(`.a-list [data-c="${i}"]`);
+  await d.getByRole("button", { name: "Question 3" }).click();
+  await expect(d.locator(".a-do")).toContainText("Click the strongest answer");
+  await card(1).focus();
   await page.keyboard.press("Enter");
-  await expect(d).toContainText(/Total orders in March is/i);
-  await d.locator('input[type="file"]').setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("city,sales\nPune,10\n<img src=x onerror=alert(1)>,5\nIndore,30\n") });
-  await expect(d).toContainText("mine.csv");
-  await d.getByPlaceholder("Type a question").fill("total sales");
+  await expect(card(1)).toContainText("1st");
+  await page.keyboard.press("Enter"); // the same answer again takes it back
+  await expect(card(1)).not.toContainText("1st");
+  for (const i of [1, 0, 2]) await card(i).click(); // the last one places itself
+  await expect(card(3)).toContainText("4th");
+  await expect(d.locator(".a-do")).toContainText("on all 6 pairs");
+  const orders = await d.locator(".a-bd").getAttribute("aria-label");
+  expect(orders).toContain("Your order: B, then A, then C, then D.");
+  expect(orders).toContain("By people’s grades: B, then A, then C, then D.");
+  expect(orders).toContain("By the model’s marks: B and C, then A, then D.");
+  expect(orders).toContain("By number of words: D, then B, then C, then A.");
+  await expect(d.locator(".a-say")).toContainText("0.217 for counting words and 0.673 for the model");
+  await card(2).click();
+  await expect(d.locator(".a-pts .a-lb")).toHaveText("The model ticked 3 in answer C");
+  await expect(card(2).locator("mark")).toContainText("Manchester encoding");
+  await d.locator('.a-pts [data-p="1"]').focus();
   await page.keyboard.press("Enter");
-  await expect(d).toContainText("Total sales is 45");
-  await expect(d.locator('img[src="x"]')).toHaveCount(0);
+  await expect(card(2).locator("mark")).toContainText("We can use Bit encoding");
+  await expect(d.locator('.a-pts [data-p="1"]')).toBeFocused();
+  await d.getByRole("button", { name: "Start again" }).click();
+  await expect(d.locator(".a-do")).toContainText("Click the strongest answer");
+  await expect(d.locator("mark")).toHaveCount(0);
 });
 
-test("chatbot: a question being typed while the demo starts is kept, and answered on Enter", async ({ page }) => {
-  await open(page, "");
-  await arrive(page, "cha");
-  // Starts the draft in the same moment the box appears, before the demo has opened its file.
-  await page.evaluate(() =>
-    new MutationObserver((_, o) => {
-      const box = document.querySelector<HTMLInputElement>('.d-cha:not(.k-mini) [placeholder="Type a question"]');
-      if (!box) return;
-      box.value = "total orders in march";
-      o.disconnect();
-    }).observe(document.body, { childList: true, subtree: true }),
-  );
-  await tab(page, "cha", 2);
-  const d = page.locator(".d-cha:not(.k-mini)");
-  await expect(d.locator(".k-me1")).toHaveCount(1); // the demo has asked its own question
-  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march");
-  await d.getByRole("button", { name: "Stop" }).click();
-  await expect(d.getByPlaceholder("Type a question")).toHaveValue("total orders in march"); // Stop does not send it
-  await d.getByPlaceholder("Type a question").press("Enter");
-  await expect(d).toContainText(/Total orders in March is/i);
+test("Answer-marking study: every answer is shown word for word", async ({ page }) => {
+  await open(page);
+  await tab(page, "ans", 2);
+  const d = page.locator(".d-ans");
+  for (const [i, set] of (SETS as unknown as { answers: { text: string }[] }[]).entries()) {
+    await d.locator(`[data-s="${i}"]`).click();
+    const shown = await d.locator(".a-list .a-t").evaluateAll((l) => l.map((e) => (e as HTMLElement).textContent));
+    expect(shown).toEqual(set.answers.map((a) => a.text.replace(/\n/g, "")));
+  }
+});
+
+test("Answer-marking study: the whole test is drawn in every order, from one end of the scale to the other", async ({ page }) => {
+  await open(page);
+  await tab(page, "ans", 2);
+  const d = page.locator(".d-ans");
+  await d.getByRole("button", { name: "The whole test" }).click();
+  await expect(d.locator("canvas")).toHaveCount(10);
+  const ends = () =>
+    d.locator("canvas").evaluateAll((l) =>
+      (l as HTMLCanvasElement[]).map((c) => {
+        const at = (x: number) => [...c.getContext("2d")!.getImageData(x, 4, 1, 1).data].join();
+        return [at(1), at(c.width - 2)];
+      }),
+    );
+  await d.getByRole("button", { name: "People" }).click();
+  for (const [left, right] of await ends()) {
+    expect(left).toBe("110,147,255,255"); // full marks
+    expect(right).not.toBe(left);
+  }
+  const people = await ends();
+  await d.getByRole("button", { name: "Word count" }).click();
+  await expect(d.locator(".a-say")).toContainText("0.364");
+  expect(await ends()).not.toEqual(people);
+  await d.getByRole("button", { name: "Tuned model" }).click();
+  await expect(d.locator(".a-say")).toContainText("The goal was 0.10");
+  await expect(d.locator("tbody tr").nth(4)).toHaveText("Mobile routing0.4480.283");
 });
 
 for (const height of [600, 720])
@@ -286,7 +321,7 @@ test("every demo says what in it is an example, simulated or real", async ({ pag
     ["try", "Example agents, seeded chance"],
     ["rbi", "Source: Reserve Bank of India"],
     ["lum", "Simulated: "],
-    ["cha", "Answers come from code in this page."],
+    ["ans", "Real answers, unchanged"],
   ] as const) {
     await tab(page, id, 2);
     expect(await page.locator(`#v-${id}-2 .d-${id}`).evaluate((e) => e.textContent), id).toContain(words);

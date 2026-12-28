@@ -23,7 +23,7 @@ describe("content files", () => {
     expect(resume.location).toBe("Gurugram, India");
   });
   it("has five projects, each with steps, a status and working media", () => {
-    expect(projects.map((p) => p.id)).toEqual(["fin", "try", "rbi", "lum", "cha"]);
+    expect(projects.map((p) => p.id)).toEqual(["fin", "try", "rbi", "lum", "ans"]);
     for (const p of projects) {
       expect(p.steps.length, p.id).toBeGreaterThan(3);
       for (const f of p.faults) {
@@ -34,11 +34,11 @@ describe("content files", () => {
     }
     expect(projects.filter((p) => /develop/i.test(p.status)).map((p) => p.id)).toEqual(["try", "rbi"]);
   });
-  it("has every skill once, 30 of them with a proof from a place it names", () => {
+  it("has every skill once, 31 of them with a proof from a place it names", () => {
     expect(skills).toHaveLength(89);
     expect(new Set(skills.map((s) => s.name)).size).toBe(89);
     const proved = skills.filter((s) => s.used);
-    expect(proved).toHaveLength(30);
+    expect(proved).toHaveLength(31);
     const places = new Set(loadSkills().places.map((p) => p.id));
     for (const s of proved) for (const [place, text] of Object.entries(s.used!)) expect(places.has(place) && text.length > 5, `${s.name} ${place}`).toBe(true);
   });

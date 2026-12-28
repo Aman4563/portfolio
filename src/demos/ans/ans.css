@@ -1,0 +1,683 @@
+/* The answer-marking study: exam answers on white paper, on the blue navy card. */
+.d-ans {
+  color: #fff;
+  font:
+    400 16px/1.4 "Hanken Grotesk",
+    sans-serif;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.d-ans [hidden] {
+  display: none !important;
+}
+.d-ans * {
+  letter-spacing: normal;
+}
+.d-ans p,
+.d-ans ol,
+.d-ans ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: inherit;
+}
+.d-ans button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.d-ans :focus-visible {
+  outline: 3px solid #ff8d68;
+  outline-offset: 2px;
+}
+.d-ans .a-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.d-ans .a-hdr h4 {
+  margin: 0;
+  font-size: 25px;
+  letter-spacing: -0.025em;
+}
+.d-ans :is(.a-nav, .a-by) {
+  display: flex;
+  gap: 6px;
+}
+.d-ans :is(.a-nav, .a-by, .a-bt) button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #ffffff24;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+.d-ans :is(.a-nav, .a-by) [aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.d-ans .a-bt {
+  display: flex;
+  gap: 8px;
+}
+.d-ans .a-bt .a-main {
+  background: var(--blue);
+  box-shadow: inset 0 0 0 1.5px #8fabff;
+}
+/* Part one: the question over both columns, what a full answer has and the board on the left, the answers on the right. */
+.d-ans .a-one {
+  display: grid;
+  grid-template: "ask ask" auto "pts do" auto "pts list" auto "bd list" 1fr / 390px minmax(0, 1fr);
+  gap: 0 32px;
+}
+.d-ans .a-ask {
+  grid-area: ask;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+.d-ans .a-do {
+  grid-area: do;
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: #c9d5f3;
+}
+.d-ans .a-do b {
+  color: #fff;
+}
+.d-ans .a-list {
+  grid-area: list;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.d-ans .a-one > .a-pts {
+  grid-area: pts;
+}
+.d-ans .a-bd {
+  grid-area: bd;
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border-radius: 16px;
+  background: #0a1538;
+}
+.d-ans .a-lb {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.d-ans .a-pts li > * {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.3;
+  color: #c9d5f3;
+  padding: 5px 8px 5px 0;
+}
+.d-ans .a-pts li > button {
+  position: relative;
+  color: #fff;
+  border-radius: 8px;
+}
+.d-ans .a-pts li > button:after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+.d-ans .a-pts li > button[aria-pressed="true"] {
+  font-weight: 600;
+}
+.d-ans .a-pts i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #7f93c9;
+  position: relative;
+}
+.d-ans .a-pts i.a-d {
+  width: 7px;
+  height: 7px;
+  margin: 7px 5px 0 6px;
+  background: #8fabff;
+  box-shadow: none;
+}
+.d-ans .a-pts i.a-y {
+  background: #ffd76a;
+  box-shadow: none;
+}
+.d-ans .a-pts i.a-y:after {
+  content: "";
+  position: absolute;
+  left: 6.4px;
+  top: 3.4px;
+  width: 4.5px;
+  height: 8.5px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+.d-ans .a-c {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px; /* room for the place under the letter, so that no answer grows when it gets one */
+  padding: 11px 16px 12px 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.d-ans .a-one:not(.a-over) .a-c.a-in {
+  background: #dfe7ff;
+}
+.d-ans .a-c.a-on {
+  box-shadow: 0 0 0 3px #ffd76a;
+}
+.d-ans .a-m {
+  flex: none;
+  width: 34px;
+  text-align: center;
+}
+.d-ans .a-k {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: #e6ebf7;
+  transition: background 0.4s;
+}
+.d-ans .a-n {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 3px;
+  color: #1a43c4;
+}
+.d-ans .a-n:empty {
+  display: none;
+}
+.d-ans .a-t {
+  align-self: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.d-ans .a-t .a-gap {
+  display: block;
+  height: 5px;
+}
+.d-ans mark {
+  background: #ffe9a8;
+  color: inherit;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+@media (hover: hover) {
+  .d-ans .a-c:hover {
+    background: #eef3ff;
+  }
+  .d-ans :is(.a-nav, .a-by, .a-bt) button:not([aria-pressed="true"]):hover {
+    background: #ffffff3d;
+  }
+  .d-ans .a-bt .a-main:hover {
+    background: #1a43c4 !important;
+  }
+  .d-ans .a-pts button:hover {
+    background: #ffffff14;
+  }
+}
+/* The board: one line for each answer through the four orders. */
+.d-ans .a-bd text {
+  text-anchor: middle;
+  fill: #fff;
+}
+.d-ans .a-bd .a-h {
+  font: 600 15px "Hanken Grotesk";
+}
+.d-ans .a-bd .a-l {
+  font: 700 16px "Hanken Grotesk";
+  fill: #0e1628;
+}
+.d-ans .a-bd .a-v {
+  font: 500 14px "Hanken Grotesk";
+  fill: #dbe4fb;
+  paint-order: stroke;
+  stroke: #0a1538;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.d-ans .a-bd .a-e {
+  fill: none;
+  stroke: #41548c;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.d-ans .a-bd .a-e.a-u {
+  stroke: #a9bdf5;
+}
+.d-ans .a-bd .a-w {
+  fill: #fff;
+}
+.d-ans .a-bd path {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  cursor: pointer;
+  stroke-dasharray: 1;
+  animation: a-draw 1.7s cubic-bezier(0.4, 0, 0.3, 1) both;
+  transition: opacity 0.25s;
+}
+.d-ans .a-bd g[data-a] {
+  cursor: pointer;
+  animation: a-show 0.35s calc(var(--c) * 0.45s) both;
+}
+.d-ans .a-bd.a-sel path {
+  opacity: 0.35;
+}
+.d-ans .a-bd.a-sel path.a-on {
+  opacity: 1;
+  stroke-width: 6;
+}
+.d-ans .a-bd g.a-on circle {
+  stroke: #ffd76a;
+  stroke-width: 3;
+}
+@keyframes a-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes a-show {
+  from {
+    opacity: 0;
+  }
+}
+/* Part two: the whole test. */
+.d-ans .a-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.d-ans .a-bar .a-lb {
+  margin: 0 -8px 0 0;
+}
+.d-ans .a-key {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #dbe4fb;
+  font-variant-numeric: tabular-nums;
+}
+.d-ans .a-key i {
+  width: 110px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ff6a3d, #d6dcea, #6e93ff);
+}
+.d-ans .a-key.a-read :is(i, span + i + span) {
+  display: none;
+}
+.d-ans table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.d-ans :is(th, td) {
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+  height: 38px;
+}
+.d-ans tbody th {
+  width: 188px;
+}
+.d-ans thead :is(th) {
+  height: 30px;
+  color: #c9d5f3;
+  font-size: 15px;
+}
+.d-ans tr > :nth-child(n + 3) {
+  width: 70px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #b4c3ec;
+}
+.d-ans canvas {
+  display: block;
+  width: 100%;
+  height: 28px;
+  border-radius: 4px;
+}
+.d-ans table[data-by="1"] tr > :nth-child(3),
+.d-ans table[data-by="2"] tr > :nth-child(4) {
+  color: #fff;
+  font-weight: 700;
+}
+.d-ans tr:nth-last-child(2) > * {
+  height: 44px;
+  padding-bottom: 6px;
+}
+.d-ans .a-mean > * {
+  border-top: 1px solid #ffffff3d;
+  height: 46px;
+  font-weight: 600;
+}
+.d-ans .a-mean .a-st {
+  font-weight: 400;
+  font-size: 15px;
+  color: #c9d5f3;
+}
+.d-ans .a-ft {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 32px;
+  min-height: 52px;
+  margin-top: 16px;
+}
+.d-ans .a-say {
+  max-width: 780px;
+  text-wrap: balance; /* no word alone on the last line */
+  font-size: 17px;
+  line-height: 1.4;
+  color: #dbe4fb;
+}
+.d-ans .a-say b {
+  color: #fff;
+}
+.d-ans .a-src {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #c9d5f3;
+}
+.d-ans .a-src a {
+  position: relative;
+  font-weight: 500;
+}
+.d-ans .a-src a:after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.d-ans.a-still * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 1240px) and (min-width: 861px) {
+  .d-ans .a-one {
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 0 24px;
+  }
+}
+@media (max-width: 860px) {
+  .d-ans .a-hdr {
+    margin-bottom: 14px;
+  }
+  .d-ans .a-hdr h4 {
+    font-size: 23px;
+  }
+  .d-ans .a-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .d-ans .a-by {
+    width: 100%;
+  }
+  .d-ans .a-by button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .d-ans .a-one {
+    display: flex;
+    flex-direction: column;
+  }
+  .d-ans .a-ask {
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+  .d-ans .a-one > .a-pts {
+    margin-bottom: 14px;
+  }
+  .d-ans .a-list .a-pts {
+    padding: 10px 4px 6px 12px;
+  }
+  .d-ans .a-c {
+    gap: 11px;
+    padding: 10px 12px 11px 10px;
+    font-size: 15px;
+  }
+  .d-ans .a-bar .a-lb {
+    width: 100%;
+    margin-bottom: -6px;
+  }
+  .d-ans .a-key {
+    margin: 0;
+    font-size: 14px;
+  }
+  .d-ans .a-key i {
+    width: 80px;
+  }
+  .d-ans :is(table, thead, tbody) {
+    display: block;
+  }
+  .d-ans tr:nth-last-child(2) > * {
+    height: auto;
+    padding: 0;
+  }
+  .d-ans tr {
+    display: grid;
+    grid-template-columns: 1fr 56px 56px;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+  .d-ans thead tr {
+    margin: 0;
+  }
+  .d-ans thead tr > :nth-child(2) {
+    display: none;
+  }
+  .d-ans :is(th, td),
+  .d-ans tbody th,
+  .d-ans tr > :nth-child(n + 3) {
+    width: auto;
+    height: auto;
+    line-height: 26px;
+  }
+  .d-ans .a-st {
+    grid-area: 2 / 1 / 3 / 4;
+  }
+  .d-ans .a-mean > * {
+    height: auto;
+    border: 0;
+  }
+  .d-ans .a-mean {
+    border-top: 1px solid #ffffff3d;
+    padding-top: 8px;
+    margin: 12px 0 0;
+  }
+  .d-ans .a-mean .a-st {
+    line-height: 1.35;
+  }
+  .d-ans .a-ft {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .d-ans .a-say {
+    font-size: 16px;
+  }
+  .d-ans .a-bt button {
+    flex: 1;
+  }
+}
+/* The Overview loop */
+.d-ans-mini {
+  background: #fff;
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 28px 34px 26px;
+  font: 400 17px/1.35 "Hanken Grotesk";
+}
+.d-ans-mini p {
+  margin: 0;
+  color: inherit;
+}
+.d-ans-mini .a-q {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.d-ans-mini .a-u {
+  color: var(--soft);
+  margin: 5px 0 20px;
+}
+.d-ans-mini .a-pl {
+  position: relative;
+  padding-top: 34px;
+}
+.d-ans-mini .a-pl:before,
+.d-ans-mini .a-pl:after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  left: var(--z);
+  border-left: 2px solid #93a0ba;
+}
+.d-ans-mini .a-pl:after {
+  left: var(--g);
+  border-left: 3px dashed var(--org);
+}
+.d-ans-mini .a-ax span {
+  position: absolute;
+  top: 0;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.d-ans-mini .a-ax span:first-child {
+  right: calc(100% - var(--z) - 12px);
+  color: var(--soft);
+}
+.d-ans-mini .a-ax span:last-child {
+  left: calc(var(--g) - 12px);
+  color: #b53d18;
+}
+.d-ans-mini .a-r {
+  padding: 5px 0 7px;
+}
+.d-ans-mini .a-r p {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.d-ans-mini .a-r span {
+  background: #fff;
+  position: relative;
+  z-index: 1;
+  padding-right: 8px;
+}
+.d-ans-mini .a-r b {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.d-ans-mini .a-tr {
+  position: relative;
+  height: 26px;
+}
+.d-ans-mini .a-iv {
+  position: absolute;
+  top: 9px;
+  height: 8px;
+  border-radius: 4px;
+  background: #b9caff;
+  left: var(--z);
+  right: calc(100% - var(--z));
+}
+.d-ans-mini .a-dot {
+  position: absolute;
+  top: 2px;
+  left: var(--z);
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 3px #fff;
+  z-index: 1;
+}
+.d-ans-mini.a-on .a-iv {
+  left: var(--l);
+  right: calc(100% - var(--h));
+  transition: all 0.8s calc(var(--i) * 1.1s + 0.9s) ease-out;
+}
+.d-ans-mini.a-on .a-dot {
+  left: var(--x);
+  transition: left 0.9s calc(var(--i) * 1.1s + 0.3s) cubic-bezier(0.3, 0, 0.2, 1);
+}
+.d-ans-mini .a-r b,
+.d-ans-mini .a-end {
+  opacity: 0;
+}
+.d-ans-mini.a-on .a-r b {
+  opacity: 1;
+  transition: opacity 0.4s calc(var(--i) * 1.1s + 1s);
+}
+.d-ans-mini .a-end {
+  margin-top: 16px;
+  font-weight: 700;
+  font-size: 19px;
+}
+.d-ans-mini.a-on .a-end {
+  opacity: 1;
+  transition: opacity 0.6s 5.2s;
+}
+.d-ans-mini.a-still * {
+  transition: none !important;
+}
+@media (max-width: 860px) {
+  .d-ans-mini {
+    padding: 20px 18px 18px;
+    font-size: 16px;
+  }
+  .d-ans-mini .a-q {
+    font-size: 21px;
+  }
+  .d-ans-mini .a-ax span {
+    font-size: 14px;
+  }
+}

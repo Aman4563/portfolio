@@ -1,8 +1,8 @@
 // The main path, in every browser engine, with motion on: load, scroll, every tab, and the first thing to do in every demo.
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import { PROJECTS, arrive, expect, open, overflow, tab, test, walk } from "./site.ts";
 
-const FIRST: Record<(typeof PROJECTS)[number], (d: Locator, page: Page) => Promise<void>> = {
+const FIRST: Record<(typeof PROJECTS)[number], (d: Locator) => Promise<void>> = {
   fin: async (d) => {
     await d.locator("[data-a=clear]").click();
     await expect(d.locator("[data-n=c]")).toHaveText("0");
@@ -27,11 +27,12 @@ const FIRST: Record<(typeof PROJECTS)[number], (d: Locator, page: Page) => Promi
     await expect(d.locator(".l-f").first()).toBeVisible();
     await expect(d.locator(".l-b").first()).toBeHidden();
   },
-  cha: async (d, page) => {
-    // Typed while the demo still answers its own opening question.
-    await d.getByPlaceholder("Type a question").fill("total orders in march");
-    await page.keyboard.press("Enter");
-    await expect(d).toContainText(/Total orders in March is/i);
+  ans: async (d) => {
+    for (const i of [0, 3, 1]) await d.locator(`.a-list [data-c="${i}"]`).click();
+    await expect(d.locator(".a-do")).toContainText("on all 6 pairs");
+    await d.getByRole("button", { name: "The whole test" }).click();
+    await d.getByRole("button", { name: "Tuned model" }).click();
+    await expect(d.locator(".a-say")).toContainText("0.454");
   },
 };
 
@@ -66,7 +67,7 @@ for (const width of [390, 1440])
       await test.step(id, async () => {
         for (const n of [1, 2]) await tab(page, id, n);
         const demo = page.locator(`#v-${id}-2 .d-${id}`);
-        await FIRST[id](demo, page);
+        await FIRST[id](demo);
         expect(await overflow(page), id).toBeLessThanOrEqual(0);
       });
     await page.locator("#research h2").first().scrollIntoViewIfNeeded();

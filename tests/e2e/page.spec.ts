@@ -38,7 +38,7 @@ test("the chart reads out its blocks with the arrow keys", async ({ page }) => {
 });
 
 for (const width of [390, 1440])
-  test(`every skill is listed under its area, and 30 open a proof, at ${width}`, async ({ page }) => {
+  test(`every skill is listed under its area, and 31 open a proof, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     const skills = page.locator("#skills");
@@ -47,7 +47,7 @@ for (const width of [390, 1440])
     expect(new Set(await skills.locator(".skill").evaluateAll((l) => l.map((e) => getComputedStyle(e).fontSize))).size, "one size").toBe(1);
     await expect(skills.locator(".pr:visible")).toHaveCount(0); // nothing is open at first
     const opens = skills.locator("button.skill");
-    await expect(opens).toHaveCount(30);
+    await expect(opens).toHaveCount(31);
     for (const b of await opens.all()) {
       await b.click();
       await expect(b).toHaveAttribute("aria-expanded", "true");
@@ -305,12 +305,12 @@ test("reads in full without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto("/");
-  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Multi-modal chatbot", "How I test AI systems", "Medi-Caps University", "datasketch"])
+  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Answer-marking study", "How I test AI systems", "Medi-Caps University", "datasketch"])
     await expect(page.getByText(text).first(), text).toBeVisible();
   expect((await resultsNow(page)).dots).toEqual([[410, 48], [410, 118.6], [600, 18], [600, 160]]);
   expect((await resultsNow(page)).drawn).toEqual([0, 0, 0, 0]);
   await expect(page.locator("#skills .skill")).toHaveCount(89);
-  await expect(page.locator("#skills .pr:visible")).toHaveCount(30);
+  await expect(page.locator("#skills .pr:visible")).toHaveCount(31);
   await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
   await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
   await expect(page.locator(".js:visible")).toHaveCount(0);
@@ -341,7 +341,7 @@ test("nothing jumps while the page is read", async ({ page }) => {
 });
 
 // On a slow connection the later scripts arrive while their sections are being read.
-for (const [width, larger] of [[320, 1], [390, 1], [768, 1], [1440, 1], [390, 1.5]])
+for (const [width, larger] of [[320, 1], [390, 1], [412, 1], [768, 1], [1440, 1], [390, 1.5]])
   test(`scripts that arrive late move nothing, at ${width}${larger > 1 ? " with larger text" : ""}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     let release = () => {};

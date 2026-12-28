@@ -31,6 +31,7 @@ describe("projects", () => {
   it("say what is finished and what is not", () => {
     expect(status("rbi")).toBe("In development");
     expect(status("try")).toBe("In development");
+    expect(status("ans")).toBe("Finished");
     expect(status("fin")).toMatch(/^Shipped, v\d+\.\d+\.\d+$/);
   });
   it("in development, claim in the present only what their repositories can do today", () => {
@@ -52,6 +53,7 @@ describe("projects", () => {
     expect(facts("rbi")).toEqual([["266", "RBI documents collected"]]);
     expect(facts("lum")).toEqual([["23", "parts"], ["116", "chapters and workbooks"]]);
     expect(facts("fin")[0][1]).toBe("pull requests merged in this project");
+    expect(facts("ans")).toEqual([["1,155", "real answers, graded by people"], ["4", "models tried, two of them tuned on those grades"], ["0", "shown to reach the goals"]]);
   });
 });
 

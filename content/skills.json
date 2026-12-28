@@ -18,8 +18,8 @@
       "name": "Coding-agent tester"
     },
     {
-      "id": "cha",
-      "name": "Multi-modal chatbot"
+      "id": "ans",
+      "name": "Answer-marking study"
     }
   ],
   "areas": [
@@ -31,7 +31,8 @@
           "used": {
             "eth": "Built evaluation harnesses that benchmark reasoning, planning and tool use on long tasks.",
             "fin": "Every forecast is logged and scored once the real result is known.",
-            "try": "Statistics for solve rates, cost per solved task and comparing two agents, tested in simulation."
+            "try": "Statistics for solve rates, cost per solved task and comparing two agents, tested in simulation.",
+            "ans": "Goals published before a tuned model marked an answer, whole questions held out, and one comparison per attempt."
           }
         },
         {
@@ -52,7 +53,8 @@
           "name": "Pass@K and statistics",
           "used": {
             "eth": "Compared cost with accuracy across model settings, using Pass@K.",
-            "fin": "Brier scores, calibration and pre-registered tests for signals."
+            "fin": "Brier scores, calibration and pre-registered tests for signals.",
+            "ans": "95% intervals from 10,000 resamples of questions and answers."
           }
         },
         {
@@ -103,7 +105,10 @@
           "name": "TRL"
         },
         {
-          "name": "PyTorch"
+          "name": "PyTorch",
+          "used": {
+            "ans": "Tuned the last 4 layers of two small text models on grades that people gave."
+          }
         },
         {
           "name": "TensorFlow"
@@ -170,8 +175,7 @@
           "name": "Reading documents",
           "used": {
             "fin": "Offer documents and annual reports, with OCR and table rebuilding.",
-            "rbi": "Reads years of RBI page layouts into clauses.",
-            "cha": "Turns PDFs, Word files and CSV tables into text a model can use."
+            "rbi": "Reads years of RBI page layouts into clauses."
           }
         },
         {
@@ -183,7 +187,8 @@
         {
           "name": "Transformers",
           "used": {
-            "rbi": "Measured search and language models running inside a browser."
+            "rbi": "Measured search and language models running inside a browser.",
+            "ans": "Compared four small text models at marking exam answers point by point."
           }
         },
         {
@@ -240,10 +245,7 @@
           }
         },
         {
-          "name": "Streaming replies",
-          "used": {
-            "cha": "Sends each part of an answer to the browser as it is written."
-          }
+          "name": "Streaming replies"
         },
         {
           "name": "Speech to text"
@@ -330,7 +332,8 @@
           "name": "GitHub Actions",
           "used": {
             "rbi": "Runs the tests on each change.",
-            "try": "Runs unit and container tests on each change."
+            "try": "Runs unit and container tests on each change.",
+            "ans": "Tuned 36 models on free machines whose logs never show how well a model marks."
           }
         },
         {
@@ -352,7 +355,10 @@
           "name": "vLLM"
         },
         {
-          "name": "ONNX"
+          "name": "ONNX",
+          "used": {
+            "ans": "Made every tuned model into an 8-bit file and marked the answers with those files."
+          }
         },
         {
           "name": "TensorRT"
@@ -372,22 +378,20 @@
             "fin": "The whole research engine and its API.",
             "rbi": "Fetching, parsing and the rule graph.",
             "try": "Task building, containers and statistics.",
-            "cha": "The backend."
+            "ans": "Marking, tuning and the comparison."
           }
         },
         {
           "name": "TypeScript and React",
           "used": {
             "fin": "The Next.js app.",
-            "rbi": "The browser speed tests for the search.",
-            "cha": "The chat interface, with Redux Toolkit."
+            "rbi": "The browser speed tests for the search."
           }
         },
         {
           "name": "FastAPI",
           "used": {
-            "fin": "The local API behind the app.",
-            "cha": "Streams answers to the browser."
+            "fin": "The local API behind the app."
           }
         },
         {
