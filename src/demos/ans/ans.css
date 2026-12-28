@@ -405,6 +405,7 @@
 }
 .d-ans .a-say {
   max-width: 780px;
+  text-wrap: balance; /* no word alone on the last line */
   font-size: 17px;
   line-height: 1.4;
   color: #dbe4fb;

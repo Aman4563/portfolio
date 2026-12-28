@@ -346,7 +346,7 @@
     min-height: 335px;
   }
   [data-mini="ans"] {
-    min-height: 451px;
+    min-height: 452px;
   }
 }
 @media (min-width: 708px) and (max-width: 860px) {
@@ -361,17 +361,17 @@
 }
 @media (max-width: 510px) {
   [data-mini="ans"] {
-    min-height: 472px;
+    min-height: 473px;
   }
 }
 @media (max-width: 425px) {
   [data-mini="ans"] {
-    min-height: 498px;
+    min-height: 499px;
   }
 }
 @media (max-width: 368px) {
   [data-mini="ans"] {
-    min-height: 523px;
+    min-height: 524px;
   }
 }
 @media (max-width: 345px) {
