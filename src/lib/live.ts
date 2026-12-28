@@ -3,7 +3,8 @@ import { fell, listFell, indiaDay, ownerSkipped, parseMerged, parseSnapshot, prU
 
 const API = "https://api.github.com/";
 const LOGIN = "Aman4563";
-const MAX_REPOS = 12;
+/** With the search and the lines of new fixes that makes 25 requests, of the 60 an hour that GitHub allows a visitor. */
+const MAX_REPOS = 20;
 const MAX_LINES = 4;
 
 export interface Live {
