@@ -305,12 +305,12 @@ test("reads in full without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto("/");
-  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Multi-modal chatbot", "How I test AI systems", "Medi-Caps University", "datasketch"])
+  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Answer-marking study", "How I test AI systems", "Medi-Caps University", "datasketch"])
     await expect(page.getByText(text).first(), text).toBeVisible();
   expect((await resultsNow(page)).dots).toEqual([[410, 48], [410, 118.6], [600, 18], [600, 160]]);
   expect((await resultsNow(page)).drawn).toEqual([0, 0, 0, 0]);
   await expect(page.locator("#skills .skill")).toHaveCount(89);
-  await expect(page.locator("#skills .pr:visible")).toHaveCount(30);
+  await expect(page.locator("#skills .pr:visible")).toHaveCount(31);
   await expect(page.getByText("Fetching, parsing and the rule graph").first()).toBeVisible();
   await expect(page.locator("#since li:visible")).toHaveCount(await page.locator("#since li").count());
   await expect(page.locator(".js:visible")).toHaveCount(0);

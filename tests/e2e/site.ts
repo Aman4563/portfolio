@@ -6,7 +6,7 @@ import type { Snapshot } from "../../src/lib/snapshot.ts";
 
 export { expect };
 export const data = JSON.parse(readFileSync("data/github.json", "utf8")) as Snapshot;
-export const PROJECTS = ["fin", "try", "rbi", "lum", "cha"] as const;
+export const PROJECTS = ["fin", "try", "rbi", "lum", "ans"] as const;
 export const DATA_FILE = "https://raw.githubusercontent.com/**";
 export const API = "https://api.github.com/**";
 

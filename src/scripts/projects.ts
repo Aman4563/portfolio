@@ -12,12 +12,12 @@ const DEMOS: Record<string, () => Promise<Demo>> = {
   try: () => import("../demos/try/try.js"),
   rbi: () => import("../demos/rbi/rbi.js"),
   lum: () => import("../demos/lum/lum.js"),
-  cha: () => import("../demos/cha/cha.js"),
+  ans: () => import("../demos/ans/ans.js"),
 };
 const MINIS: Record<string, () => Promise<Mini>> = {
   try: () => import("../demos/try/mini.js"),
   rbi: () => import("../demos/rbi/mini.js"),
-  cha: () => import("../demos/cha/mini.js"),
+  ans: () => import("../demos/ans/mini.js"),
 };
 
 const LOST = "This part could not be loaded. Check your connection and open the tab again.";

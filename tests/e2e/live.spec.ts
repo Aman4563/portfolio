@@ -374,7 +374,7 @@ test("newer numbers never write into a demo", async ({ page }) => {
   await serve(page, daily((s) => (s.fin.tag = "v9.9.9")));
   await github(page);
   await open(page, "?still&live&v=2");
-  await expect(page.locator("#v-cha-2 .d-cha")).toBeVisible();
+  await expect(page.locator("#v-ans-2 .d-ans")).toBeVisible();
   await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
   for (const text of await page.locator('.card [role="tabpanel"]').allInnerTexts()) expect(text).not.toContain("GitHub numbers");
 });
