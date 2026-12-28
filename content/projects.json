@@ -421,7 +421,7 @@
           "name": "Lower the goal afterwards",
           "from": 4,
           "to": 5,
-          "start": "The closest model is 0.089 ahead. A goal of 0.08 would suit it better.",
+          "start": "The closest model is 0.089 ahead. A slightly lower goal would let it look like a success.",
           "end": "Stopped. The goal of 0.10 was public before a tuned model had marked an answer."
         },
         {
