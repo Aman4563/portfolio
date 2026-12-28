@@ -42,10 +42,17 @@ for (const width of [390, 1440]) {
   for (const n of [1, 2, 3]) { await page.waitForTimeout(120); await shot(`9-sort-${n}`); }
   await page.close();
 }
-for (const width of [320, 345, 360, 390, 430, 520, 600, 707, 708, 768, 860]) {
-  const { page, card } = await start(width, "?still");
+{
+  // Every phone width: is the room held for the chart at least as high as the chart?
+  const { page, card } = await start(320, "?still");
   await card.scrollIntoViewIfNeeded(); await page.waitForSelector(".d-ans-mini");
-  console.log("mini over", width, await page.locator(".d-ans-mini").evaluate((e) => e.offsetHeight), "held", await page.locator("#p-ans .vis").evaluate((e) => getComputedStyle(e).minHeight));
+  let last = "";
+  for (let w = 320; w <= 860; w++) {
+    await page.setViewportSize({ width: w, height: 900 });
+    const [has, held] = await page.evaluate(() => [document.querySelector(".d-ans-mini").offsetHeight, parseFloat(getComputedStyle(document.querySelector("#p-ans .vis")).minHeight)]);
+    if (`${has} ${held}` !== last) console.log("room from", w, "chart", has, "held", held, has > held ? "TOO LITTLE" : "");
+    last = `${has} ${held}`;
+  }
   await page.close();
 }
 await b.close();
