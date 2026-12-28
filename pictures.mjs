@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
   let last = "";
   for (let w = 320; w <= 860; w++) {
     await page.setViewportSize({ width: w, height: 900 });
-    const [has, held] = await page.evaluate(() => [document.querySelector(".d-ans-mini").offsetHeight, parseFloat(getComputedStyle(document.querySelector("#p-ans .vis")).minHeight)]);
+    const [has, held] = await page.evaluate(() => [+document.querySelector(".d-ans-mini").getBoundingClientRect().height.toFixed(2), parseFloat(getComputedStyle(document.querySelector("#p-ans .vis")).minHeight)]);
     if (`${has} ${held}` !== last) console.log("room from", w, "chart", has, "held", held, has > held ? "TOO LITTLE" : "");
     last = `${has} ${held}`;
   }
