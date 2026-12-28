@@ -296,9 +296,6 @@
     margin-top: 18px;
     grid-template-columns: minmax(0, 1fr);
   }
-  .card dt {
-    min-width: 72px;
-  }
 }
 /* A still picture, with the recording over it once it plays. */
 .win img {
@@ -348,8 +345,8 @@
   [data-mini="rbi"] {
     min-height: 335px;
   }
-  [data-mini="cha"] {
-    min-height: 500px;
+  [data-mini="ans"] {
+    min-height: 452px;
   }
 }
 @media (min-width: 708px) and (max-width: 860px) {
@@ -360,6 +357,21 @@
 @media (max-width: 520px) {
   [data-mini="rbi"] {
     min-height: 357px;
+  }
+}
+@media (max-width: 510px) {
+  [data-mini="ans"] {
+    min-height: 473px;
+  }
+}
+@media (max-width: 425px) {
+  [data-mini="ans"] {
+    min-height: 499px;
+  }
+}
+@media (max-width: 368px) {
+  [data-mini="ans"] {
+    min-height: 524px;
   }
 }
 @media (max-width: 345px) {

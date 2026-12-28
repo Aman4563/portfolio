@@ -70,4 +70,6 @@ SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.sp
 
 ## License
 
-MIT
+The code is under the MIT licence. The exam answers and grades in `src/demos/ans/ans-data.js` are by Filighera et al.
+(2022), [Short Answer Feedback](https://aclanthology.org/2022.acl-long.587), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file says what was taken and how.

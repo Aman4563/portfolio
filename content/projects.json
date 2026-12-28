@@ -347,67 +347,98 @@
       "faults": []
     },
     {
-      "id": "cha",
-      "title": "Multi-modal chatbot",
+      "id": "ans",
+      "title": "Answer-marking study",
       "look": "dk2",
       "status": "Finished",
-      "text": "Ask about an image, a PDF, a Word file or a CSV table, and the answer streams back as it is written.",
+      "text": "Can a model small enough for a browser mark a short exam answer point by point? The goals were public before a tuned model had marked an answer. None of four models was shown to reach them, so the spoken-answer coach was not built.",
       "facts": [
         {
-          "value": "6",
-          "label": "kinds of file: images, PDF, Word, CSV, JSON and plain text"
+          "value": "1,155",
+          "label": "real answers, graded by people"
+        },
+        {
+          "value": "4",
+          "label": "models tried, two of them tuned on those grades"
+        },
+        {
+          "value": "0",
+          "label": "shown to reach the goals"
         }
       ],
       "links": [
         {
           "text": "View on GitHub",
-          "url": "https://github.com/Aman4563/chatbot"
+          "url": "https://github.com/Aman4563/said-and-heard"
         }
       ],
       "steps": [
         {
-          "name": "Attach",
-          "line": "Type and size checked",
-          "what": "The chat window accepts known file types only, up to 10 MB each.",
-          "why": "A bad file should fail early, with a clear message.",
-          "price": "Some formats are refused."
+          "name": "Graded answers",
+          "line": "1,155, marked by people",
+          "what": "Typed answers to 12 questions on communication networks, openly licensed. 12 more questions were kept for a final test and stay locked.",
+          "why": "Marking has to work when nothing is misheard, before spoken answers make sense.",
+          "price": "No speech was tested, so what mishearing costs is still open."
         },
         {
-          "name": "Read the file",
-          "line": "Text or picture",
-          "what": "PDF, Word, CSV and JSON files become text. Images are passed on as images.",
-          "why": "A model can’t open a file by itself.",
-          "price": "Text inside scanned PDFs is not read."
+          "name": "Marking points",
+          "line": "What an answer can cover",
+          "what": "Each question has a list of points, written by an AI reader from the reference answer and compared with the list of a second reader from the same maker.",
+          "why": "A mark built from points can be checked. A bare score cannot.",
+          "price": "No person has checked the lists, and a correct answer that the reference does not have earns nothing."
         },
         {
-          "name": "Add the history",
-          "line": "The whole chat",
-          "what": "Earlier messages and their files are sent with each new question.",
-          "why": "Follow-up questions need what came before.",
-          "price": "Long chats cost more."
+          "name": "Public goals",
+          "line": "Before any tuned mark",
+          "what": "Agree with people at least 0.10 more than two simple counts do: the number of words, and the words shared with the points. The 95% interval has to stay above zero. The same two AI readers also have to accept 80% of a model’s ticks.",
+          "why": "A goal set after the result can be made to fit it.",
+          "price": "One further attempt was allowed, and no third."
         },
         {
-          "name": "AI model",
-          "line": "Your choice",
-          "what": "The question, history and files go to the model picked in the app.",
-          "why": "Fast and careful models suit different questions.",
-          "price": "Hosted models need an API key."
+          "name": "Tuning",
+          "line": "Whole questions held out",
+          "what": "The last 4 layers of two small models learned from people’s grades, on GitHub’s free machines. Each model marked only questions it had not learned from.",
+          "why": "A mark on a question it has practised says little about the next one.",
+          "price": "18 trained models for each of the two."
         },
         {
-          "name": "Stream",
-          "line": "Piece by piece",
-          "what": "The answer is sent to the browser as it is written.",
-          "why": "Waiting for a full answer feels broken.",
-          "price": "Errors can arrive halfway, so they are handled there too."
+          "name": "Comparison",
+          "line": "Run once per attempt",
+          "what": "When every mark was in, each model was compared with people and with the two counts. 10,000 resamples of questions and answers give the intervals.",
+          "why": "Looking at scores along the way invites changing the rules.",
+          "price": "Only 10 questions could be ranked, so the intervals are wide."
         },
         {
-          "name": "Chat window",
-          "line": "Code and tables",
-          "what": "Shows formatted text and highlighted code, with copy buttons.",
-          "why": "Answers are only useful if they are easy to read."
+          "name": "The outcome",
+          "line": "Not shown, so it stops",
+          "what": "The closest model came 0.089 ahead of the number of words, and its interval includes zero. For every model, the two AI readers accepted fewer than three ticks in four. The coach was not built.",
+          "why": "Someone who practises with a coach has to be able to trust its ticks.",
+          "price": "A test this small could miss a model that really is 0.10 better."
         }
       ],
-      "faults": []
+      "faults": [
+        {
+          "name": "Lower the goal afterwards",
+          "from": 4,
+          "to": 5,
+          "start": "The closest model is 0.089 ahead. A slightly lower goal would let it look like a success.",
+          "end": "Stopped. The goal of 0.10 was public before a tuned model had marked an answer."
+        },
+        {
+          "name": "Mark what it learned from",
+          "from": 3,
+          "to": 4,
+          "start": "A tuned model marks answers to a question it has practised on.",
+          "end": "Not compared. A tuned model marks only questions that it has not learned from."
+        },
+        {
+          "name": "Try until one passes",
+          "from": 4,
+          "to": 5,
+          "start": "Four models have missed. A few more tries might get lucky.",
+          "end": "Stopped. The rule allowed one further attempt, and it is used up."
+        }
+      ]
     }
   ]
 }
