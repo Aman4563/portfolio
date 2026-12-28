@@ -1,5 +1,5 @@
 {
-  "source": "Resume/aman-yadav-resume.pdf as of 2026-12-21",
+  "source": "Resume/aman-yadav-resume.pdf as of 2026-12-28",
   "name": "Aman Yadav",
   "title": "AI Research Engineer",
   "location": "Gurugram, India",
@@ -37,7 +37,7 @@
         { "text": "Built long-horizon software-engineering benchmarks from real merged pull requests: multi-issue tasks with reproducible environments, graded tests and recorded agent trajectories, scored on outcome, process and hard-check gates." },
         { "text": "Contributed to an automation workflow for LLM evaluation pipelines that cut manual effort by 98%, raising throughput and lowering AWS EC2 compute costs.", "metric": "manual" },
         { "text": "Optimised Docker containerisation, cutting image build times by over 50% and speeding up deployments.", "metric": "docker" },
-        { "text": "Built an inference bridge that ran experimental workloads through a flat-rate coding-agent subscription, saving over $100K in token costs.", "metric": "tokens" },
+        { "text": "Built an inference bridge that serves experimental runs and saved over $100K in token costs.", "metric": "tokens" },
         { "text": "Evaluated model configurations (temperature, sampling, reasoning effort) and computed Pass@K; cost–performance analysis found configurations that cut API costs by 30% at the same accuracy.", "metric": "api" },
         { "text": "Designed RL environments and verifiers for RLVR training, with continuous rewards and graders hardened against reward hacking (hidden tests, sandboxed execution)." },
         { "text": "Translated recent research papers into evaluation-harness designs." }
