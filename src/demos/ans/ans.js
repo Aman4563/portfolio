@@ -30,7 +30,7 @@ export function mount(el, { flat } = {}) {
  <div class="a-all"><div class="a-bar"><p class="a-lb">Sorted by</p><div class="a-by" role="group" aria-label="Sorted by">${["People", "Word count", "Tuned model"].map((t, i) => `<button data-by="${i}">${t}</button>`).join("")}</div><p class="a-key"><span>Grade from people: 0%</span><i></i><span>100%</span></p></div>
   <table><thead><tr><th scope="col">Question</th><th scope="col"><span class="vh">Its answers</span></th><th scope="col">Words</th><th scope="col">Model</th></tr></thead><tbody>${TEST.map((q) => `<tr><th scope="row">${q.name}</th><td class="a-st"><canvas role="img"></canvas></td><td>${q.words.toFixed(3)}</td><td>${q.model.toFixed(3)}</td></tr>`).join("")}<tr class="a-mean"><th scope="row">Average</th><td class="a-st"><span>Agreement with people. The two TCP questions count as one.</span></td><td>${MEAN.words}</td><td>${MEAN.model}</td></tr></tbody></table></div>
  <div class="a-ft"><p class="a-say" aria-live="polite"></p><div class="a-bt"><button data-a="next" class="a-main"></button><button data-a="again">Start again</button></div></div>
- <p class="a-src">Real answers, unchanged: <a href="https://aclanthology.org/2022.acl-long.587">Filighera et al., 2022</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The authors do not endorse this page. No model runs here: these are the <a href="https://github.com/Aman4563/said-and-heard/tree/main/eval/marks/51662440922">published marks</a> of nli-xsmall-tuned.</p>
+ <p class="a-src">Real answers, unchanged, from <a href="https://aclanthology.org/2022.acl-long.587">Filighera et al., 2022</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Questions are reworded and grades shown as a share of full marks. The authors do not endorse this page. An AI reader wrote the points, and no person has checked them. No model runs here: these are the <a href="https://github.com/Aman4563/said-and-heard/tree/main/eval/marks/51662440922">published marks</a> of nli-xsmall-tuned.</p>
 </div>`;
   const root = el.firstElementChild,
     $ = (q) => root.querySelector(q),
@@ -53,7 +53,7 @@ export function mount(el, { flat } = {}) {
   function points() {
     const { sel } = kept[s],
       open = sel >= 0;
-    $(".a-pts").innerHTML = open && !narrow() ? found() : `<p class="a-lb">A full answer has: ${SETS[s].rule.toLowerCase()}</p><ul>${SETS[s].points.map((t) => `<li><div><i class="a-d"></i>${t}</div></li>`).join("")}</ul>`;
+    $(".a-pts").innerHTML = open && !narrow() ? found() : `<p class="a-lb">Points to look for: ${SETS[s].rule.toLowerCase()}</p><ul>${SETS[s].points.map((t) => `<li><div><i class="a-d"></i>${t}</div></li>`).join("")}</ul>`;
     $$(".a-list > li").forEach((li, i) => {
       const box = li.querySelector(".a-pts");
       if (open && narrow() && i === sel) {
@@ -159,9 +159,10 @@ export function mount(el, { flat } = {}) {
     $("[data-a=again]").hidden = !order.length;
     $("[data-a=next]").hidden = !over;
     $("[data-a=next]").textContent = s < WHOLE - 1 ? "Next question" : "See the whole test";
-    board();
-    pick();
     words();
+    points();
+    board(); // as tall as the answers beside it, so it comes after everything that moves them
+    pick();
   }
   function press(i) {
     const k = kept[s],

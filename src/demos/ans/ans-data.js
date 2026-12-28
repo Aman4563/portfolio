@@ -1,12 +1,14 @@
 // Real exam answers and what was made of them. Nothing in this file is made up.
 //
 // Answers and grades: Short Answer Feedback, communication networks, by Filighera, Parihar, Steuer, Meuser and Ochs
-// (ACL 2022, https://aclanthology.org/2022.acl-long.587), CC BY 4.0, data revision 9358d6f0. The text is unchanged. A
-// grade is given as a share of the question's highest score. The authors do not endorse this page.
+// (ACL 2022, https://aclanthology.org/2022.acl-long.587), CC BY 4.0, data revision 9358d6f0. The answers are
+// unchanged. The questions are reworded, and a grade is given as a share of the question's highest score. The authors do
+// not endorse this page.
 //
-// Questions, points and marks: https://github.com/Aman4563/said-and-heard, run 51662440922. "words" is the length that was
-// compared, and "mark" is what the tuned model nli-xsmall-tuned gave. "found" lists the points it counted as covered, each
-// with the place of the passage that it went by. All of it comes from the open questions. The locked ones were not read.
+// Wording of the questions, points (written by an AI reader, checked by no person) and marks:
+// https://github.com/Aman4563/said-and-heard, run 51662440922. "words" is the length that was compared, and "mark" is
+// what the tuned model nli-xsmall-tuned gave. "found" lists the points it counted as covered, each with the place of the
+// passage that it went by. All of it comes from the open questions. The locked ones were not read.
 //
 // How the answers were picked, before any mark was looked at: the three ranked questions with the shortest answers (by
 // their median), and for each grade that people gave there, the answer whose ID sorts lowest. They stand in the order of

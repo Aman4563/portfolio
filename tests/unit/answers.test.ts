@@ -129,7 +129,7 @@ describe("the card", () => {
   it("uses only figures its repository gives", () => {
     expect(card.facts.map((f: any) => f.value)).toEqual(["1,155", "4", "0"]);
     // README and docs/results.md, docs/questions.md and docs/method.md of said-and-heard
-    const known = "1,155 12 10 0.10 95% 80% 0.089 0.08 4 18 10,000".split(" ");
+    const known = "1,155 12 10 0.10 95% 80% 0.089 4 18 10,000".split(" ");
     const text = [card.text, ...card.steps.flatMap((s: any) => [s.line, s.what, s.why, s.price]), ...card.faults.flatMap((f: any) => [f.start, f.end])].join(" ");
     for (const n of text.match(/\d[\d,.]*\d%?|\d%?/g) ?? []) expect(known, n).toContain(n);
   });

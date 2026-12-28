@@ -341,7 +341,7 @@ test("nothing jumps while the page is read", async ({ page }) => {
 });
 
 // On a slow connection the later scripts arrive while their sections are being read.
-for (const [width, larger] of [[320, 1], [390, 1], [768, 1], [1440, 1], [390, 1.5]])
+for (const [width, larger] of [[320, 1], [390, 1], [412, 1], [768, 1], [1440, 1], [390, 1.5]])
   test(`scripts that arrive late move nothing, at ${width}${larger > 1 ? " with larger text" : ""}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     let release = () => {};

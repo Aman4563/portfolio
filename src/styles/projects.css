@@ -359,17 +359,17 @@
     min-height: 357px;
   }
 }
-@media (max-width: 450px) {
+@media (max-width: 510px) {
   [data-mini="ans"] {
     min-height: 472px;
   }
 }
-@media (max-width: 410px) {
+@media (max-width: 425px) {
   [data-mini="ans"] {
     min-height: 498px;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 368px) {
   [data-mini="ans"] {
     min-height: 523px;
   }
