@@ -187,10 +187,11 @@ export function mount(el, { flat } = {}) {
   let by = 0,
     frame = 0,
     timer = 0;
+  const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3; // a strip that waits for its turn has a time below 0
   function stripe(r) {
     const n = r.all.length,
       w = r.c.width / n,
-      k = r.t < 1 ? 1 - (1 - r.t) ** 3 : 1;
+      k = ease(r.t);
     r.g.clearRect(0, 0, r.c.width, r.c.height);
     r.all.forEach((a, i) => {
       const x = (r.from[i] + (r.to[i] - r.from[i]) * k) * w,
@@ -207,7 +208,7 @@ export function mount(el, { flat } = {}) {
     rows.forEach((r, i) => {
       const to = [];
       arrange(r.all, n).forEach((a, place) => (to[a] = place));
-      const k = 1 - (1 - r.t) ** 3;
+      const k = ease(r.t);
       r.from = r.to && !now ? r.from.map((f, j) => f + (r.to[j] - f) * k) : to;
       r.to = to;
       r.t = now ? 1 : -i * 0.05;
