@@ -42,4 +42,10 @@ for (const width of [390, 1440]) {
   for (const n of [1, 2, 3]) { await page.waitForTimeout(120); await shot(`9-sort-${n}`); }
   await page.close();
 }
+for (const width of [320, 345, 360, 390, 430, 520, 600, 707, 708, 768, 860]) {
+  const { page, card } = await start(width, "?still");
+  await card.scrollIntoViewIfNeeded(); await page.waitForSelector(".d-ans-mini");
+  console.log("mini over", width, await page.locator(".d-ans-mini").evaluate((e) => e.offsetHeight), "held", await page.locator("#p-ans .vis").evaluate((e) => getComputedStyle(e).minHeight));
+  await page.close();
+}
 await b.close();
