@@ -178,6 +178,7 @@
   display: flex;
   gap: 14px;
   width: 100%;
+  min-height: 76px; /* room for the place under the letter, so that no answer grows when it gets one */
   padding: 11px 16px 12px 12px;
   border-radius: 12px;
   background: #fff;
@@ -474,7 +475,8 @@
   }
   .d-ans .a-c {
     gap: 11px;
-    padding: 11px 13px 12px 10px;
+    padding: 10px 12px 11px 10px;
+    font-size: 15px;
   }
   .d-ans .a-bar .a-lb {
     width: 100%;

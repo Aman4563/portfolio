@@ -139,7 +139,7 @@ export function mount(el, { flat } = {}) {
         A.map((a) => a.grade),
       );
       $(".a-do").innerHTML = `<b>You agree with people on ${same === all ? "all" : `${same} of`} ${all} pairs.</b> Select an answer to see the model’s ticks.`;
-      $(".a-say").innerHTML = `The longest answer here got ${share(longest.grade)} from people, but ${NUMBER[A.length].toLowerCase()} answers prove little. Over all ${of} answers to this question, agreement with people is <b>${q.words.toFixed(3)}</b> for counting words and <b>${q.model.toFixed(3)}</b> for the model. 1 is the same order.`;
+      $(".a-say").innerHTML = `The longest answer here got ${share(longest.grade)} from people. But ${NUMBER[A.length].toLowerCase()} answers prove little: over all ${of} answers to this question, agreement with people is <b>${q.words.toFixed(3)}</b> for counting words and <b>${q.model.toFixed(3)}</b> for the model. 1 is the same order.`;
     } else {
       $(".a-do").innerHTML = `<b>${order.length ? "Now the strongest of the rest." : "Click the strongest answer."}</b>`;
       $(".a-say").textContent = `${NUMBER[A.length]} of the ${of} answers to this question, one for each grade that people gave. An example, not a measurement.`;

@@ -19,7 +19,7 @@ export function mini(el, { flat } = {}) {
     `Lead over counting words in agreement with people. The goal was ${signed(GOAL)}. ${MODELS.map((m) => `${m.name}: ${signed(m.lead)}, 95% interval ${signed(m.low)} to ${signed(m.high)}`).join(". ")}. None reached the goal.`,
   );
   root.innerHTML = `<div aria-hidden="true"><p class="a-q">Does a model beat counting words?</p><p class="a-u">Its lead in agreement with people, with the 95% interval</p>
- <div class="a-pl" style="--z:${at(0)};--g:${at(GOAL)}"><div class="a-ax"><span>Just counting words</span><span>Goal +0.10</span></div>
+ <div class="a-pl" style="--z:${at(0)};--g:${at(GOAL)}"><div class="a-ax"><span>Counting words</span><span>Goal +0.10</span></div>
  ${MODELS.map((m, i) => `<div class="a-r" style="--i:${i};--x:${at(m.lead)};--l:${at(m.low)};--h:${at(m.high)}"><p><span>${m.name}</span><b>${signed(m.lead)}</b></p><div class="a-tr"><i class="a-iv"></i><i class="a-dot"></i></div></div>`).join("")}</div>
  <p class="a-end">All four stop short of the goal.</p></div>`;
   el.append(root);
