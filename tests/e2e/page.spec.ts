@@ -38,7 +38,7 @@ test("the chart reads out its blocks with the arrow keys", async ({ page }) => {
 });
 
 for (const width of [390, 1440])
-  test(`every skill is listed under its area, and 30 open a proof, at ${width}`, async ({ page }) => {
+  test(`every skill is listed under its area, and 31 open a proof, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     const skills = page.locator("#skills");
@@ -47,7 +47,7 @@ for (const width of [390, 1440])
     expect(new Set(await skills.locator(".skill").evaluateAll((l) => l.map((e) => getComputedStyle(e).fontSize))).size, "one size").toBe(1);
     await expect(skills.locator(".pr:visible")).toHaveCount(0); // nothing is open at first
     const opens = skills.locator("button.skill");
-    await expect(opens).toHaveCount(30);
+    await expect(opens).toHaveCount(31);
     for (const b of await opens.all()) {
       await b.click();
       await expect(b).toHaveAttribute("aria-expanded", "true");
