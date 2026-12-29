@@ -5,7 +5,7 @@ export const flat = still || matchMedia("(prefers-reduced-motion: reduce)").matc
 export const byId = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
 export const one = <T extends Element = HTMLElement>(root: ParentNode, q: string): T => root.querySelector<T>(q)!;
 export const all = <T extends Element = HTMLElement>(root: ParentNode, q: string): T[] => [...root.querySelectorAll<T>(q)];
-/** Phones and small tablets: cards stop stacking and the figures sit in the text. */
+/** Phones and small tablets: the figures sit in the text. */
 export const narrow = () => innerWidth <= 860;
 /** Runs f when the width changes. Phones fire resize when the address bar moves; that is not a new width. */
 export function onWidth(f: () => void) {

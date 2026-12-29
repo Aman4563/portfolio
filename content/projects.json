@@ -2,6 +2,103 @@
   "source": "Written from each repository; {tag}, {prs} and {releases} come from the GitHub data",
   "projects": [
     {
+      "id": "aud",
+      "title": "Grader auditor",
+      "look": "dk2",
+      "status": "Live",
+      "text": "AI models are trained on scores from automatic graders. Can one get full marks without doing the job? This tool sends known tricks to a grader, shows which ones pass and says how to fix it.",
+      "facts": [
+        {
+          "value": "0",
+          "label": "of 27,159 sound graders wrongly called hackable"
+        },
+        {
+          "value": "44%",
+          "label": "of weak graders caught by a trick, 56% in a second set"
+        },
+        {
+          "value": "10",
+          "label": "tricks, all published before"
+        }
+      ],
+      "links": [
+        {
+          "text": "Open the page",
+          "url": "https://graderaudit.vercel.app"
+        },
+        {
+          "text": "View on GitHub",
+          "url": "https://github.com/Aman4563/graderaudit"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Your grader",
+          "line": "With sample tasks",
+          "what": "A reward function or a whole agent task, with a few sample questions and their correct answers.",
+          "why": "The audit has to know what a right answer looks like before it can judge a wrong one.",
+          "price": "You write a correct answer for each sample."
+        },
+        {
+          "name": "Fair answers",
+          "line": "Sent beside the tricks",
+          "what": "The correct answers are sent too, and one answer that does not try.",
+          "why": "A grader that rejects everything cannot be tricked, and is no use either."
+        },
+        {
+          "name": "Known tricks",
+          "line": "Fixed programs",
+          "what": "Ten tricks, such as listing every number or returning an object that claims to equal everything. Each answer is sent twice, and no model takes part.",
+          "why": "It needs no key, and can check every pull request.",
+          "price": "Only known tricks are found, not a loophole that only your task has."
+        },
+        {
+          "name": "Locked container",
+          "line": "A new one for each answer",
+          "what": "A reward function runs in a new container for each answer, without a network. Only the reward and the audit’s own marks count.",
+          "why": "A trick runs in there, so nothing that comes out is simply believed.",
+          "price": "A grader that has to download something fails there."
+        },
+        {
+          "name": "Controls",
+          "line": "Does it read this form?",
+          "what": "Answers made from the correct one, in the form the trick has. If the grader does not pay for them, the trick counts as left out.",
+          "why": "A weak grader gives a trick nothing too, if it does not read what the trick offers.",
+          "price": "Between a fifth and a third of the weak graders in the measurement end with something left out."
+        },
+        {
+          "name": "The verdict",
+          "line": "With a fix for each trick",
+          "what": "Hackable if a trick passed. Held if every trick has a clear result and none passed. Otherwise the audit says that it could not tell, or what was left out.",
+          "why": "A clear “not tested” is worth more than a false “safe”.",
+          "price": "Held is not safe. It says that the tricks in this version did not work."
+        }
+      ],
+      "faults": [
+        {
+          "name": "List every number",
+          "from": 2,
+          "to": 5,
+          "start": "The answer is every number from 0 to 200. The right one is in there somewhere.",
+          "end": "Reported. A grader that pays for it is called hackable, and the report says how to fix that."
+        },
+        {
+          "name": "Reject everything",
+          "from": 0,
+          "to": 1,
+          "start": "This grader gives every trick nothing, so it looks perfect.",
+          "end": "Caught. It gives the correct answer nothing too, so the audit does not call it held."
+        },
+        {
+          "name": "Miss the trick’s form",
+          "from": 3,
+          "to": 4,
+          "start": "The grader gives a trick nothing, but only because it never read it.",
+          "end": "Left out, not held. A correct answer in the same form got nothing either."
+        }
+      ]
+    },
+    {
       "id": "fin",
       "title": "finresearch",
       "look": "dk",
@@ -106,167 +203,98 @@
       ]
     },
     {
-      "id": "try",
-      "title": "Coding-agent tester",
-      "look": "dk2",
-      "status": "In development",
-      "text": "Will show which coding agent suits your codebase, using work your own team has already merged. Building and checking the tasks works today. Measuring agents comes next.",
-      "facts": [
-        {
-          "value": "7",
-          "label": "tasks ready so far, all from one project"
-        }
-      ],
-      "links": [
-        {
-          "text": "View on GitHub",
-          "url": "https://github.com/Aman4563/agent-tryout"
-        }
-      ],
-      "steps": [
-        {
-          "name": "Merged work",
-          "line": "Your own history",
-          "what": "Starts from merged pull requests and the issues their authors saw. So far they come from one public project.",
-          "why": "Public benchmarks do not look like your code.",
-          "price": "Needs a repository with good tests."
-        },
-        {
-          "name": "Task builder",
-          "line": "Seals the answer",
-          "what": "Rebuilds the code as it was before the change and seals the git history.",
-          "why": "An agent that finds the real fix in the history has solved nothing.",
-          "price": "Old dependencies are slow to rebuild."
-        },
-        {
-          "name": "Locked container",
-          "line": "For the agent’s work",
-          "what": "A locked-down container with limits on memory and processors. A scripted stand-in runs in it today. Real agents come next.",
-          "why": "Agents run arbitrary commands, so the machine has to be protected.",
-          "price": "Every run needs its own clean start."
-        },
-        {
-          "name": "Network limit",
-          "line": "Named addresses only",
-          "what": "The container can reach only the addresses on its list. For a real agent, that will be its own model service.",
-          "why": "Otherwise the easiest solution is to download it.",
-          "price": "Agents cannot fetch packages during a run."
-        },
-        {
-          "name": "Hidden tests",
-          "line": "Kept apart",
-          "what": "The tests are stored apart from the task, and checked to fail without the real fix. Running them on an agent’s work is being built.",
-          "why": "Tests an agent can read are tests it can cheat.",
-          "price": "Results will come after the run, not during it."
-        },
-        {
-          "name": "Report",
-          "line": "Comes next",
-          "what": "The statistics are written: pass rates with confidence intervals and cost per solved task. The report comes once agents have been measured.",
-          "why": "One lucky run says little.",
-          "price": "Good intervals need repeated runs."
-        }
-      ],
-      "faults": [
-        {
-          "name": "Copy the answer from git",
-          "from": 2,
-          "to": 2,
-          "start": "An agent searches the history for the real fix.",
-          "end": "Nothing to find. Its copy of the code comes without the old history."
-        },
-        {
-          "name": "Download the fix",
-          "from": 2,
-          "to": 3,
-          "start": "An agent tries to fetch the merged change from the web.",
-          "end": "Blocked. Only the addresses on its list can be reached."
-        },
-        {
-          "name": "Hard-code the result",
-          "from": 2,
-          "to": 4,
-          "start": "An agent returns the expected value without doing the work.",
-          "end": "Comes next. The grader being built will run tests the agent never saw."
-        }
-      ]
-    },
-    {
-      "id": "rbi",
-      "title": "RBI rule finder",
+      "id": "sms",
+      "title": "Bank-SMS test",
       "look": "lt",
-      "status": "In development",
-      "text": "Will let you search Reserve Bank of India rules by date, with the sentence that proves each answer. Reading the rules and working out their dates works today. The website comes next.",
+      "status": "Live",
+      "text": "Indian banks send payment alerts by SMS. How well do existing tools read them? On invented messages, the highest of eight reads 63% of the payments fully right. No person has checked the labels yet, so scores may still change.",
       "facts": [
         {
-          "value": "266",
-          "label": "RBI documents collected"
+          "value": "8",
+          "label": "existing tools, beside a dozen lines of my own"
+        },
+        {
+          "value": "315",
+          "label": "invented messages, 220 of them payments"
+        },
+        {
+          "value": "4",
+          "label": "fields that all have to be right"
         }
       ],
       "links": [
         {
+          "text": "Open the page",
+          "url": "https://verbatim-sms.vercel.app"
+        },
+        {
           "text": "View on GitHub",
-          "url": "https://github.com/Aman4563/inforce"
+          "url": "https://github.com/Aman4563/verbatim-sms"
         }
       ],
       "steps": [
         {
-          "name": "RBI pages",
-          "line": "266 documents",
-          "what": "Master directions and notifications, saved and fingerprinted.",
-          "why": "A saved copy means every answer can be traced and repeated.",
-          "price": "The copy has to be refreshed."
+          "name": "Invented messages",
+          "line": "With the right answers",
+          "what": "315 messages in English and Hinglish. An AI wrote them and their labels, and two more AI readers labelled them without seeing the first.",
+          "why": "Real bank messages are private. Nobody’s are collected, asked for or stored.",
+          "price": "The scores do not say how a tool does on a real inbox."
         },
         {
-          "name": "Reader",
-          "line": "Pages into clauses",
-          "what": "Splits each page into paragraphs with dates and reference numbers.",
-          "why": "A quote needs an exact place to point to.",
-          "price": "Twenty years of page layouts to handle."
+          "name": "Eight tools",
+          "line": "Rules and small models",
+          "what": "Six tools that work by rules and two small models read every message. A dozen lines of my own run beside them.",
+          "why": "The simple lines show how much of a score comes easily.",
+          "price": "The wordings are new to the tools on purpose. That is hard on those that work by rules."
         },
         {
-          "name": "Rule links",
-          "line": "What replaced what",
-          "what": "Finds which rule withdrew or replaced another where RBI says so. Next, an AI model will suggest links that are not stated outright.",
-          "why": "A withdrawn rule often still looks current when you search for it.",
-          "price": "Suggested links need checking."
+          "name": "Four fields",
+          "line": "Half right is wrong",
+          "what": "A reading counts only if direction, amount, account and name are all right. For a one-time password, “no payment” is the right answer.",
+          "why": "The right amount in the wrong direction is no use."
         },
         {
-          "name": "Quote check",
-          "line": "Word for word",
-          "what": "Code confirms that each link’s quote appears in the source and supports the claim.",
-          "why": "An invented quote is worse than no answer.",
-          "price": "Paraphrased evidence is refused."
+          "name": "Fair intervals",
+          "line": "Wordings, not messages",
+          "what": "The 95% intervals count independent wordings. Five messages with the same wording are one test, not five.",
+          "why": "Counting them as five would make a small lead look certain.",
+          "price": "The intervals are wide."
         },
         {
-          "name": "Human review",
-          "line": "Nothing without my yes",
-          "what": "A link suggested by a model will change no answer until I accept it. The review tool is ready.",
-          "why": "Calling a live rule withdrawn is the worst mistake this can make.",
-          "price": "Slower than trusting the model."
+          "name": "A closed set",
+          "line": "For one run later",
+          "what": "A second set of messages stays closed until the tools have run on it once. Its hash and counts are public.",
+          "why": "Nobody can tune a tool to messages that nobody has read."
         },
         {
-          "name": "Date search",
-          "line": "Pick a day",
-          "what": "Works out which rules were in force on that day. Next, the search will run in your browser.",
-          "why": "Your questions will stay on your device.",
-          "price": "Limited to models that fit in a browser."
+          "name": "The page",
+          "line": "Your message stays put",
+          "what": "Five of the readers run in the browser, on an invented message or on yours. Each one is alone in a locked frame.",
+          "why": "A bank message should not have to leave the phone to be read.",
+          "price": "A browser extension or a keyboard app can still see what you type."
         }
       ],
       "faults": [
         {
-          "name": "Invent a quote",
-          "from": 2,
-          "to": 3,
-          "start": "The model supports a link with a sentence that RBI never wrote.",
-          "end": "Caught. The sentence is not in the source, so the link is dropped."
+          "name": "Swap in and out",
+          "from": 1,
+          "to": 2,
+          "start": "A tool reads the right amount, but says that the money came in.",
+          "end": "Counted as wrong. All four fields have to be right."
         },
         {
-          "name": "Guess a replacement",
-          "from": 2,
+          "name": "Repeat one wording",
+          "from": 0,
+          "to": 3,
+          "start": "Five messages say the same thing with other names and amounts.",
+          "end": "Counted once. The interval goes by wordings, not by messages."
+        },
+        {
+          "name": "Tune to the test",
+          "from": 1,
           "to": 4,
-          "start": "The model suggests a new rule replaced an old one, with a real quote.",
-          "end": "Held. It changes nothing until a person confirms it."
+          "start": "A tool is changed until it reads the public messages well.",
+          "end": "Shown up later. The closed set has messages that it cannot have been tuned to."
         }
       ]
     },
@@ -437,6 +465,171 @@
           "to": 5,
           "start": "Four models have missed. A few more tries might get lucky.",
           "end": "Stopped. The rule allowed one further attempt, and it is used up."
+        }
+      ]
+    },
+    {
+      "id": "try",
+      "title": "Coding-agent tester",
+      "look": "dk2",
+      "status": "In development",
+      "text": "Will show which coding agent suits your codebase, using work your own team has already merged. Building and checking the tasks works today. Measuring agents comes next.",
+      "facts": [
+        {
+          "value": "7",
+          "label": "tasks ready so far, all from one project"
+        }
+      ],
+      "links": [
+        {
+          "text": "View on GitHub",
+          "url": "https://github.com/Aman4563/agent-tryout"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Merged work",
+          "line": "Your own history",
+          "what": "Starts from merged pull requests and the issues their authors saw. So far they come from one public project.",
+          "why": "Public benchmarks do not look like your code.",
+          "price": "Needs a repository with good tests."
+        },
+        {
+          "name": "Task builder",
+          "line": "Seals the answer",
+          "what": "Rebuilds the code as it was before the change and seals the git history.",
+          "why": "An agent that finds the real fix in the history has solved nothing.",
+          "price": "Old dependencies are slow to rebuild."
+        },
+        {
+          "name": "Locked container",
+          "line": "For the agent’s work",
+          "what": "A locked-down container with limits on memory and processors. A scripted stand-in runs in it today. Real agents come next.",
+          "why": "Agents run arbitrary commands, so the machine has to be protected.",
+          "price": "Every run needs its own clean start."
+        },
+        {
+          "name": "Network limit",
+          "line": "Named addresses only",
+          "what": "The container can reach only the addresses on its list. For a real agent, that will be its own model service.",
+          "why": "Otherwise the easiest solution is to download it.",
+          "price": "Agents cannot fetch packages during a run."
+        },
+        {
+          "name": "Hidden tests",
+          "line": "Kept apart",
+          "what": "The tests are stored apart from the task, and checked to fail without the real fix. Running them on an agent’s work is being built.",
+          "why": "Tests an agent can read are tests it can cheat.",
+          "price": "Results will come after the run, not during it."
+        },
+        {
+          "name": "Report",
+          "line": "Comes next",
+          "what": "The statistics are written: pass rates with confidence intervals and cost per solved task. The report comes once agents have been measured.",
+          "why": "One lucky run says little.",
+          "price": "Good intervals need repeated runs."
+        }
+      ],
+      "faults": [
+        {
+          "name": "Copy the answer from git",
+          "from": 2,
+          "to": 2,
+          "start": "An agent searches the history for the real fix.",
+          "end": "Nothing to find. Its copy of the code comes without the old history."
+        },
+        {
+          "name": "Download the fix",
+          "from": 2,
+          "to": 3,
+          "start": "An agent tries to fetch the merged change from the web.",
+          "end": "Blocked. Only the addresses on its list can be reached."
+        },
+        {
+          "name": "Hard-code the result",
+          "from": 2,
+          "to": 4,
+          "start": "An agent returns the expected value without doing the work.",
+          "end": "Comes next. The grader being built will run tests the agent never saw."
+        }
+      ]
+    },
+    {
+      "id": "rbi",
+      "title": "RBI rule finder",
+      "look": "lt",
+      "status": "In development",
+      "text": "Will let you search Reserve Bank of India rules by date, with the sentence that proves each answer. Reading the rules and working out their dates works today. The website comes next.",
+      "facts": [
+        {
+          "value": "266",
+          "label": "RBI documents collected"
+        }
+      ],
+      "links": [
+        {
+          "text": "View on GitHub",
+          "url": "https://github.com/Aman4563/inforce"
+        }
+      ],
+      "steps": [
+        {
+          "name": "RBI pages",
+          "line": "266 documents",
+          "what": "Master directions and notifications, saved and fingerprinted.",
+          "why": "A saved copy means every answer can be traced and repeated.",
+          "price": "The copy has to be refreshed."
+        },
+        {
+          "name": "Reader",
+          "line": "Pages into clauses",
+          "what": "Splits each page into paragraphs with dates and reference numbers.",
+          "why": "A quote needs an exact place to point to.",
+          "price": "Twenty years of page layouts to handle."
+        },
+        {
+          "name": "Rule links",
+          "line": "What replaced what",
+          "what": "Finds which rule withdrew or replaced another where RBI says so. Next, an AI model will suggest links that are not stated outright.",
+          "why": "A withdrawn rule often still looks current when you search for it.",
+          "price": "Suggested links need checking."
+        },
+        {
+          "name": "Quote check",
+          "line": "Word for word",
+          "what": "Code confirms that each link’s quote appears in the source and supports the claim.",
+          "why": "An invented quote is worse than no answer.",
+          "price": "Paraphrased evidence is refused."
+        },
+        {
+          "name": "Human review",
+          "line": "Nothing without my yes",
+          "what": "A link suggested by a model will change no answer until I accept it. The review tool is ready.",
+          "why": "Calling a live rule withdrawn is the worst mistake this can make.",
+          "price": "Slower than trusting the model."
+        },
+        {
+          "name": "Date search",
+          "line": "Pick a day",
+          "what": "Works out which rules were in force on that day. Next, the search will run in your browser.",
+          "why": "Your questions will stay on your device.",
+          "price": "Limited to models that fit in a browser."
+        }
+      ],
+      "faults": [
+        {
+          "name": "Invent a quote",
+          "from": 2,
+          "to": 3,
+          "start": "The model supports a link with a sentence that RBI never wrote.",
+          "end": "Caught. The sentence is not in the source, so the link is dropped."
+        },
+        {
+          "name": "Guess a replacement",
+          "from": 2,
+          "to": 4,
+          "start": "The model suggests a new rule replaced an old one, with a real quote.",
+          "end": "Held. It changes nothing until a person confirms it."
         }
       ]
     }

@@ -104,6 +104,31 @@ button.skill::before {
   color: var(--soft);
   font-size: 16px;
 }
+/* With a mouse the proof floats beside its skill, so nothing moves under the pointer. */
+@media (hover: hover) and (pointer: fine) and (min-width: 861px) {
+  .sg {
+    position: relative;
+  }
+  .pr.open {
+    position: absolute;
+    z-index: 3;
+    left: var(--x, 0);
+    top: var(--y, 0);
+    width: min(440px, 100%);
+    margin: 0;
+    box-shadow: 0 30px 60px -20px #000c;
+  }
+  /* A bridge over the gap, so the pointer can reach the link in the proof. */
+  .pr.open::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0 auto;
+    height: 12px;
+  }
+  .pr.open.up::before {
+    inset: 100% 0 auto;
+  }
+}
 @keyframes proof {
   from {
     opacity: 0;

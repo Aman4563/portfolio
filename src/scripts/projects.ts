@@ -1,5 +1,5 @@
-// The project cards: tabs, recordings, the small Overview loops and the demos. Every demo is its own file, fetched when
-// its tab is opened, hovered or focused.
+// The project cards: which one is shown, its tabs, recordings, the small Overview loops and the demos. Every demo is its
+// own file, fetched when its tab is opened, hovered or focused. No card changes by itself: somebody may be using it.
 import { all, flat, one, query } from "./env.ts";
 import { near } from "./view.ts";
 
@@ -8,6 +8,8 @@ type Demo = { mount(el: HTMLElement, o: Options): void };
 type Mini = { mini(el: HTMLElement, o: Options): void };
 
 const DEMOS: Record<string, () => Promise<Demo>> = {
+  aud: () => import("../demos/aud/aud.js"),
+  sms: () => import("../demos/sms/sms.js"),
   fin: () => import("../demos/fin/fin.js"),
   try: () => import("../demos/try/try.js"),
   rbi: () => import("../demos/rbi/rbi.js"),
@@ -15,6 +17,8 @@ const DEMOS: Record<string, () => Promise<Demo>> = {
   ans: () => import("../demos/ans/ans.js"),
 };
 const MINIS: Record<string, () => Promise<Mini>> = {
+  aud: () => import("../demos/aud/mini.js"),
+  sms: () => import("../demos/sms/mini.js"),
   try: () => import("../demos/try/mini.js"),
   rbi: () => import("../demos/rbi/mini.js"),
   ans: () => import("../demos/ans/mini.js"),
@@ -107,8 +111,12 @@ function card(root: HTMLElement) {
       tabs[next].focus();
     }),
   );
-  const v = Number(query.get("v") ?? 0);
-  if (v === 1 || v === 2) show(v);
+  /** `?v=2` opens every card at its third tab. A demo measures its place, so this waits until the card is shown. */
+  let v = Number(query.get("v") ?? 0);
+  return () => {
+    if (v === 1 || v === 2) show(v);
+    v = 0;
+  };
 }
 
 function recording(v: HTMLVideoElement) {
@@ -116,49 +124,62 @@ function recording(v: HTMLVideoElement) {
   new IntersectionObserver((e) => (e.at(-1)!.isIntersecting ? void v.play().catch(() => {}) : v.pause()), { threshold: 0.3 }).observe(v);
 }
 
-/** Keeps the end of a tall card within reach, and moves the page when the keyboard enters a covered part of a card. */
-function reachable(cards: HTMLElement[]) {
-  const sizes = new ResizeObserver((entries) => {
-    for (const e of entries) (e.target as HTMLElement).style.setProperty("--h", `${(e.target as HTMLElement).offsetHeight}px`);
-  });
+/** The names above the cards. One card is shown at a time, and links to a card anywhere on the page show it first. */
+function choose(section: HTMLElement, cards: HTMLElement[]) {
+  const opened = cards.map(card);
+  const tabs = all<HTMLButtonElement>(section, "[data-p]");
+  let at = 0;
+  const pick = (n: number) => {
+    const back = n < at;
+    at = n;
+    tabs.forEach((t, i) => {
+      t.setAttribute("aria-selected", String(i === n));
+      t.tabIndex = i === n ? 0 : -1;
+    });
+    cards.forEach((c, i) => c.classList.toggle("now", i === n));
+    cards[n].style.setProperty("--from", back ? "-1" : "1");
+    opened[n]();
+  };
+  /** Shows the card that an address like "#p-sms" names. */
+  const named = (hash: string) => {
+    const n = cards.findIndex((c) => `#${c.id}` === hash);
+    if (n < 0) return false;
+    if (n !== at) pick(n);
+    return true;
+  };
+  section.classList.add("one");
   cards.forEach((c, i) => {
-    sizes.observe(c);
-    const next = cards[i + 1];
-    if (!next) return;
-    c.addEventListener("focusin", (e) => {
-      const el = e.target as HTMLElement;
-      if (innerWidth <= 860 || !el.matches(":focus-visible")) return;
-      const hidden = el.getBoundingClientRect().bottom + 16 - next.getBoundingClientRect().top;
-      if (hidden > 0) scrollBy(0, -hidden);
+    c.setAttribute("role", "tabpanel");
+    c.setAttribute("aria-labelledby", tabs[i].id);
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => pick(i));
+    const early = () => void MINIS[t.dataset.p!]?.().catch(() => {});
+    t.addEventListener("pointerenter", early, { once: true });
+    t.addEventListener("focus", early, { once: true });
+    t.addEventListener("keydown", (e) => {
+      const last = tabs.length - 1;
+      const to = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i ? i - 1 : last, Home: 0, End: last }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      pick(to);
+      tabs[to].focus();
     });
   });
+  one(section, ".next").addEventListener("click", () => {
+    pick((at + 1) % cards.length);
+    tabs[at].focus({ preventScroll: true });
+    one(section, ".pick").scrollIntoView({ behavior: flat ? "auto" : "smooth" });
+  });
+  // Before the page travels to a card, the card has to have a place on it.
+  document.addEventListener("click", (e) => void named((e.target as Element).closest<HTMLAnchorElement>('a[href^="#p-"]')?.hash ?? ""), true);
+  const follow = () => named(location.hash) && cards[at].scrollIntoView();
+  addEventListener("hashchange", follow);
+  if (!follow()) opened[0]();
 }
 
 export function projects(root: HTMLElement) {
-  const cards = all(root, ".card");
-  cards.forEach(card);
+  choose(root.closest<HTMLElement>("section")!, all(root, ".card"));
   if (!flat) all<HTMLVideoElement>(root, "video").forEach(recording);
   for (const el of all(root, "[data-mini]")) near(el, () => void MINIS[el.dataset.mini!]().then((m) => m.mini(el, { flat })).catch(console.error));
-  reachable(cards);
-  if (flat) return;
-
-  // A card sinks back as the next one slides over it.
-  const sink = () => {
-    if (innerWidth <= 860) return cards.forEach((c) => c.style.removeProperty("--k"));
-    const tops = cards.map((c) => c.getBoundingClientRect().top);
-    const heights = cards.map((c) => c.offsetHeight);
-    cards.slice(0, -1).forEach((c, i) => {
-      const k = Math.min(1, Math.max(0, (tops[i] + heights[i] - tops[i + 1]) / (heights[i] * 0.92)));
-      c.style.setProperty("--k", k.toFixed(3));
-    });
-  };
-  let busy = 0;
-  const later = () => {
-    busy ||= requestAnimationFrame(() => {
-      busy = 0;
-      sink();
-    });
-  };
-  addEventListener("scroll", later, { passive: true });
-  addEventListener("resize", later);
 }

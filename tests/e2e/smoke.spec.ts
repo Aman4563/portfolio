@@ -13,7 +13,8 @@ test("the deployed page works", async ({ page }) => {
   expect(r?.headers()["content-security-policy"]).toContain("script-src 'self'");
   await page.waitForSelector("body[data-ready]");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Aman Yadav");
-  await expect(page.locator(".card")).toHaveCount(5);
+  await expect(page.locator(".card")).toHaveCount(7);
+  await page.locator("#k-try").click();
   await page.locator("#t-try-2").click();
   await expect(page.locator("#v-try-2 .d-try")).toBeVisible();
   for (const file of ["/og.png", "/favicon.svg", "/icon-180.png", "/resume/aman-yadav-resume.pdf", "/sitemap-index.xml", "/robots.txt"])

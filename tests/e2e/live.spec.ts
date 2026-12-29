@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import policy from "../../content/policy.json" with { type: "json" };
 import { prUrl, type Snapshot } from "../../src/lib/snapshot.ts";
-import { API, DATA_FILE, data, expect, open, overflow, test } from "./site.ts";
+import { API, DATA_FILE, PROJECTS, arrive, data, expect, open, overflow, test } from "./site.ts";
 
 const DAY = 86_400_000;
 const later = new Date(Date.parse(data.at) + 60_000).toISOString();
@@ -374,7 +374,10 @@ test("newer numbers never write into a demo", async ({ page }) => {
   await serve(page, daily((s) => (s.fin.tag = "v9.9.9")));
   await github(page);
   await open(page, "?still&live&v=2");
-  await expect(page.locator("#v-ans-2 .d-ans")).toBeVisible();
   await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
-  for (const text of await page.locator('.card [role="tabpanel"]').allInnerTexts()) expect(text).not.toContain("GitHub numbers");
+  for (const id of PROJECTS) {
+    await arrive(page, id);
+    await expect(page.locator(`#v-${id}-2 .d-${id}`)).toBeVisible();
+    expect(await page.locator(`#v-${id}-2`).innerText(), id).not.toContain("GitHub numbers");
+  }
 });

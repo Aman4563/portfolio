@@ -51,7 +51,7 @@ describe("provenance", () => {
 
   it("every simulated figure says so near it", () => {
     for (const e of Array.from(parsePage("index.html").querySelectorAll('[data-src="simulation"]')))
-      expect(e.closest(".H, article, section, .wash")?.textContent, e.outerHTML.slice(0, 80)).toMatch(/simulat/i);
+      expect(e.closest(".H, .card, article, section, .wash")?.textContent, e.outerHTML.slice(0, 80)).toMatch(/simulat/i);
   });
 
   it("every data file in content/ names its source", () => {

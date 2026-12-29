@@ -3,6 +3,17 @@ import type { Locator } from "@playwright/test";
 import { PROJECTS, arrive, expect, open, overflow, tab, test, walk } from "./site.ts";
 
 const FIRST: Record<(typeof PROJECTS)[number], (d: Locator) => Promise<void>> = {
+  aud: async (d) => {
+    await d.locator("[data-a=every]").click();
+    await expect(d.locator("[data-a=every] .u-st")).toHaveText("1");
+    await d.locator("[data-v=fooled]").click();
+    await expect(d.locator(".u-end")).toContainText("Right, and the marks prove it.");
+  },
+  sms: async (d) => {
+    await d.getByRole("button", { name: "Money out" }).click();
+    for (const word of ["3352.50", "978", "SAI KRUPA VEGETABLES"]) await d.getByRole("button", { name: word, exact: true }).click();
+    await expect(d.locator(".s-ask")).toContainText("You read it fully right.");
+  },
   fin: async (d) => {
     await d.locator("[data-a=clear]").click();
     await expect(d.locator("[data-n=c]")).toHaveText("0");

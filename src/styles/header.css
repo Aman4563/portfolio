@@ -49,3 +49,22 @@ header a[aria-current] {
     gap: 20px;
   }
 }
+/* Four links and the name in one line of the smallest phone. */
+@media (max-width: 420px) {
+  header .w {
+    gap: 14px;
+  }
+  header a {
+    font-size: 16px;
+  }
+}
+@media (max-width: 350px) {
+  header .w {
+    gap: 11px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  header a {
+    font-size: 15px;
+  }
+}

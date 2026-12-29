@@ -127,7 +127,8 @@ export function travel() {
     if (!el) return;
     v.preventDefault();
     const top = hash === "#hero";
-    const gap = /^#[pr]-/.test(hash) ? 96 : 20; // cards and roles land below the menu
+    // Roles land below the menu, and a project below the menu and the names of the others.
+    const gap = hash.startsWith("#p-") ? 20 + parseFloat(getComputedStyle(el).scrollMarginTop) : hash.startsWith("#r-") ? 96 : 20;
     const y = () => (top ? 0 : Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, el.getBoundingClientRect().top + scrollY - gap)));
     go(y, Math.min(1500, 500 + Math.abs(y() - scrollY) * 0.11));
     if (!hash.startsWith("#r-")) history.replaceState(null, "", top ? location.pathname + location.search : hash);

@@ -59,7 +59,7 @@ export const ProjectsSchema = z.object({
   source: z.string().min(1),
   projects: z.array(
     z.object({
-      id: z.enum(["fin", "try", "rbi", "lum", "ans"]),
+      id: z.enum(["aud", "fin", "sms", "lum", "ans", "try", "rbi"]),
       title: z.string(),
       /** The card's colour class. */
       look: z.enum(["dk", "dk2", "lt", "wm"]),

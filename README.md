@@ -1,6 +1,6 @@
 # Portfolio
 
-Portfolio of Aman Yadav, AI Research Engineer: five projects you can try in the page, and GitHub numbers that keep
+Portfolio of Aman Yadav, AI Research Engineer: seven projects you can try in the page, and GitHub numbers that keep
 themselves up to date. Live at **https://aman-yadav-ai.vercel.app**.
 
 A static site built with Astro and TypeScript, without a UI framework. All text is in the HTML and reads without
@@ -14,7 +14,7 @@ JavaScript. Scripts add the opening scene (plain WebGL), the charts and the demo
 | `src/components/` | One Astro file per section |
 | `src/styles/` | One stylesheet per section; colours and fonts are in `base.css` |
 | `src/scripts/` | One script per section; `live.ts` keeps the GitHub numbers fresh |
-| `src/demos/` | The five demos. Each is its own file, with its own styles, fetched when its tab is opened |
+| `src/demos/` | The seven demos. Each is its own file, with its own styles, fetched when its tab is opened |
 | `src/lib/` | Code shared by the build, the browser and the tests |
 
 Numbers in the demos and in the opening scene that are simulated say so on the page.
@@ -73,3 +73,5 @@ SITE_URL=https://aman-yadav-ai.vercel.app npx playwright test tests/e2e/smoke.sp
 The code is under the MIT licence. The exam answers and grades in `src/demos/ans/ans-data.js` are by Filighera et al.
 (2022), [Short Answer Feedback](https://aclanthology.org/2022.acl-long.587), under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file says what was taken and how.
+The invented messages in `src/demos/sms/sms-data.js` are from [verbatim-sms](https://github.com/Aman4563/verbatim-sms),
+under the same CC BY 4.0.

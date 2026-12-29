@@ -6,8 +6,16 @@
       "name": "Ethara AI"
     },
     {
+      "id": "aud",
+      "name": "Grader auditor"
+    },
+    {
       "id": "fin",
       "name": "finresearch"
+    },
+    {
+      "id": "sms",
+      "name": "Bank-SMS test"
     },
     {
       "id": "rbi",
@@ -30,7 +38,9 @@
           "name": "Evaluation design",
           "used": {
             "eth": "Built evaluation harnesses that benchmark reasoning, planning and tool use on long tasks.",
+            "aud": "Limits fixed before the first measurement, and a second set of graders that was made on its own.",
             "fin": "Every forecast is logged and scored once the real result is known.",
+            "sms": "A reading counts only if all four fields are right, and a second set stays closed.",
             "try": "Statistics for solve rates, cost per solved task and comparing two agents, tested in simulation.",
             "ans": "Goals published before a tuned model marked an answer, whole questions held out, and one comparison per attempt."
           }
@@ -39,6 +49,7 @@
           "name": "Graders that resist cheating",
           "used": {
             "eth": "Hardened graders against reward hacking with hidden tests and sandboxed runs.",
+            "aud": "Sends known tricks to a grader, and correct answers in the same form, so that a low reward means something.",
             "try": "Checks that hidden tests fail without the real fix, and tries an incomplete one on them."
           }
         },
@@ -54,6 +65,7 @@
           "used": {
             "eth": "Compared cost with accuracy across model settings, using Pass@K.",
             "fin": "Brier scores, calibration and pre-registered tests for signals.",
+            "sms": "95% intervals that count independent wordings, not messages.",
             "ans": "95% intervals from 10,000 resamples of questions and answers."
           }
         },
@@ -187,6 +199,7 @@
         {
           "name": "Transformers",
           "used": {
+            "sms": "Ran two small models beside six tools that work by rules.",
             "rbi": "Measured search and language models running inside a browser.",
             "ans": "Compared four small text models at marking exam answers point by point."
           }
@@ -319,6 +332,8 @@
           "name": "Docker and sandboxing",
           "used": {
             "eth": "Cut image build times by more than half.",
+            "aud": "A new container without a network for each answer to a reward function.",
+            "sms": "Tools that could be hostile run in a locked frame, or in a container without a network.",
             "try": "A locked-down container for untrusted agents, tested with a scripted stand-in."
           }
         },
@@ -331,6 +346,7 @@
         {
           "name": "GitHub Actions",
           "used": {
+            "aud": "An action that audits the graders in every pull request.",
             "rbi": "Runs the tests on each change.",
             "try": "Runs unit and container tests on each change.",
             "ans": "Tuned 36 models on free machines whose logs never show how well a model marks."
@@ -375,6 +391,7 @@
           "name": "Python",
           "used": {
             "eth": "Evaluation frameworks and backend services.",
+            "aud": "The command line tool and the audits.",
             "fin": "The whole research engine and its API.",
             "rbi": "Fetching, parsing and the rule graph.",
             "try": "Task building, containers and statistics.",
@@ -385,6 +402,7 @@
           "name": "TypeScript and React",
           "used": {
             "fin": "The Next.js app.",
+            "sms": "The tests of the tools and the page, in TypeScript.",
             "rbi": "The browser speed tests for the search."
           }
         },

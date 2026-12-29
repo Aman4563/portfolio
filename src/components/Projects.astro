@@ -1,6 +1,6 @@
 ---
-// Five project cards. The overview is here; "How it works" and "Try it" are drawn when they are first opened
-// (src/scripts/projects.ts), each from its own file.
+// Seven project cards, one shown at a time and chosen by its name above them. The overview is here; "How it works" and
+// "Try it" are drawn when they are first opened (src/scripts/projects.ts), each from its own file.
 import "../styles/projects.css";
 import "../styles/system.css";
 import { loadGithub, loadProjects } from "../lib/content.ts";
@@ -9,6 +9,8 @@ import type { Snapshot } from "../lib/snapshot.ts";
 const projects = loadProjects();
 const { fin } = loadGithub();
 const TABS = ["Overview", "How it works", "Try it"];
+/** The first word is enough beside a name: "Shipped, {tag}" becomes "Shipped". */
+const brief = (s: string) => s.split(",")[0];
 /** Splits "Shipped, {tag}" so the GitHub figure sits in its own element and can be refreshed. */
 const parts = (s: string) =>
   s.split(/(\{\w+\})/).filter(Boolean).map((t) => {
@@ -19,11 +21,20 @@ const parts = (s: string) =>
 
 <section class="pj" id="projects">
   <div class="w">
-    <div class="top"><h2>Projects</h2><p>Four tools I designed and built, and a study I ran. Each one has a part you can try right here.</p></div>
+    <div class="top"><h2>Projects</h2><p>Five tools I designed and built, and two studies I ran. Each one has a part you can try right here.</p></div>
+    <div class="pick js" role="tablist" aria-label="Projects">
+      {
+        projects.map((p, i) => (
+          <button role="tab" id={`k-${p.id}`} aria-controls={`p-${p.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} data-p={p.id}>
+            <span>{p.title}</span> <small class:list={{ going: /develop/i.test(p.status) }}>{brief(p.status)}</small>
+          </button>
+        ))
+      }
+    </div>
     <div id="pj" data-src="projects">
       {
         projects.map((p, i) => (
-          <article class={`card ${p.look}`} id={`p-${p.id}`} style={`--i:${i}`} aria-labelledby={`h-${p.id}`}>
+          <div class:list={["card", p.look, { now: i === 0 }]} id={`p-${p.id}`}>
             <div class="hd">
               <h3 id={`h-${p.id}`}>{p.title}</h3>
               <span class="stt">{parts(p.status).map((x) => (x.key ? <span data-fin={x.key} data-src="github">{x.text}</span> : x.text))}</span>
@@ -78,9 +89,10 @@ const parts = (s: string) =>
               </div>
             </div>
             <div class="pane lab" role="tabpanel" id={`v-${p.id}-2`} aria-labelledby={`t-${p.id}-2`} hidden />
-          </article>
+          </div>
         ))
       }
     </div>
+    <button class="btn next js" type="button">Next project</button>
   </div>
 </section>
