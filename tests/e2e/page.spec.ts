@@ -252,6 +252,20 @@ test("the page stands without WebGL", async ({ page }) => {
   await open(page);
   await expect(page.locator("#hero")).toHaveClass(/no3d/);
   await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
+  // The small live test takes its place, beside the text and not over it, down to the narrowest wide screen.
+  await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught", { timeout: 20_000 });
+  for (const width of [1440, 1241, 1100, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    const text = await page.locator("#hero .rise").evaluate((e) => Math.max(...[...e.querySelectorAll("h1 span, .lede, .btn")].map((c) => {
+      const r = document.createRange();
+      r.selectNodeContents(c);
+      return r.getBoundingClientRect().right;
+    })));
+    const boxes = await page.locator("#runs .pn").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, right: b.right, bottom: b.bottom })));
+    expect(Math.min(...boxes.map((b) => b.left)), `${width}: beside the text`).toBeGreaterThan(text);
+    expect(Math.max(...boxes.map((b) => b.right)), `${width}: on the page`).toBeLessThanOrEqual(width);
+    expect(Math.max(...boxes.map((b) => b.bottom)), `${width}: whole`).toBeLessThanOrEqual(await page.locator("#hero").evaluate((e) => e.getBoundingClientRect().bottom));
+  }
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
 });

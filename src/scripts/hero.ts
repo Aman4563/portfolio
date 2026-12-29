@@ -1,5 +1,5 @@
 // The top of the page: a cloud of points that rebuilds itself as each of three jobs on wide screens, and a short live
-// test on narrow ones. Each is its own file, fetched only where it is used.
+// test on narrow ones and where there is no WebGL. Each is its own file, fetched only where it is used.
 import { all, byId, flat, query } from "./env.ts";
 
 const TURN = 8600; // ms on each job before the next one
@@ -58,11 +58,19 @@ export async function hero() {
     kick();
   }
   const settle = () => put(forms!.step(0.01, 20));
+  const flatten = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    forms = undefined;
+    root.classList.add("no3d");
+    return mode();
+  };
+  const plain = () => !wide.matches || root.classList.contains("no3d");
 
-  async function mode() {
-    if (!wide.matches) {
+  async function mode(): Promise<void> {
+    if (plain()) {
       run ??= (await import("./live-test.ts")).liveTest(byId("runs"));
-      if (!wide.matches) run.play(0, flat);
+      if (plain()) run.play(0, flat);
       return;
     }
     run?.stop();
@@ -70,10 +78,9 @@ export async function hero() {
       try {
         const m = await import("./forms.ts");
         passed = m.passed;
-        forms = m.forms(scene, { flat, onLost: () => root.classList.add("no3d") });
+        forms = m.forms(scene, { flat, onLost: () => void flatten() });
       } catch {
-        root.classList.add("no3d");
-        return;
+        return flatten();
       }
     }
     forms.size();
