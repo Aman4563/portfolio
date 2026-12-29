@@ -241,6 +241,23 @@ test("the three opening scenes answer to their buttons", async ({ page }) => {
   expect(said.size).toBe(3);
 });
 
+test("graphics lost in the middle of a drag give way to the small test", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await page.mouse.move(1000, 420);
+  await page.mouse.down();
+  await expect(page.locator("#hero")).toHaveClass(/drag/);
+  await page.locator("#scene canvas").evaluate((c) => c.dispatchEvent(new Event("webglcontextlost")));
+  await page.mouse.move(1100, 420, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator("#scene canvas")).toHaveCount(0);
+  await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught", { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test("the page stands without WebGL", async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {

@@ -127,7 +127,7 @@ export async function hero() {
     addEventListener(
       "pointermove",
       (m) => {
-        forms!.spin(m.clientX - x);
+        forms?.spin(m.clientX - x); // the graphics can be lost during a drag
         x = m.clientX;
       },
       { signal },
