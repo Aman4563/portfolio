@@ -241,7 +241,24 @@ test("the three opening scenes answer to their buttons", async ({ page }) => {
   expect(said.size).toBe(3);
 });
 
-test("the page stands without WebGL", async ({ page }) => {
+test("graphics lost in the middle of a drag give way to the small test", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await page.mouse.move(1000, 420);
+  await page.mouse.down();
+  await expect(page.locator("#hero")).toHaveClass(/drag/);
+  await page.locator("#scene canvas").evaluate((c) => c.dispatchEvent(new Event("webglcontextlost")));
+  await page.mouse.move(1100, 420, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator("#scene canvas")).toHaveCount(0);
+  await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught", { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test("the page stands without WebGL", async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
@@ -252,6 +269,21 @@ test("the page stands without WebGL", async ({ page }) => {
   await open(page);
   await expect(page.locator("#hero")).toHaveClass(/no3d/);
   await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
+  // The small live test takes its place, beside the text and not over it, down to the narrowest wide screen.
+  await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught", { timeout: 20_000 });
+  for (const width of [1440, 1241, 1100, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    const text = await page.locator("#hero .rise").evaluate((e) => Math.max(...[...e.querySelectorAll("h1 span, .lede, .btn")].map((c) => {
+      const r = document.createRange();
+      r.selectNodeContents(c);
+      return r.getBoundingClientRect().right;
+    })));
+    const boxes = await page.locator("#runs .pn").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, right: b.right, bottom: b.bottom })));
+    await page.screenshot({ path: info.outputPath(`without-webgl-${width}.png`) }); // the checks keep it, to look at
+    expect(Math.min(...boxes.map((b) => b.left)), `${width}: beside the text`).toBeGreaterThan(text);
+    expect(Math.max(...boxes.map((b) => b.right)), `${width}: on the page`).toBeLessThanOrEqual(width);
+    expect(Math.max(...boxes.map((b) => b.bottom)), `${width}: whole`).toBeLessThanOrEqual(await page.locator("#hero").evaluate((e) => e.getBoundingClientRect().bottom));
+  }
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
 });

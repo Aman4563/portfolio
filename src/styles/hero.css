@@ -298,6 +298,23 @@
   font-variant-numeric: tabular-nums;
   font-size: 42px;
 }
+/* Without WebGL, the test that phones show stands where the points would be. */
+@media (min-width: 900px) {
+  #hero.no3d #runs {
+    display: block;
+    position: absolute;
+    top: clamp(118px, 17vh, 168px);
+    right: 0;
+    width: 600px;
+    margin: 0;
+  }
+}
+@media (min-width: 900px) and (max-width: 1240px) {
+  #hero.no3d #runs {
+    zoom: 0.7;
+    top: 190px;
+  }
+}
 @media (max-width: 1240px) and (min-width: 861px) {
   .H h1 {
     font-size: 64px !important;
