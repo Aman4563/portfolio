@@ -241,7 +241,7 @@ test("the three opening scenes answer to their buttons", async ({ page }) => {
   expect(said.size).toBe(3);
 });
 
-test("the page stands without WebGL", async ({ page }) => {
+test("the page stands without WebGL", async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
@@ -262,6 +262,7 @@ test("the page stands without WebGL", async ({ page }) => {
       return r.getBoundingClientRect().right;
     })));
     const boxes = await page.locator("#runs .pn").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, right: b.right, bottom: b.bottom })));
+    await page.screenshot({ path: info.outputPath(`without-webgl-${width}.png`) }); // the checks keep it, to look at
     expect(Math.min(...boxes.map((b) => b.left)), `${width}: beside the text`).toBeGreaterThan(text);
     expect(Math.max(...boxes.map((b) => b.right)), `${width}: on the page`).toBeLessThanOrEqual(width);
     expect(Math.max(...boxes.map((b) => b.bottom)), `${width}: whole`).toBeLessThanOrEqual(await page.locator("#hero").evaluate((e) => e.getBoundingClientRect().bottom));
