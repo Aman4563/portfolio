@@ -22,8 +22,8 @@ describe("content files", () => {
     expect(role("swe").bullets).toHaveLength(9);
     expect(resume.location).toBe("Gurugram, India");
   });
-  it("has five projects, each with steps, a status and working media", () => {
-    expect(projects.map((p) => p.id)).toEqual(["fin", "try", "rbi", "lum", "ans"]);
+  it("has seven projects, each with steps, a status and working media", () => {
+    expect(projects.map((p) => p.id)).toEqual(["aud", "fin", "sms", "lum", "ans", "try", "rbi"]);
     for (const p of projects) {
       expect(p.steps.length, p.id).toBeGreaterThan(3);
       for (const f of p.faults) {

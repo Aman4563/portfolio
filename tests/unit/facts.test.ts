@@ -32,6 +32,7 @@ describe("projects", () => {
     expect(status("rbi")).toBe("In development");
     expect(status("try")).toBe("In development");
     expect(status("ans")).toBe("Finished");
+    for (const id of ["aud", "sms", "lum"]) expect(status(id), id).toBe("Live");
     expect(status("fin")).toMatch(/^Shipped, v\d+\.\d+\.\d+$/);
   });
   it("in development, claim in the present only what their repositories can do today", () => {
@@ -50,6 +51,13 @@ describe("projects", () => {
     expect(proofs).not.toMatch(/measures|\bgrading\b|repeated runs|failure type/i); // no agent has been measured yet
   });
   it("count what they say they count", () => {
+    expect(facts("aud")).toEqual([
+      ["0", "of 27,159 sound graders wrongly called hackable"],
+      ["44%", "of weak graders caught by a trick, 56% in a second set"],
+      ["10", "tricks, all published before"],
+    ]);
+    expect(facts("sms")).toEqual([["8", "existing tools, beside a dozen lines of my own"], ["315", "invented messages, 220 of them payments"], ["4", "fields that all have to be right"]]);
+    expect(text(page.querySelector("#p-sms .tx > p"))).toMatch(/63% of the payments fully right\. No person has checked the labels yet, so scores may still change\.$/);
     expect(facts("rbi")).toEqual([["266", "RBI documents collected"]]);
     expect(facts("lum")).toEqual([["23", "parts"], ["116", "chapters and workbooks"]]);
     expect(facts("fin")[0][1]).toBe("pull requests merged in this project");

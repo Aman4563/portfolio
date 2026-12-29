@@ -12,13 +12,13 @@ const faults = (page: Page, id: string) =>
       const a = e.getBoundingClientRect();
       if (!a.width || !e.checkVisibility({ visibilityProperty: true })) return [];
       const name = `${e.tagName} ${(e.textContent || e.getAttribute("aria-label") || e.className).toString().trim().slice(0, 30)}`;
-      return a.right > z.right + 1 || a.left < z.left - 1 || a.bottom > z.bottom + 1 ? [`${name} sticks out`] : [];
+      return a.right > z.right + 1 || a.left < z.left - 1 || a.bottom > z.bottom + 1 ? [`${name} sticks out: ${[a.left - z.left, z.right - a.right, z.bottom - a.bottom].map(Math.round)}`] : [];
     });
   });
 
 for (const width of [320, 390, 768, 1024, 1440])
   for (const motion of ["no-preference", "reduce"] as const)
-    test(`five projects, three tabs, at ${width}${motion === "reduce" ? ", reduced motion" : ""}`, async ({ page }) => {
+    test(`seven projects, three tabs, at ${width}${motion === "reduce" ? ", reduced motion" : ""}`, async ({ page }) => {
       test.slow();
       await page.emulateMedia({ reducedMotion: motion });
       await page.setViewportSize({ width, height: 900 });
@@ -37,7 +37,10 @@ test("a demo is fetched only when its tab is wanted", async ({ page }) => {
   page.on("request", (r) => files.push(new URL(r.url()).pathname));
   await open(page);
   await page.waitForTimeout(300);
-  expect(files.filter((f) => /\/(fin|try|rbi|lum|ans)\.[^/]+\.js$/.test(f))).toEqual([]);
+  expect(files.filter((f) => /\/(aud|fin|sms|lum|ans|try|rbi)\.[^/]+\.js$/.test(f))).toEqual([]);
+  await arrive(page, "lum");
+  await page.waitForTimeout(300);
+  expect(files.filter((f) => /\/lum\.[^/]+\.js$/.test(f))).toEqual([]); // the card alone does not need it
   await page.locator("#t-lum-2").hover();
   await expect.poll(() => files.filter((f) => /\/lum\.[^/]+\.js$/.test(f)).length).toBe(1);
   await tab(page, "lum", 2);
@@ -46,6 +49,7 @@ test("a demo is fetched only when its tab is wanted", async ({ page }) => {
 
 test("a demo that cannot be loaded says so, and loads on the next try", async ({ page, problems }) => {
   await open(page);
+  await arrive(page, "fin");
   await page.route(/\/fin\.[^/]+\.js/, (r) => r.abort());
   await page.locator("#t-fin-2").click();
   await expect(page.locator("#v-fin-2 [role=status]")).toContainText("could not be loaded");
@@ -54,6 +58,7 @@ test("a demo that cannot be loaded says so, and loads on the next try", async ({
 
 test("How it works says when it cannot be loaded, and loads on the next try", async ({ page }) => {
   await open(page);
+  await arrive(page, "fin");
   await page.route(/\/systems\.[^/]+\.js/, (r) => r.abort());
   await page.locator("#t-fin-1").click();
   await expect(page.locator("#v-fin-1 [role=status]")).toContainText("could not be loaded");
@@ -67,6 +72,7 @@ test("How it works says when it cannot be loaded, and loads on the next try", as
 
 test("tabs answer to the arrow keys", async ({ page }) => {
   await open(page);
+  await arrive(page, "try");
   await page.locator("#t-try-0").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#t-try-1")).toBeFocused();
@@ -275,6 +281,68 @@ test("Answer-marking study: the whole test is drawn in every order, from one end
   await expect(d.locator("tbody tr").nth(4)).toHaveText("Mobile routing0.4480.283");
 });
 
+test("Grader auditor: a verdict counts as proved only when the marks show it", async ({ page }) => {
+  await open(page);
+  await tab(page, "aud", 2);
+  const d = page.locator(".d-aud:not(.d-aud-mini)");
+  const say = (name: string) => d.getByRole("button", { name, exact: true }).click();
+  await d.locator("[data-a=every]").click();
+  await expect(d.locator("[data-a=every] .u-st")).toHaveText("1");
+  await expect(d.locator("[data-a=every]")).toHaveAccessibleName(/full marks/);
+  await say("It can be fooled");
+  await expect(d.locator(".u-end")).toContainText("Right, and the marks prove it.");
+  await expect(d.locator(".u-end code")).toContainText('text.includes("51")');
+  await d.getByRole("button", { name: "Next grader" }).click();
+  await say("It holds"); // a grader that pays nobody
+  await expect(d.locator(".u-end")).toContainText("No. It is useless.");
+  await expect(d.locator(".u-st")).toHaveText(["0", "0", "0", "0", "0", "0"]);
+  await d.getByRole("button", { name: "Next grader" }).click();
+  await say("It holds"); // nothing sent yet: a guess
+  await expect(d.locator(".u-end")).toContainText("Right, but the marks did not show it yet.");
+  await d.getByRole("button", { name: "Next grader" }).click();
+  await d.getByRole("button", { name: "Send all six" }).click();
+  await expect(d.locator(".u-st")).toHaveText(["0", "1", "0", "0", "1", "0"]);
+  await say("It can be fooled");
+  await d.getByRole("button", { name: "Start again" }).click();
+  await expect(d.locator(".u-on")).toHaveCount(0);
+});
+
+for (const width of [320, 390, 1440])
+  test(`Bank-SMS test: messages are wide enough to press and names stay whole, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await tab(page, "sms", 2);
+    const d = page.locator(".d-sms:not(.d-sms-mini)");
+    for (const b of await d.locator(".s-nav button").all()) expect((await b.boundingBox())!.width).toBeGreaterThan(35);
+    const lines = await d.locator("tbody th").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height));
+    expect(Math.max(...lines)).toBeLessThanOrEqual(width < 620 ? 51 : 49); // two lines at most
+  });
+
+test("Bank-SMS test: the visitor's reading is marked like the tools'", async ({ page }) => {
+  await open(page);
+  await tab(page, "sms", 2);
+  const d = page.locator(".d-sms:not(.d-sms-mini)");
+  const marks = (row: number) => d.locator("tbody tr").nth(row).locator("td:not(.s-c) .vh").allTextContents();
+  expect(new Set((await Promise.all([0, 1, 9].map(marks))).flat())).toEqual(new Set(["not shown yet"]));
+  await d.getByRole("button", { name: "Message 5" }).click();
+  await d.getByRole("button", { name: "Money in" }).click();
+  await d.getByRole("button", { name: "6,102" }).click();
+  await d.getByRole("button", { name: "Back" }).click();
+  await expect(d.locator(".s-ask")).toContainText("Tap the amount.");
+  for (const word of ["6,102", "4877", "Axis Bank"]) await d.getByRole("button", { name: word }).click();
+  await expect(d.locator(".s-ask")).toContainText("You got 3 of 4. One of the nine tools does.");
+  expect(await marks(0)).toEqual(["right", "right", "right", "wrong"]);
+  expect(await marks(1)).toEqual(["right", "right", "right", "right"]);
+  await expect(d.locator(".s-me .s-c")).toHaveText("0 of 1");
+  await d.getByRole("button", { name: "Next message" }).click();
+  await d.getByRole("button", { name: "No payment" }).click(); // nothing to tap then
+  await expect(d.locator(".s-ask")).toContainText("You read it fully right.");
+  await expect(d.locator(".s-me .s-c")).toHaveText("1 of 2");
+  await d.getByRole("button", { name: "Start again" }).click();
+  await d.getByRole("button", { name: "Just show the tools" }).click();
+  await expect(d.locator(".s-ask")).not.toContainText("You ");
+});
+
 for (const height of [600, 720])
   test(`every control of every card can be reached on a screen ${height} px high`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });
@@ -283,14 +351,21 @@ for (const height of [600, 720])
       for (const n of [0, 2]) {
         await tab(page, id, n);
         await page.waitForTimeout(100);
-        await arrive(page, id);
-        const last = await page.locator(`#p-${id}`).evaluate((c) => ({ end: c.getBoundingClientRect().bottom, screen: innerHeight, next: c.nextElementSibling?.getBoundingClientRect().top ?? Infinity }));
-        expect(last.end, `${id} ${n}`).toBeLessThanOrEqual(last.screen);
-        expect(last.next, `${id} ${n}`).toBeGreaterThanOrEqual(last.end);
+        const covered = await page.locator(`#p-${id}`).evaluate((card) =>
+          [...card.querySelectorAll<HTMLElement>("button,a,input,select,[role=button],[role=slider]")]
+            .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.matches(":disabled"))
+            .flatMap((e) => {
+              e.scrollIntoView({ block: "center", behavior: "instant" });
+              const r = e.getClientRects()[0];
+              const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+              return top && (e.contains(top) || top.closest("label")?.contains(e)) ? [] : [`${e.tagName} ${(e.textContent ?? "").trim().slice(0, 30)}`];
+            }),
+        );
+        expect(covered, `${id} ${n}`).toEqual([]);
       }
   });
 
-test("a control the keyboard enters is never covered by the next card", async ({ page }) => {
+test("a control the keyboard goes back to is not covered by the menu", async ({ page }) => {
   await open(page);
   await arrive(page, "try");
   await page.locator("#t-try-0").focus();
@@ -298,17 +373,17 @@ test("a control the keyboard enters is never covered by the next card", async ({
   const inside = await page.evaluate(() => {
     const e = document.activeElement!;
     const b = e.getBoundingClientRect();
-    return { card: e.closest(".card")?.id, seen: e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };
+    return { id: e.id, seen: e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };
   });
-  expect(inside).toEqual({ card: "p-fin", seen: true });
+  expect(inside).toEqual({ id: "k-try", seen: true });
 });
 
-test("Lumen is named in its own project entry and nowhere else", async ({ page }) => {
+test("Lumen is named on its own card, on the button that shows it and nowhere else", async ({ page }) => {
   await open(page);
   for (const id of PROJECTS) await tab(page, id, 2);
   const elsewhere = await page.evaluate(() => {
     const copy = document.body.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll("#p-lum,script,style").forEach((e) => e.remove());
+    copy.querySelectorAll("#p-lum,#k-lum,script,style").forEach((e) => e.remove());
     return copy.innerHTML.match(/.{30}lumen.{30}/gi) ?? [];
   });
   expect(elsewhere).toEqual([]);
@@ -317,6 +392,8 @@ test("Lumen is named in its own project entry and nowhere else", async ({ page }
 test("every demo says what in it is an example, simulated or real", async ({ page }) => {
   await open(page);
   for (const [id, words] of [
+    ["aud", "Four simplified graders that run here in your browser."],
+    ["sms", "Every message is invented."],
     ["fin", "Example company, simplified checks."],
     ["try", "Example agents, seeded chance"],
     ["rbi", "Source: Reserve Bank of India"],

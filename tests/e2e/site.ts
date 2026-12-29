@@ -6,7 +6,7 @@ import type { Snapshot } from "../../src/lib/snapshot.ts";
 
 export { expect };
 export const data = JSON.parse(readFileSync("data/github.json", "utf8")) as Snapshot;
-export const PROJECTS = ["fin", "try", "rbi", "lum", "ans"] as const;
+export const PROJECTS = ["aud", "fin", "sms", "lum", "ans", "try", "rbi"] as const;
 export const DATA_FILE = "https://raw.githubusercontent.com/**";
 export const API = "https://api.github.com/**";
 
@@ -44,19 +44,19 @@ export async function walk(page: Page) {
     scrollTo(0, 0);
   });
 }
-/** Scrolls to where a card has just arrived, before the next one slides over it. */
-export const arrive = (page: Page, id: string) =>
-  page.locator(`#p-${id}`).evaluate((card) => {
-    let y = card.parentElement!.getBoundingClientRect().top + scrollY;
-    for (let e = card.previousElementSibling as HTMLElement | null; e; e = e.previousElementSibling as HTMLElement | null) y += e.offsetHeight + parseFloat(getComputedStyle(e).marginBottom);
-    const top = parseFloat(getComputedStyle(card).top) || 60;
-    scrollTo(0, y - top);
-  });
+/** Chooses a project by its name, as a visitor does, and scrolls to its card. */
+export async function arrive(page: Page, id: string) {
+  const name = page.locator(`#k-${id}`);
+  if ((await name.getAttribute("aria-selected")) !== "true") await name.click();
+  const card = page.locator(`#p-${id}`);
+  await expect(card).toBeVisible();
+  await card.evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+}
 /** Opens a project's tab: 0 Overview, 1 How it works, 2 Try it. Waits for the demo's own file. */
 export async function tab(page: Page, id: string, n: number) {
   await arrive(page, id);
   await page.locator(`#t-${id}-${n}`).click();
   if (n === 2) await expect(page.locator(`#v-${id}-2 .d-${id}`)).toBeVisible();
   if (n === 1) await expect(page.locator(`#v-${id}-1 .nd`).first()).toBeVisible();
-  await arrive(page, id); // the card may have grown
+  await arrive(page, id); // a repeated press may have scrolled, and a demo waits until it is seen
 }

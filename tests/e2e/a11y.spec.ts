@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { PROJECTS, expect, open, tab, test, walk } from "./site.ts";
 
-const violations = async (page: Page) => {
-  const r = await new AxeBuilder({ page }).analyze();
+const violations = async (page: Page, part = "html") => {
+  const r = await new AxeBuilder({ page }).include(part).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`);
 };
 
@@ -14,8 +14,11 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await open(page);
       await walk(page);
-      for (const id of PROJECTS) await tab(page, id, n);
       expect(await violations(page)).toEqual([]);
+      for (const id of PROJECTS) {
+        await tab(page, id, n);
+        expect(await violations(page, "#projects"), id).toEqual([]);
+      }
     });
 
   test(`everything to press is at least 44 px high, at ${width}`, async ({ browser }) => {
@@ -25,8 +28,8 @@ for (const width of [390, 1440]) {
     await page.route(/githubusercontent|api\.github/, (r) => r.abort());
     await open(page);
     await walk(page);
-    for (const n of [0, 1, 2]) {
-      for (const id of PROJECTS) await tab(page, id, n);
+    for (const [id, n] of PROJECTS.flatMap((id) => [0, 1, 2].map((n) => [id, n] as const))) {
+      await tab(page, id, n);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("button,a,select,input:not([type=range]),[role=button]")]
           .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest(".skip,.vh"))
@@ -36,7 +39,7 @@ for (const width of [390, 1440]) {
             return h && h < 43.5 ? [`${e.tagName}.${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}" ${h.toFixed(1)}`] : [];
           }),
       );
-      expect(small, `tab ${n + 1}`).toEqual([]);
+      expect(small, `${id}, tab ${n + 1}`).toEqual([]);
     }
     await context.close();
   });

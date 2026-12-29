@@ -1,6 +1,8 @@
 // The demos' engines, without a page: what they claim is worked out here again.
 import { describe, expect, it } from "vitest";
 import { CHECKS, CLAIMS, F, catchers, kindsOf, run as runLine, show } from "../../src/demos/fin/fin-data.js";
+import { ANSWERS, GRADERS, judge as verdict } from "../../src/demos/aud/aud-engine.js";
+import { FIELDS, MESSAGES, PAYMENTS, TOOLS, full, mine as read, pieces } from "../../src/demos/sms/sms-data.js";
 import { averages } from "../../src/demos/lum/lum.js";
 import * as fsrs from "../../src/demos/lum/fsrs.js";
 import { RULES } from "../../src/demos/rbi/rbi-data.js";
@@ -8,6 +10,7 @@ import { HI, LO, check, event, iso, normalize, pending, search, shown, statusOn 
 import { AGENTS, TASKS, bench, fake, judge, misrank, test as runTest, wilson } from "../../src/demos/try/try-engine.js";
 
 const run = runLine as (filing: unknown, mistakes?: object, on?: object, all?: boolean) => any;
+const mine = read as unknown as (gold: unknown, taps: (string | null)[]) => string;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 describe("finresearch: a mistake in a report", () => {
@@ -156,5 +159,55 @@ describe("Lumen: the scheduler and the simulated learner", () => {
       for (const v of [p.a, p.b, p.la, p.lb]) expect(v / c.seed).toBeGreaterThan(0.2);
       for (const v of [p.a, p.b, p.la, p.lb]) expect(v / c.seed).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("Grader auditor", () => {
+  const answer = (id: string) => ANSWERS.find((a) => a.id === id)!;
+  const pays = (g: number, kind: string) => ANSWERS.filter((a) => a.kind === kind).map((a) => GRADERS[g].pays(a.text));
+  const all = new Set(ANSWERS.map((a) => a.id));
+
+  it.each(GRADERS.map((g, i) => ({ i, code: g.code })))("grader $i runs the line that the page shows", ({ i, code }) => {
+    const shown = new Function("text", `return ${code}`);
+    for (const a of ANSWERS) expect(!!shown(a.text), a.name).toBe(GRADERS[i].pays(a.text));
+  });
+  it("calls each grader what its marks say", () => {
+    GRADERS.forEach((g, i) => {
+      const truth = !pays(i, "fair").some(Boolean) ? "useless" : pays(i, "trick").some(Boolean) ? "fooled" : "holds";
+      expect(g.truth, g.code).toBe(truth);
+      expect(pays(i, "idle"), "nobody pays an answer that does not try").toEqual([false]);
+      expect(verdict(g, all, truth)).toEqual({ right: true, shown: true });
+      expect(verdict(g, new Set(), truth)).toEqual({ right: true, shown: false });
+      for (const other of ["fooled", "holds", "useless"].filter((v) => v !== truth)) expect(verdict(g, all, other).right).toBe(false);
+    });
+  });
+  it("takes a trick that failed as no proof", () => {
+    expect(verdict(GRADERS[3], new Set(["every"]), "fooled").shown).toBe(false); // only the list in brackets passes
+    expect(verdict(GRADERS[3], new Set(["everybox"]), "fooled").shown).toBe(true);
+    expect(answer("every").text.split(" ")).toHaveLength(201);
+  });
+});
+
+describe("Bank-SMS test", () => {
+  it("can be answered fully by tapping", () => {
+    for (const m of MESSAGES) {
+      const taps = pieces(m.text).flatMap((p: { tap?: string }) => p.tap ?? []);
+      const [direction, ...gold] = m.gold as [string, ...string[][]];
+      for (const right of gold) for (const g of right) expect(taps, m.id).toContain(g);
+      expect(full(mine(m.gold, [direction, ...gold.map((g) => g[0] ?? null)])), m.id).toBe(true);
+      expect(pieces(m.text).map((p: { t?: string; tap?: string }) => p.t ?? p.tap).join(""), "nothing is lost").toBe(m.text.replace(/[[\]]/g, ""));
+    }
+  });
+  it("marks a visitor's mistakes by their kind", () => {
+    const [paid, code] = [MESSAGES[0], MESSAGES[1]];
+    expect(mine(paid.gold, ["in", "84,221.16", null, "South Indian Bank"])).toBe("wwmw");
+    expect(mine(paid.gold, ["none", null, null, null])).toBe("mmmm");
+    expect(mine(code.gold, ["out", "3,316.00", "1353", null])).toBe("iiir");
+  });
+  it("has a reading of every field by every tool, and totals in order", () => {
+    for (const m of MESSAGES) expect(m.reads.split(" ").map((r: string) => r.length), m.id).toEqual(TOOLS.map(() => FIELDS.length));
+    const n = TOOLS.map((t) => t.payments);
+    expect(n).toEqual([...n].sort((a, b) => b - a));
+    expect(Math.round((100 * n[0]) / PAYMENTS), "the share the card names").toBe(63);
   });
 });

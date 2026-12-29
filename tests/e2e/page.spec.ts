@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { arrive, data, expect, open, overflow, test, walk } from "./site.ts";
+import { PROJECTS, arrive, data, expect, open, overflow, test, walk } from "./site.ts";
 
 for (const width of [320, 390, 768, 1024, 1440, 1920])
   test(`nothing is wider than the screen at ${width}`, async ({ page }) => {
@@ -48,7 +48,9 @@ for (const width of [390, 1440])
     await expect(skills.locator(".pr:visible")).toHaveCount(0); // nothing is open at first
     const opens = skills.locator("button.skill");
     await expect(opens).toHaveCount(31);
+    const mouse = width > 860;
     for (const b of await opens.all()) {
+      if (mouse) await page.keyboard.press("Escape"); // the one before floats over its neighbours
       await b.click();
       await expect(b).toHaveAttribute("aria-expanded", "true");
       const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
@@ -56,7 +58,7 @@ for (const width of [390, 1440])
       await expect(proof.locator("h4")).toHaveText((await b.innerText()).trim());
       expect(await proof.locator("dd").count()).toBeGreaterThan(0);
     }
-    await expect(skills.locator(".pr:visible")).toHaveCount(await skills.locator(".sg:has(button)").count()); // one at a time in each area
+    await expect(skills.locator(".pr:visible")).toHaveCount(mouse ? 1 : await skills.locator(".sg:has(button)").count()); // one at a time, on a phone in each area
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 
@@ -75,7 +77,118 @@ test("a skill opens and closes by keyboard, and its proof links to the project",
   await expect(b).toBeFocused();
   await page.keyboard.press("Enter");
   await proof.getByRole("link", { name: "finresearch" }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#p-fin")!.getBoundingClientRect().top - 96))).toBeLessThan(40);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector("#p-fin")!.getBoundingClientRect().top - 162))).toBeLessThan(40);
+  await expect(page.locator("#k-fin")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".card:visible")).toHaveCount(1);
+});
+
+test("with a mouse a proof opens beside its skill, and nothing else moves", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.locator("#skills").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  const places = () => page.locator("#skills .skill, #skills h3").evaluateAll((l) => l.map((e) => [e.getBoundingClientRect().x, e.getBoundingClientRect().y]));
+  const before = await places();
+  const seen = page.locator("#skills .pr:visible");
+  const away = () => page.mouse.move(720, 90);
+  for (const name of ["Graders that resist cheating", "Python"]) {
+    const b = page.locator("button.skill", { hasText: name });
+    await b.hover();
+    await expect(seen).toHaveCount(1);
+    await expect(seen.locator("h4")).toHaveText(name);
+    await expect(b).toHaveAttribute("aria-expanded", "true");
+    expect(await places()).toEqual(before);
+    const r = (await seen.boundingBox())!;
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.width).toBeLessThanOrEqual(1440);
+    expect(r.y).toBeGreaterThan(60); // not below the menu
+    expect(r.y + r.height).toBeLessThanOrEqual(900);
+    await seen.getByRole("link").first().hover(); // it can be reached
+    await page.waitForTimeout(400);
+    await expect(seen).toHaveCount(1);
+    await away();
+    await expect(seen).toHaveCount(0);
+  }
+  const b = page.locator("button.skill", { hasText: "OCR" });
+  await b.click(); // kept open
+  await away();
+  await page.waitForTimeout(400);
+  await expect(seen).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(seen).toHaveCount(0);
+  await b.click();
+  await page.locator("#skills h2").click();
+  await expect(seen).toHaveCount(0);
+});
+
+test("on a touch screen a proof opens by a press, under its area", async ({ browser }) => {
+  const context = await browser.newContext({ ...{ viewport: { width: 1024, height: 900 }, hasTouch: true, isMobile: true } });
+  const page = await context.newPage();
+  await page.route(/githubusercontent|api\.github/, (r) => r.abort());
+  await open(page);
+  const b = page.locator("button.skill", { hasText: "OCR" });
+  await b.tap();
+  const proof = page.locator(`#${await b.getAttribute("aria-controls")}`);
+  await expect(proof).toBeVisible();
+  await expect(proof).toHaveCSS("position", "static");
+  await b.tap();
+  await expect(proof).toBeHidden();
+  await context.close();
+});
+
+for (const width of [320, 390, 1440])
+  test(`one project at a time, chosen by its name, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "");
+    const names = page.locator("#projects .pick [role=tab]");
+    const shown = page.locator(".card:visible");
+    await expect(names).toHaveText([/^Grader auditor/, /^finresearch/, /^Bank-SMS test/, /^Lumen AI Notes/, /^Answer-marking study/, /^Coding-agent tester/, /^RBI rule finder/]);
+    for (const n of await names.all()) {
+      await expect(n).toBeVisible(); // all seven, without swiping
+      await n.click();
+      await expect(n).toHaveAttribute("aria-selected", "true");
+      await expect(shown).toHaveCount(1);
+      await expect(shown).toHaveId((await n.getAttribute("aria-controls"))!);
+      await expect(names.and(page.locator('[aria-selected="true"]'))).toHaveCount(1);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    }
+    await page.keyboard.press("ArrowRight"); // round to the first
+    await expect(page.locator("#k-aud")).toBeFocused();
+    await expect(shown).toHaveId("p-aud");
+    await page.keyboard.press("End");
+    await expect(shown).toHaveId("p-rbi");
+    await page.keyboard.press("ArrowLeft");
+    await expect(shown).toHaveId("p-try");
+    await page.keyboard.press("Home");
+    await page.locator("#projects .next").click();
+    await expect(shown).toHaveId("p-fin");
+    await expect(page.locator("#k-fin")).toBeFocused();
+    await expect(page.locator("#k-fin")).toBeInViewport();
+  });
+
+test("nothing can push a card's content sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  for (const id of PROJECTS) {
+    await arrive(page, id);
+    expect(await page.locator(`#p-${id}`).evaluate((e) => ((e.scrollLeft = 500), e.scrollLeft)), id).toBe(0);
+  }
+});
+
+test("no project changes by itself", async ({ page }) => {
+  await open(page, "");
+  await page.locator("#p-aud").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(6000);
+  await expect(page.locator(".card:visible")).toHaveId("p-aud");
+});
+
+test("an address with a project opens that project", async ({ page }) => {
+  await open(page, "#p-ans");
+  const top = (id: string) => page.locator(`#p-${id}`).evaluate((e) => Math.abs(e.getBoundingClientRect().top - 162));
+  await expect(page.locator(".card:visible")).toHaveId("p-ans");
+  await expect.poll(() => top("ans")).toBeLessThan(5);
+  await page.evaluate(() => void (location.hash = "#p-sms"));
+  await expect(page.locator(".card:visible")).toHaveId("p-sms");
+  await expect.poll(() => top("sms")).toBeLessThan(5);
 });
 
 test("the skills fit on one screen at 1440", async ({ page }) => {
@@ -306,11 +419,17 @@ test("with reduced motion nothing runs and no recording plays", async ({ browser
 test("recordings play only while they are seen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "");
+  await page.locator("#k-fin").click();
+  await page.evaluate(() => scrollTo(0, 0));
   const paused = () => page.locator("#p-fin video").evaluate((v: HTMLVideoElement) => v.paused);
-  expect(await paused()).toBe(true);
+  await expect.poll(paused).toBe(true);
   await page.locator("#p-fin").scrollIntoViewIfNeeded();
   await expect.poll(paused).toBe(false);
   await page.locator("footer").scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(true);
+  await page.locator("#p-fin").scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(false);
+  await page.locator("#k-ans").click(); // another project is shown
   await expect.poll(paused).toBe(true);
 });
 
@@ -337,8 +456,9 @@ test("reads in full without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto("/");
-  for (const text of ["finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Answer-marking study", "How I test AI systems", "Medi-Caps University", "datasketch"])
-    await expect(page.getByText(text).first(), text).toBeVisible();
+  for (const text of ["Grader auditor", "Bank-SMS test", "finresearch", "Coding-agent tester", "RBI rule finder", "Lumen AI Notes", "Answer-marking study", "How I test AI systems", "Medi-Caps University", "datasketch"])
+    await expect(page.getByText(text).locator("visible=true").first(), text).toBeVisible();
+  await expect(page.locator(".card:visible")).toHaveCount(7);
   expect((await resultsNow(page)).dots).toEqual([[410, 48], [410, 118.6], [600, 18], [600, 160]]);
   expect((await resultsNow(page)).drawn).toEqual([0, 0, 0, 0]);
   await expect(page.locator("#skills .skill")).toHaveCount(89);
