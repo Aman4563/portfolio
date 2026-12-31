@@ -88,6 +88,9 @@ header a[aria-current] {
     flex-wrap: wrap;
     gap: 0;
   }
+  header a {
+    font-size: 14.5px;
+  }
   .sp {
     display: block;
     flex: 0 0 100%;

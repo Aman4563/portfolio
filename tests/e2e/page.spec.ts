@@ -485,9 +485,10 @@ for (const width of [320, 360, 390, 430, 600, 720, 721, 860, 861, 900, 1024, 144
       expect(b.right, b.name).toBeLessThanOrEqual(width - 8);
     }
     // In reading order, with room between two that stand side by side: the keyboard goes the same way.
+    // 8 px is enough to tell them apart. The other 2 are spare: some systems draw the letters a little wider.
     boxes.slice(1).forEach((b, i) => {
       const before = boxes[i];
-      if (Math.abs(b.top - before.top) < 6) expect(b.left - before.right, `${before.name} and ${b.name}`).toBeGreaterThanOrEqual(8);
+      if (Math.abs(b.top - before.top) < 6) expect(b.left - before.right, `${before.name} and ${b.name}`).toBeGreaterThanOrEqual(10);
       else expect(b.top, `${b.name} on the next line`).toBeGreaterThan(before.top + 40);
     });
     expect(new Set(boxes.map((b) => Math.round(b.top))).size, "lines").toBe(width > 720 ? 1 : 2);
