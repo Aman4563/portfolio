@@ -29,6 +29,14 @@
   margin: 22px 0 26px;
   color: #35415a;
 }
+.H .avl {
+  font-size: 21px;
+  line-height: 1.45;
+  margin: -8px 0 24px;
+}
+.H .avl a {
+  display: inline-block; /* on two lines it is still one place to press */
+}
 .H .btns {
   display: flex;
   gap: 12px;
@@ -39,7 +47,7 @@
 .rise > *:nth-child(2) {
   animation-delay: 0.12s;
 }
-.rise > *:nth-child(3) {
+.rise > *:nth-child(n + 3) {
   animation-delay: 0.22s;
 }
 .jobs {
@@ -416,7 +424,7 @@
   .H h1 {
     font-size: 50px !important;
   }
-  .H .lede {
+  .H :is(.lede, .avl) {
     font-size: 18px;
   }
   .jobs {

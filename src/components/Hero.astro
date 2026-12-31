@@ -1,6 +1,7 @@
 ---
 import "../styles/hero.css";
 import { loadResume } from "../lib/content.ts";
+import { monthYear } from "../lib/format.ts";
 const r = loadResume();
 // The title breaks before its last word, so it stays large.
 const at = r.title.lastIndexOf(" ");
@@ -12,8 +13,9 @@ const at = r.title.lastIndexOf(" ");
     <div class="rise">
       <h1>{r.name}<span>{r.title.slice(0, at)}<br />{r.title.slice(at + 1)}</span></h1>
       <p class="lede">
-        I test what AI agents can really do, and build graders that are hard to cheat. Now at {r.company.name} in {r.location}.
+        I test what AI agents can really do, and build graders that are hard to cheat. At {r.company.name} since {monthYear(r.company.start)}, in {r.location}.
       </p>
+      {r.openToRoles && <p class="avl"><a href="#contact">Open to AI research engineer roles.</a></p>}
       <div class="btns"><a class="btn" href="#projects">See my projects</a><a class="btn o" href={r.resumePdf}>Resume</a></div>
     </div>
     <div class="jobs js" role="group" aria-label="What I do" data-src="simulation">

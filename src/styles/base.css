@@ -94,7 +94,7 @@ html {
   :is(.sw, .seg, .rgx, .byx) button:not([aria-selected="true"], [aria-pressed="true"]):hover {
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
-  :is(.lk, .ofx, .city, .pr) a:not(.btn):hover,
+  :is(.avl, .lk, .ofx, .city, .pr) a:not(.btn):hover,
   .go:hover {
     text-decoration-thickness: 2px;
   }
@@ -226,11 +226,11 @@ h4 {
   }
 }
 /* Room to press: at least 44 px high, without changing how anything looks. */
-:is(header, .lk, .ofx, .city, .pr) a:not(.btn),
+:is(header, .avl, .lk, .ofx, .city, .pr) a:not(.btn),
 :is(.sw, .seg, .lk) button {
   position: relative;
 }
-:is(header, .lk, .ofx, .city, .pr) a:not(.btn)::after,
+:is(header, .avl, .lk, .ofx, .city, .pr) a:not(.btn)::after,
 :is(.sw, .seg, .lk) button::after {
   content: "";
   position: absolute;

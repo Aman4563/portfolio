@@ -366,6 +366,37 @@ test("the email is copied", async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("amanyadavmhow2@gmail.com");
 });
 
+for (const [width, height] of [[390, 844], [320, 640], [1280, 720], [1440, 900]])
+  test(`the first screen says since when, and that I am open to roles, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "");
+    const intro = page.locator("#hero .lede");
+    await expect(intro).toContainText("At Ethara AI since February 2024, in Gurugram, India.");
+    const roles = page.locator("#hero").getByRole("link", { name: "Open to AI research engineer roles.", exact: true });
+    // Without scrolling, whole, under the introduction and over nothing.
+    await expect(intro).toBeInViewport({ ratio: 1 });
+    await expect(roles).toBeInViewport({ ratio: 1 });
+    expect((await roles.boundingBox())!.y).toBeGreaterThanOrEqual((await intro.boundingBox())!.y + (await intro.boundingBox())!.height);
+    expect(await roles.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e; })).toBe(true);
+    await roles.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Need to know if your AI really works?" })).toBeInViewport({ ratio: 1, timeout: 10_000 });
+    await expect(page).toHaveURL(/#contact$/);
+  });
+
+// The introduction and the three jobs share the height of the screen.
+for (const [width, height] of [[900, 760], [1024, 768], [1280, 720], [1440, 900]])
+  test(`the three jobs are whole on the first screen, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    for (const b of await page.locator(".jobs button").all()) {
+      await b.click();
+      const last = page.locator(".jobs button").last();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      expect(await last.evaluate((e) => document.querySelector("#hero")!.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
 test("the three opening scenes answer to their buttons", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
