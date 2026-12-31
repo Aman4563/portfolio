@@ -1,4 +1,5 @@
 // Dates and numbers as the page writes them. Shared by the HTML build and the browser, so both say the same thing.
+import type { Project } from "./schema.ts";
 import { RECENT_FROM, type Period } from "./snapshot.ts";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -15,6 +16,23 @@ export const thousands = (n: number): string => n.toLocaleString("en-US");
 export const plural = (n: number, word: string): string => (n === 1 ? word : `${word}s`);
 /** 980 stays 980 below 950; 2997 becomes "3k", 1520 becomes "1.5k". */
 export const stars = (n: number): string => (n < 950 ? String(n) : `${(n / 1000).toFixed(n < 9950 && Math.round(n / 100) % 10 ? 1 : 0)}k`);
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+/** What the project cards add up to: "Three tools I designed and built, two more in development, and two studies I ran." */
+export function projectsLine(projects: Pick<Project, "kind" | "status">[]): string {
+  const count = (kind: Project["kind"], going: boolean) => projects.filter((p) => p.kind === kind && (p.status === "In development") === going).length;
+  const tools = count("tool", false);
+  const parts = ([
+    [tools, (n) => `${plural(n, "tool")} I designed and built`],
+    [count("tool", true), (n) => `${tools ? "more" : plural(n, "tool")} in development`],
+    [count("study", false), (n) => `${n === 1 ? "study" : "studies"} I ran`],
+    [count("study", true), (n) => `${n === 1 ? "study" : "studies"} in development`],
+  ] satisfies [number, (n: number) => string][])
+    .filter(([n]) => n > 0)
+    .map(([n, words]) => `${WORDS[n]} ${words(n)}`);
+  const text = [...parts.slice(0, -1), `${parts.length > 1 ? "and " : ""}${parts.at(-1)}`].join(", ");
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+}
 
 const sinceSeptember = (p: Period): boolean => p.from === RECENT_FROM;
 export const periodLabel = (key: string, p: Period): string => (key !== "recent" ? key : sinceSeptember(p) ? "Since September" : "Last 12 months");

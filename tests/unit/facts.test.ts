@@ -25,6 +25,11 @@ describe("headline figures", () => {
   });
 });
 
+it("the result on Docker images says no more than the resume", () => {
+  expect(text(page.querySelector("#results .rz2 .bx p"))).toBe("I optimised the containers, which also sped up deployments.");
+  expect(readFileSync("content/resume.json", "utf8")).toMatch(/Optimised Docker containerisation, .* and speeding up deployments\./);
+});
+
 describe("projects", () => {
   const facts = (id: string) => [...page.querySelectorAll(`#p-${id} dl > div`)].map((d) => [text(d.querySelector("dt")), text(d.querySelector("dd"))]);
   const status = (id: string) => text(page.querySelector(`#p-${id} .stt`));
@@ -35,11 +40,14 @@ describe("projects", () => {
     for (const id of ["aud", "sms", "lum"]) expect(status(id), id).toBe("Live");
     expect(status("fin")).toMatch(/^Shipped, v\d+\.\d+\.\d+$/);
   });
+  it("are introduced by what is done and what is not", () => {
+    expect(text(page.querySelector("#projects .top p"))).toBe("Three tools I designed and built, two more in development, and two studies I ran. Each one has a part you can try right here.");
+  });
   it("in development, claim in the present only what their repositories can do today", () => {
     const words = (id: string) => text(page.querySelector(`#p-${id} .tx > p`));
     expect(words("try")).toMatch(/^Will show which coding agent suits your codebase.* works today\. Measuring agents comes next\.$/);
     expect(words("rbi")).toMatch(/^Will let you search .* works today\. The website comes next\.$/);
-    expect(facts("try")).toEqual([["7", "tasks ready so far, all from one project"]]);
+    expect(facts("try")).toEqual([["7", "tasks ready so far, all from one project, 3 of them with weak tests"]]);
     const { projects } = JSON.parse(readFileSync("content/projects.json", "utf8")) as { projects: { id: string; steps: { name: string; what: string }[] }[] };
     const step = (id: string, name: string) => projects.find((p) => p.id === id)!.steps.find((s) => s.name === name)!.what;
     expect(step("try", "Hidden tests")).toContain("is being built");

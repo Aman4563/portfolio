@@ -322,20 +322,8 @@
     gap: 6px;
   }
   .pick button {
-    display: flex;
-    align-items: center;
-    min-height: 46px;
-    padding: 0 12px;
+    padding: 8px 12px 9px;
     font-size: 16px;
-  }
-  /* The dot stays, and its word is still read out. */
-  .pick small {
-    order: -1;
-    width: 15px;
-    overflow: hidden;
-    height: 10px;
-    line-height: 10px;
-    white-space: nowrap;
   }
   .card .hd {
     gap: 12px 16px;
@@ -383,7 +371,7 @@
 }
 @media (max-width: 350px) {
   .pick button {
-    padding: 0 9px;
+    padding: 8px 9px 9px;
     font-size: 15px;
   }
 }

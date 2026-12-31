@@ -63,7 +63,9 @@ export const ProjectsSchema = z.object({
       title: z.string(),
       /** The card's colour class. */
       look: z.enum(["dk", "dk2", "lt", "wm"]),
-      status: z.string(),
+      /** What it is, and how far: the line above the projects counts both, so a new word here has to be one it knows. */
+      kind: z.enum(["tool", "study"]),
+      status: z.enum(["Live", "Shipped, {tag}", "Finished", "In development"]),
       text: z.string(),
       facts: z.array(z.object({ value: z.string(), label: z.string() })),
       links: z.array(z.object({ text: z.string(), url: z.url() })).min(1),

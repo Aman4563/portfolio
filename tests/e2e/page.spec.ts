@@ -165,6 +165,31 @@ for (const width of [320, 390, 1440])
     await expect(page.locator("#k-fin")).toBeInViewport();
   });
 
+for (const width of [320, 390])
+  test(`every project's name shows its status as a word, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const names = await page.locator("#projects .pick [role=tab]").evaluateAll((tabs) =>
+      tabs.map((t) => {
+        const small = t.querySelector("small")!;
+        const text = document.createRange();
+        text.selectNodeContents(small);
+        const [word, box, button] = [text.getBoundingClientRect(), small.getBoundingClientRect(), t.getBoundingClientRect()];
+        const inside = (b: DOMRect) => word.left >= b.left - 0.5 && word.right <= b.right + 0.5 && word.bottom <= b.bottom + 1.5;
+        return { name: t.querySelector("span")!.textContent, status: small.textContent, whole: inside(button) && (getComputedStyle(small).overflow === "visible" || inside(box)) };
+      }),
+    );
+    expect(names).toEqual([
+      { name: "Grader auditor", status: "Live", whole: true },
+      { name: "finresearch", status: "Shipped", whole: true },
+      { name: "Bank-SMS test", status: "Live", whole: true },
+      { name: "Lumen AI Notes", status: "Live", whole: true },
+      { name: "Answer-marking study", status: "Finished", whole: true },
+      { name: "Coding-agent tester", status: "In development", whole: true },
+      { name: "RBI rule finder", status: "In development", whole: true },
+    ]);
+  });
+
 test("nothing can push a card's content sideways", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
