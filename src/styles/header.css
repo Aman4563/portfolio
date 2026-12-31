@@ -60,7 +60,7 @@ header a[aria-current] {
     display: grid;
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
-    gap: 20px 0;
+    gap: 21px 0; /* with 20 px the lower line takes a bit of the upper one's 44 */
     padding-top: 10px;
     padding-bottom: 10px;
   }
@@ -91,7 +91,7 @@ header a[aria-current] {
   .sp {
     display: block;
     flex: 0 0 100%;
-    height: 20px;
+    height: 21px;
     order: 1;
   }
   header a:nth-last-child(-n + 4) {

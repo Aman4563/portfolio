@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { PROJECTS, arrive, data, expect, open, overflow, test, walk } from "./site.ts";
 
 for (const width of [320, 390, 768, 1024, 1440, 1920])
@@ -362,6 +362,17 @@ const arrived = (page: Page, id: string) =>
     }), { timeout: 12_000 })
     .toBe("below the menu");
 
+/** How much of the height around a link belongs to it alone, in quarter pixels: whole ones would hide a line that takes a bit of the next. */
+const ownHeight = (link: Locator) =>
+  link.evaluate((e) => {
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    const mine = (y: number) => document.elementFromPoint((left + right) / 2, y) === e;
+    let [from, to] = [(top + bottom) / 2, (top + bottom) / 2];
+    while (mine(from - 0.25)) from -= 0.25;
+    while (mine(to)) to += 0.25;
+    return to - from;
+  });
+
 test("on a phone every section is one tap away, from anywhere on the page", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
@@ -371,12 +382,7 @@ test("on a phone every section is one tap away, from anywhere on the page", asyn
   for (const [name, id] of [...PLACES, ["Projects", "#projects"], ["How I test", "#research"]] as const) {
     const link = page.locator("header").getByRole("link", { name, exact: true });
     await expect(link).toBeInViewport({ ratio: 1 });
-    // 44 px of the link's own, also where another link is above or below it.
-    const own = await link.evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      return Array.from({ length: 200 }, (_, y) => document.elementFromPoint((r.left + r.right) / 2, y)).filter((x) => x === e).length;
-    });
-    expect(own, `${name}: px of its own, from top to bottom`).toBeGreaterThanOrEqual(44);
+    expect(await ownHeight(link), `${name}: px of its own`).toBeGreaterThanOrEqual(44);
     await link.tap();
     await arrived(page, id);
   }
@@ -421,6 +427,7 @@ for (const width of [320, 360, 390, 430, 600, 720, 721, 860, 861, 900, 1024, 144
       else expect(b.top, `${b.name} on the next line`).toBeGreaterThan(before.top + 40);
     });
     expect(new Set(boxes.map((b) => Math.round(b.top))).size, "lines").toBe(width > 720 ? 1 : 2);
+    for (const link of await links.all()) expect(await ownHeight(link), `${await link.textContent()}: px of its own`).toBeGreaterThanOrEqual(44);
   });
 
 test("Merged fixes is in the wide menu and marked while it is read", async ({ page }) => {
