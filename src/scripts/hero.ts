@@ -1,6 +1,6 @@
 // The top of the page: a cloud of points that rebuilds itself as each of three jobs on wide screens, and a short live
 // test on narrow ones and where there is no WebGL. Each is its own file, fetched only where it is used.
-import { all, byId, flat, query } from "./env.ts";
+import { all, byId, flat, one, query } from "./env.ts";
 
 const TURN = 8600; // ms on each job before the next one
 
@@ -69,7 +69,7 @@ export async function hero() {
 
   async function mode(): Promise<void> {
     if (plain()) {
-      run ??= (await import("./live-test.ts")).liveTest(byId("runs"));
+      run ??= (await import("./live-test.ts")).liveTest(one(byId("runs"), "div"));
       if (plain()) run.play(0, flat);
       return;
     }

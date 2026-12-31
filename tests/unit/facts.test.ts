@@ -67,6 +67,7 @@ describe("projects", () => {
 
 it("every simulated scene and chart is labelled", () => {
   expect(text(page.querySelector("#hero"))).toContain("Simulated. Drag to turn.");
+  expect(text(page.querySelector("#hero #runs"))).toBe("Scripted example. The tests really run.");
   const notes = [...page.querySelectorAll("#research .note")].map(text);
   expect(notes.filter((n) => /simulated/i.test(n))).toEqual([
     "Simulated tasks, from easy to very hard. Each dot is one task.",

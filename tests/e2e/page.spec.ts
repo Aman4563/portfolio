@@ -371,14 +371,17 @@ test("graphics lost in the middle of a drag give way to the small test", async (
   expect(errors).toEqual([]);
 });
 
-test("the page stands without WebGL", async ({ page }, info) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
+const noWebGL = (page: Page) =>
+  page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
       return kind.startsWith("webgl") ? null : get.call(this, kind, ...rest);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
+
+test("the page stands without WebGL", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await noWebGL(page);
   await open(page);
   await expect(page.locator("#hero")).toHaveClass(/no3d/);
   await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
@@ -399,6 +402,71 @@ test("the page stands without WebGL", async ({ page }, info) => {
   }
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
+});
+
+// The small test stands on phones, and on wide screens without WebGL.
+for (const [width, height, webgl] of [[320, 640, true], [360, 740, true], [390, 844, true], [880, 900, true], [900, 800, false], [1000, 800, false], [1280, 720, false], [1440, 900, false]] as const) {
+  const at = `at ${width} x ${height}${webgl ? "" : " without WebGL"}`;
+  const show = async (page: Page) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page);
+    await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught");
+  };
+  test(`the small test says what it is, ${at}`, async ({ page }) => {
+    await show(page);
+    const words = page.getByText("Scripted example. The tests really run.", { exact: true });
+    await expect(words).toBeVisible();
+    if (!webgl) await expect(words).toBeInViewport({ ratio: 1 }); // beside the text, so on the first screen
+    await words.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    const seen = await words.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      const hero = document.querySelector("#hero")!.getBoundingClientRect();
+      const scene = Math.max(...[...document.querySelectorAll("#runs .pn")].map((p) => p.getBoundingClientRect().bottom));
+      const at = document.elementFromPoint(r.left + 20, (r.top + r.bottom) / 2);
+      return { below: r.top - scene, room: hero.bottom - r.bottom, left: r.left, right: innerWidth - r.right, covered: at !== e };
+    });
+    expect(seen.covered, "covered or cut off").toBe(false);
+    expect(seen.below, "below the scene").toBeGreaterThanOrEqual(0);
+    expect(seen.room, "inside the first section").toBeGreaterThanOrEqual(0);
+    expect(Math.min(seen.left, seen.right), "on the screen").toBeGreaterThanOrEqual(0);
+  });
+  test(`the letters of the small test are at least 12 px as drawn, ${at}`, async ({ page }) => {
+    await show(page);
+    // After every scale, zoom and tilt: each text's first letter against the same letter drawn plainly.
+    const small = await page.locator("#runs").evaluate((root) => {
+      const tall = (n: Node, i: number) => {
+        const r = document.createRange();
+        r.setStart(n, i);
+        r.setEnd(n, i + 1);
+        return r.getBoundingClientRect().height;
+      };
+      const out: string[] = [];
+      const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+        const i = n.textContent!.search(/\S/);
+        if (i < 0) continue;
+        const s = getComputedStyle(n.parentElement!);
+        const plain = document.createElement("span");
+        plain.style.cssText = `position:absolute;font:${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        plain.textContent = n.textContent![i];
+        document.body.append(plain);
+        const size = (parseFloat(s.fontSize) * tall(n, i)) / tall(plain.firstChild!, 0);
+        plain.remove();
+        if (size < 12) out.push(`${n.textContent!.trim().slice(0, 24)}: ${size.toFixed(1)}`);
+      }
+      return out;
+    });
+    expect(small).toEqual([]);
+  });
+}
+
+test("the points keep their own label, and the small test's words stay away", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await expect(page.getByText("Simulated. Drag to turn.")).toBeVisible();
+  await expect(page.getByText("Scripted example.")).toBeHidden();
 });
 
 test("with reduced motion nothing runs and no recording plays", async ({ browser }) => {
