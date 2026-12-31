@@ -29,6 +29,17 @@ export const issue = (repo: string, number: number, title: string, day = "2026-0
   html_url: "javascript:alert(1)", // never used: links are built from the repository and number
 });
 
+/** The projects a search for stars asks for, as they stand in its address. */
+export const askedFor = (url: string): string[] => (url.includes("/search/repositories?") ? [...url.matchAll(/repo:([^+&]+)/g)].map((m) => m[1]) : []);
+/** GitHub's answer to a search for stars: what it knows `about` each project asked for. Null is a project it does not find, and a fork is found only when the search wants forks too. */
+export function starSearch(url: string, about: (repo: string) => { fork?: boolean; [field: string]: unknown } | null) {
+  const items = askedFor(url).flatMap((r) => {
+    const found = about(r);
+    return found && (!found.fork || url.includes("fork:true")) ? [{ full_name: r, fork: false, ...found }] : [];
+  });
+  return { total_count: items.length, incomplete_results: false, items };
+}
+
 /** GitHub's calendar answer for a query with from/to, with `count` contributions on every day. */
 export function calendar(query: string, count = 1) {
   const [from, to] = [...query.matchAll(/(?:from|to):"(\d{4}-\d\d-\d\d)T/g)].map((m) => m[1]);

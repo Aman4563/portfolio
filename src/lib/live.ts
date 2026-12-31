@@ -3,8 +3,12 @@ import { fell, listFell, indiaDay, ownerSkipped, parseMerged, parseSnapshot, prU
 
 const API = "https://api.github.com/";
 const LOGIN = "Aman4563";
-/** With the search and the lines of new fixes that makes 25 requests, of the 60 an hour that GitHub allows a visitor. */
-const MAX_REPOS = 20;
+/** GitHub allows a visitor 10 searches a minute: one finds the fixes, and at most this many ask for stars. */
+const MAX_SEARCHES = 6;
+/** The longest text of a search for stars. GitHub's documentation allows 256 characters without counting parts like
+ * repo:a/b; counting them too stays on the safe side. */
+const MAX_QUERY = 240;
+/** Any other request counts towards 60 an hour. Only the lines of new fixes need one each, so a visit makes 11 requests at most. */
 const MAX_LINES = 4;
 
 export interface Live {
@@ -33,8 +37,23 @@ export async function getJson(url: string, accept = "application/json"): Promise
   return r.json();
 }
 
+/** The text of a search for these repositories. Without the last part GitHub leaves out forks. */
+const starQuery = (repos: string[]): string => [...repos.map((r) => `repo:${r}`), "fork:true"].join("+");
+
+/** The repositories in groups that one search each can ask for, in the same order. */
+function searchGroups(repos: string[]): string[][] {
+  const groups: string[][] = [];
+  for (const r of repos) {
+    const last = groups.at(-1);
+    if (last && starQuery([...last, r]).length <= MAX_QUERY) last.push(r);
+    else groups.push([r]);
+  }
+  return groups;
+}
+
 /** Asks the GitHub API for merged fixes and stars. Null when the list itself is missing, limited or
- * malformed. One repository that answers oddly keeps what the page had and does not stop the others. */
+ * malformed. A repository that is missing or answers oddly, or a search for stars that is refused, keeps what the page
+ * had and does not stop the others. */
 export async function fetchLive(base: Snapshot, skip: ReadonlySet<number>, owners: readonly string[] = []): Promise<Live | null> {
   try {
     const api = (path: string) => getJson(API + path, "application/vnd.github+json") as Promise<any>;
@@ -60,11 +79,15 @@ export async function fetchLive(base: Snapshot, skip: ReadonlySet<number>, owner
     // Lines changed never change after a merge, so only the newest fixes the page has not seen are asked for.
     const unknown = merged.filter((m) => m.a === undefined).slice(0, MAX_LINES);
     await Promise.allSettled([
-      ...repos.slice(0, MAX_REPOS).map(async (r) => {
-        const { stargazers_count: n } = await api(`repos/${r}`);
-        if (!Number.isInteger(n) || n < 0 || fell(stars[r] ?? 0, n)) return;
-        stars[r] = n;
-        answered += 1;
+      ...searchGroups(repos).slice(0, MAX_SEARCHES).map(async (group) => {
+        const { items } = await api(`search/repositories?q=${starQuery(group)}&per_page=100`);
+        const found = new Map<string, any>(items.map((i: any) => [String(i?.full_name).toLowerCase(), i?.stargazers_count]));
+        for (const r of group) {
+          const n = found.get(r.toLowerCase());
+          if (!Number.isInteger(n) || n < 0 || fell(stars[r] ?? 0, n)) continue;
+          stars[r] = n;
+          answered += 1;
+        }
       }),
       ...unknown.map(async (m) => {
         const { additions: a, deletions: x } = await api(`repos/${m.r}/pulls/${m.n}`);
