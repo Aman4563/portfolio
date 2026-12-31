@@ -84,7 +84,7 @@ it("every simulated scene and chart is labelled", () => {
 });
 
 it("no fix is claimed as found, only as written and merged", () => {
-  expect(text(page.querySelector("#open .top p"))).toBe("I wrote each fix, and the maintainers merged it.");
+  expect(text(page.querySelector("#open .top p"))).toMatch(/^\d+ fixes merged in \d+ projects\. I wrote each fix, and the maintainers merged it\.$/);
 });
 
 it("the public address is the only one anywhere in the output", () => {

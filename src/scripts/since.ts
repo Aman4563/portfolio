@@ -1,5 +1,6 @@
-// The "Merged since" list: fills it again when newer fixes arrive, and opens the rest behind its button.
-import { FIRST, mergedSince, moreLabel } from "../lib/since.ts";
+// The "More merged fixes" list: fills it again when newer fixes arrive, with their number above the cards, and opens the
+// rest behind its button.
+import { FIRST, fixesLine, mergedSince, moreLabel } from "../lib/since.ts";
 import type { Snapshot } from "../lib/snapshot.ts";
 import { all, byId, one } from "./env.ts";
 
@@ -16,11 +17,13 @@ function label() {
 /** Titles and names are set as text, never as HTML. */
 export function showSince(s: Snapshot): void {
   const cards = all<HTMLAnchorElement>(document, ".ofx a");
-  const rows = mergedSince(s, {
+  const carded = {
     urls: new Set(cards.map((a) => a.href)),
     ids: new Set(cards.map((a) => Number(a.dataset.id))),
     names: new Map(all(document, ".ofx article").map((e) => [e.dataset.repo!, one(e, "h3").textContent!])),
-  });
+  };
+  const rows = mergedSince(s, carded);
+  one(document, "[data-fixes]").textContent = fixesLine(s, carded);
   const blank = one<HTMLTemplateElement>(box, "template").content;
   list.replaceChildren(
     ...rows.map((row) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTitle, mergedSince, moreLabel } from "../../src/lib/since.ts";
+import { cleanTitle, fixesLine, mergedSince, moreLabel } from "../../src/lib/since.ts";
 import type { Merged } from "../../src/lib/snapshot.ts";
 
 describe("titles are cleaned by rule only", () => {
@@ -55,3 +55,17 @@ it("calls a repository what its card calls it", () =>
   expect(mergedSince(data([fix("b/two", 1, "2026-12-20")]), { ...nothing, names: new Map([["b/two", "Second"]]) })[0]).toMatchObject({ name: "Second", where: "b/two, 20 December 2026" }));
 
 it("says how many more there are", () => expect(moreLabel(30)).toBe("Show 26 more"));
+
+describe("the sentence above the fixes", () => {
+  const list = [fix("a/one", 1, "2026-12-20"), fix("a/one", 2, "2026-12-21"), fix("b/two", 1, "2026-12-22", { id: 77 })];
+  const card = (r: string, n: number, id: number) => ({ ids: new Set([id]), urls: new Set([fix(r, n, "2026-12-22").u]), names: new Map([[r, "Card"]]) });
+
+  it("counts fixes and projects, with and without a card", () => {
+    expect(fixesLine(data(list), nothing)).toBe("3 fixes merged in 2 projects.");
+    expect(fixesLine(data(list), card("b/two", 1, 77))).toBe("3 fixes merged in 2 projects.");
+    expect(fixesLine(data([...list, fix("c/three", 1, "2026-12-23")]), card("b/two", 1, 77))).toBe("4 fixes merged in 3 projects.");
+  });
+  it("counts a card once after its repository was renamed", () => expect(fixesLine(data(list), card("b/old-name", 1, 77))).toBe("3 fixes merged in 2 projects."));
+  it("counts a card that the data has lost", () => expect(fixesLine(data(list), card("d/four", 9, 99))).toBe("4 fixes merged in 3 projects."));
+  it("knows one from many", () => expect(fixesLine(data([list[0]]), nothing)).toBe("1 fix merged in 1 project."));
+});
