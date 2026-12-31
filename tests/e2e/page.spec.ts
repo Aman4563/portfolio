@@ -206,6 +206,70 @@ test("no project changes by itself", async ({ page }) => {
   await expect(page.locator(".card:visible")).toHaveId("p-aud");
 });
 
+// "Try it" stands in a card's text, and what it opens starts further up, at the card's tabs.
+for (const [width, height, phone] of [[390, 844, true], [1440, 900, false]] as const)
+  test.describe(`"Try it" in a card's text, at ${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: phone });
+    const go = (page: Page) => page.locator("#v-aud-0 .go");
+    /** Scrolls until e stands y px below the top of the screen. */
+    const put = (e: Locator, y: number) => e.evaluate((e, y) => scrollTo({ top: scrollY + e.getBoundingClientRect().top - y, behavior: "instant" }), y);
+    const press = async (page: Page, by: string) => {
+      if (by === "finger") return go(page).tap();
+      await go(page).evaluate((e) => e.focus({ preventScroll: true }));
+      await page.keyboard.press("Enter");
+    };
+    const focus = (page: Page) =>
+      page.evaluate(() => {
+        const { top, bottom } = document.activeElement!.getBoundingClientRect();
+        return { id: document.activeElement!.id, below: Math.round(top - document.querySelector("header")!.getBoundingClientRect().bottom), room: Math.round(innerHeight - bottom), at: Math.round(scrollY) };
+      });
+    for (const by of ["finger", "keyboard"]) {
+      test(`brings the tabs below the menu when they are out of sight: ${by}`, async ({ page }) => {
+        await open(page, "");
+        await arrive(page, "aud");
+        for (const y of [300, 150]) {
+          await page.locator("#t-aud-0").click();
+          await put(go(page), y);
+          expect((await page.locator("#t-aud-2").boundingBox())!.y, "out of sight before").toBeLessThan(0);
+          await press(page, by);
+          await expect.poll(async () => (await focus(page)).below, `focus below the menu, button at ${y}`).toBeGreaterThanOrEqual(0);
+          await page.waitForTimeout(700); // the way there has ended
+          const now = await focus(page);
+          expect(now.id).toBe("t-aud-2");
+          expect(now.below, "just below the menu").toBeGreaterThanOrEqual(0);
+          expect(now.below, "just below the menu").toBeLessThanOrEqual(30);
+          await expect(page.locator("#v-aud-2 h4").first(), "what the demo asks").toBeInViewport({ ratio: 1 });
+        }
+      });
+      test(`moves nothing when the tabs are in sight: ${by}`, async ({ page }) => {
+        await open(page, "");
+        await arrive(page, "aud");
+        await put(page.locator("#t-aud-0"), 160);
+        await expect(go(page)).toBeInViewport({ ratio: 1 });
+        const { at } = await focus(page);
+        await press(page, by);
+        await expect(page.locator("#v-aud-2 .d-aud")).toBeVisible();
+        await page.waitForTimeout(700);
+        expect(await focus(page)).toMatchObject({ id: "t-aud-2", at });
+      });
+    }
+    test("is there at once with reduced motion, in every card", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "");
+      for (const id of PROJECTS) {
+        await arrive(page, id);
+        await put(page.locator(`#v-${id}-0 .go`), 150);
+        const { top, bottom } = await page.locator(`#v-${id}-0 .go`).evaluate((e) => {
+          (e as HTMLElement).click();
+          const { top, bottom } = document.activeElement!.getBoundingClientRect();
+          return { top, bottom };
+        });
+        expect(top, id).toBeGreaterThanOrEqual(0);
+        expect(bottom, id).toBeLessThanOrEqual(height);
+      }
+    });
+  });
+
 test("an address with a project opens that project", async ({ page }) => {
   await open(page, "#p-ans");
   const top = (id: string) => page.locator(`#p-${id}`).evaluate((e) => Math.abs(e.getBoundingClientRect().top - 162));
