@@ -90,7 +90,7 @@
 .jobs button.on span {
   display: block;
 }
-/* Its text has one size, --t. Every scale below keeps it at 12 px or more as drawn. */
+/* Its text has one size, --t. Every scale below keeps it at 12 px or more as drawn, also at the back of the scene. */
 .stk {
   --t: 18px;
   position: absolute;
@@ -333,6 +333,12 @@
     zoom: 0.7;
     top: 190px;
   }
+  .stk {
+    --t: 20px;
+  }
+  #hero.no3d .pn.t {
+    top: -46px; /* clear of the card in front with these letters */
+  }
   #runs > p {
     font-size: 22px;
   }
@@ -351,12 +357,10 @@
     max-width: 400px;
   }
 }
-@media (min-width: 900px) and (max-height: 800px) {
+/* A low window has less room around the text, and a lower one a smaller title too: all three jobs stay whole. */
+@media (min-width: 900px) and (max-height: 880px) {
   #hero .w {
     padding-top: 88px;
-  }
-  #hero h1 {
-    font-size: 58px;
   }
   #hero .lede {
     margin: 14px 0 18px;
@@ -367,6 +371,16 @@
   .jobs button {
     padding-top: 9px;
     padding-bottom: 9px;
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  #hero h1 {
+    font-size: 58px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1240px) and (max-height: 750px) {
+  .H h1 {
+    font-size: 56px !important;
   }
 }
 @media (max-width: 899px) {
@@ -390,7 +404,7 @@
   }
   #runs {
     display: block;
-    margin-top: 22px;
+    margin-top: 42px; /* the task card starts 20 px higher */
   }
   #runs > div {
     max-width: 600px;

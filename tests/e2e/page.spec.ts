@@ -494,6 +494,31 @@ for (const [width, height] of [[900, 760], [1024, 768], [1280, 720], [1440, 900]
     }
   });
 
+// The height of the first section follows the window, from 720 px on.
+for (const [width, heights] of [
+  [1440, Array.from({ length: 23 }, (_, i) => 700 + 10 * i)],
+  ...[900, 1024, 1240, 1241, 1280, 1512, 1728].map((w) => [w, [700, 720, 760, 800, 801, 820, 840, 860, 861, 880, 881, 900, 920]]),
+] as [number, number[]][])
+  test(`no part of the three jobs is cut off, in windows ${heights[0]} to ${heights.at(-1)} px high, at ${width}`, async ({ page }) => {
+    test.slow(); // the points are drawn again in every window
+    await page.setViewportSize({ width, height: heights[0] });
+    await open(page);
+    const cut: string[] = [];
+    for (const height of heights) {
+      await page.setViewportSize({ width, height });
+      const { room, seen } = await page.evaluate(() => {
+        const bottom = (e: Element) => e.getBoundingClientRect().bottom;
+        const jobs = [...document.querySelectorAll<HTMLElement>(".jobs button")];
+        // Each job opens its own explanation above or in the last one.
+        const room = Math.min(...jobs.map((b) => (b.click(), bottom(document.querySelector("#hero")!) - bottom(jobs.at(-1)!))));
+        return { room, seen: innerHeight - Math.max(...[...document.querySelectorAll("#hero .avl, #hero .btn")].map(bottom)) };
+      });
+      if (room < 0) cut.push(`${height}: the last job by ${Math.round(-room)} px`);
+      if (seen < 0) cut.push(`${height}: the buttons by ${Math.round(-seen)} px`);
+    }
+    expect(cut).toEqual([]);
+  });
+
 test("the three opening scenes answer to their buttons", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
@@ -557,8 +582,52 @@ test("the page stands without WebGL", async ({ page }, info) => {
   await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
 });
 
+/**
+ * The smallest size in which each text of the small test is drawn while its attempt is written and judged. The cards
+ * move, and stand further back while the agent writes. Letter boxes are rounded; the corners of the drawn text are not.
+ */
+async function drawnSizes(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  // Every element with text of its own, and the box it lies in: only a box has a height to compare with its corners.
+  const texts = `(() => {
+    const found = new Map();
+    const all = document.createTreeWalker(document.querySelector("#runs"), NodeFilter.SHOW_TEXT);
+    for (let n = all.nextNode(); n; n = all.nextNode()) {
+      let box = n.parentElement;
+      while (getComputedStyle(box).display === "inline") box = box.parentElement;
+      if (n.textContent.trim()) found.set(n.parentElement, box);
+    }
+    return [...found];
+  })()`;
+  const low: Record<string, number> = {};
+  let writing = 0;
+  for (let judged = false; !judged; ) {
+    judged = (await page.locator("#runs .vd p").textContent()) !== "";
+    // One list for all that is asked below: another look at the page could find the verdict's texts in it too.
+    const { result: list } = await cdp.send("Runtime.evaluate", { expression: texts });
+    const ask = (f: string, i = 0, returnByValue = false) => cdp.send("Runtime.callFunctionOn", { objectId: list.objectId, functionDeclaration: f, arguments: [{ value: i }], returnByValue });
+    const sizes = `function () {
+      return this.map(([e, box]) => {
+        const px = (...names) => names.reduce((sum, n) => sum + parseFloat(getComputedStyle(box)[n]), 0);
+        const inside = px("height") - px("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
+        return { name: (e.parentElement.className + " " + e.localName).trim(), font: parseFloat(getComputedStyle(e).fontSize), inside };
+      });
+    }`;
+    const now = (await ask(sizes, 0, true)).result.value as { name: string; font: number; inside: number }[];
+    if ((await page.locator("#runs .st").textContent()) === "Agent is writing") writing++;
+    for (const [i, { name, font, inside }] of now.entries()) {
+      const box = (await ask("function (i) { return this[i][1]; }", i)).result;
+      const { quads } = await cdp.send("DOM.getContentQuads", { objectId: box.objectId });
+      const [ax, ay, bx, by, cx, cy, dx, dy] = quads[0];
+      const px = (font * Math.min(Math.hypot(dx - ax, dy - ay), Math.hypot(cx - bx, cy - by))) / inside;
+      low[name] = Math.min(low[name] ?? Infinity, Math.floor(px * 100) / 100);
+    }
+  }
+  return { low, writing };
+}
+
 // The small test stands on phones, and on wide screens without WebGL.
-for (const [width, height, webgl] of [[320, 640, true], [360, 740, true], [390, 844, true], [880, 900, true], [900, 800, false], [1000, 800, false], [1280, 720, false], [1440, 900, false]] as const) {
+for (const [width, height, webgl] of [[320, 640, true], [360, 740, true], [390, 844, true], [880, 900, true], [900, 800, false], [1000, 800, false], [1240, 900, false], [1280, 720, false], [1440, 860, false], [1440, 900, false]] as const) {
   const at = `at ${width} x ${height}${webgl ? "" : " without WebGL"}`;
   const show = async (page: Page) => {
     await page.setViewportSize({ width, height });
@@ -584,35 +653,61 @@ for (const [width, height, webgl] of [[320, 640, true], [360, 740, true], [390, 
     expect(seen.room, "inside the first section").toBeGreaterThanOrEqual(0);
     expect(Math.min(seen.left, seen.right), "on the screen").toBeGreaterThanOrEqual(0);
   });
-  test(`the letters of the small test are at least 12 px as drawn, ${at}`, async ({ page }) => {
-    await show(page);
-    // After every scale, zoom and tilt: each text's first letter against the same letter drawn plainly.
-    const small = await page.locator("#runs").evaluate((root) => {
-      const tall = (n: Node, i: number) => {
-        const r = document.createRange();
-        r.setStart(n, i);
-        r.setEnd(n, i + 1);
-        return r.getBoundingClientRect().height;
-      };
-      const out: string[] = [];
-      const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
-        const i = n.textContent!.search(/\S/);
-        if (i < 0) continue;
-        const s = getComputedStyle(n.parentElement!);
-        const plain = document.createElement("span");
-        plain.style.cssText = `position:absolute;font:${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-        plain.textContent = n.textContent![i];
-        document.body.append(plain);
-        const size = (parseFloat(s.fontSize) * tall(n, i)) / tall(plain.firstChild!, 0);
-        plain.remove();
-        if (size < 12) out.push(`${n.textContent!.trim().slice(0, 24)}: ${size.toFixed(1)}`);
-      }
-      return out;
-    });
-    expect(small).toEqual([]);
+  test(`the letters of the small test are at least 12 px as drawn, from writing to verdict, ${at}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page, "");
+    await page.locator("#runs").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    const { low, writing } = await drawnSizes(page);
+    expect(writing, "looks while the agent writes").toBeGreaterThan(2);
+    expect(Object.keys(low).sort()).toEqual(["bar b", "bar span", "gr span", "js p", "pn t b", "pn t p", "span", "vd b", "vd p"]);
+    expect(Object.entries(low).filter(([, px]) => px < 12)).toEqual([]);
   });
 }
+
+for (const [width, height, webgl] of [[320, 640, true], [390, 844, true], [880, 900, true], [900, 800, false], [1280, 720, false], [1440, 900, false]] as const)
+  test(`the card in front covers no word of the task, at ${width} x ${height}${webgl ? "" : " without WebGL"}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page, "");
+    const covered = await page.locator("#runs").evaluate(async (root) => {
+      root.scrollIntoView({ block: "center", behavior: "instant" });
+      const words = root.querySelector(".pn.t p")!;
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      // The card on top at a point. The scene itself has a plane too, which nobody sees.
+      const front = (x: number, y: number) => document.elementsFromPoint(x, y).map((e) => e.closest(".pn")).find(Boolean);
+      const covered = new Set<string>();
+      let judged = false;
+      while (!judged) {
+        judged = !!root.querySelector(".vd p")!.textContent;
+        await new Promise(requestAnimationFrame);
+        // The lower edge of each line, where the letters hang down.
+        for (const [i, r] of [...range.getClientRects()].entries())
+          for (const part of [0.1, 0.5, 0.9])
+            if (front(r.left + r.width * part, r.bottom - 1) !== words.parentElement) covered.add(`line ${i + 1}, ${root.querySelector(".st")!.textContent}`);
+      }
+      return [...covered];
+    });
+    expect(covered).toEqual([]);
+  });
+
+for (const [width, height] of [[320, 640], [390, 844], [880, 900]])
+  test(`the task card keeps its distance from the buttons above it, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "");
+    const least = await page.evaluate(async () => {
+      const top = () => document.querySelector("#runs .pn.t")!.getBoundingClientRect().top;
+      let highest = top();
+      while (!document.querySelector("#runs .vd p")!.textContent) {
+        await new Promise(requestAnimationFrame);
+        highest = Math.min(highest, top());
+      }
+      await Promise.all(document.querySelector("#hero .btns")!.getAnimations().map((a) => a.finished)); // they rise at the start
+      return highest - Math.max(...[...document.querySelectorAll("#hero .btn")].map((b) => b.getBoundingClientRect().bottom));
+    });
+    expect(least).toBeGreaterThanOrEqual(20);
+  });
 
 test("the points keep their own label, and the small test's words stay away", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
