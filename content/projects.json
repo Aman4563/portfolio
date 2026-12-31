@@ -5,6 +5,7 @@
       "id": "aud",
       "title": "Grader auditor",
       "look": "dk2",
+      "kind": "tool",
       "status": "Live",
       "text": "AI models are trained on scores from automatic graders. Can one get full marks without doing the job? This tool sends known tricks to a grader, shows which ones pass and says how to fix it.",
       "facts": [
@@ -102,6 +103,7 @@
       "id": "fin",
       "title": "finresearch",
       "look": "dk",
+      "kind": "tool",
       "status": "Shipped, {tag}",
       "text": "Investment research for Indian markets that runs on your own machine. AI agents write the report. Code checks every figure before it is released.",
       "facts": [
@@ -206,6 +208,7 @@
       "id": "sms",
       "title": "Bank-SMS test",
       "look": "lt",
+      "kind": "study",
       "status": "Live",
       "text": "Indian banks send payment alerts by SMS. How well do existing tools read them? On invented messages, the highest of eight reads 63% of the payments fully right. No person has checked the labels yet, so scores may still change.",
       "facts": [
@@ -302,6 +305,7 @@
       "id": "lum",
       "title": "Lumen AI Notes",
       "look": "wm",
+      "kind": "tool",
       "status": "Live",
       "text": "A complete AI and machine learning course I wrote, in a study app with search, revision and offline reading.",
       "facts": [
@@ -378,6 +382,7 @@
       "id": "ans",
       "title": "Answer-marking study",
       "look": "dk2",
+      "kind": "study",
       "status": "Finished",
       "text": "Can a model small enough for a browser mark a short exam answer point by point? The goals were public before a tuned model had marked an answer. None of four models was shown to reach them, so the spoken-answer coach was not built.",
       "facts": [
@@ -472,12 +477,13 @@
       "id": "try",
       "title": "Coding-agent tester",
       "look": "dk2",
+      "kind": "tool",
       "status": "In development",
       "text": "Will show which coding agent suits your codebase, using work your own team has already merged. Building and checking the tasks works today. Measuring agents comes next.",
       "facts": [
         {
           "value": "7",
-          "label": "tasks ready so far, all from one project"
+          "label": "tasks ready so far, all from one project, 3 of them with weak tests"
         }
       ],
       "links": [
@@ -558,6 +564,7 @@
       "id": "rbi",
       "title": "RBI rule finder",
       "look": "lt",
+      "kind": "tool",
       "status": "In development",
       "text": "Will let you search Reserve Bank of India rules by date, with the sentence that proves each answer. Reading the rules and working out their dates works today. The website comes next.",
       "facts": [

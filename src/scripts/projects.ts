@@ -93,8 +93,13 @@ function card(root: HTMLElement) {
     const v = Number(b.dataset.v);
     b.addEventListener("click", () => {
       show(v);
-      // The link in the text disappears with its panel, so focus moves to the tab it opened.
-      if (!b.matches(".sw button")) tabs[v].focus({ preventScroll: true });
+      if (b.matches(".sw button")) return;
+      // The link in the text disappears with its panel, so focus moves to the tab it opened, and the page follows if
+      // that tab is out of sight.
+      tabs[v].focus({ preventScroll: true });
+      const { top, bottom } = tabs[v].getBoundingClientRect();
+      const menu = one(document, "header").getBoundingClientRect().bottom;
+      if (top < Math.max(0, menu) || bottom > innerHeight) one(root, ".sw").scrollIntoView({ behavior: flat ? "auto" : "smooth" });
     });
     if (v !== 2) continue;
     const early = () => void DEMOS[id]().catch(() => {});

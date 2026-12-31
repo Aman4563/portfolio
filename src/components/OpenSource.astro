@@ -2,7 +2,7 @@
 import "../styles/opensource.css";
 import { loadFixes, loadGithub, loadPolicy } from "../lib/content.ts";
 import { stars } from "../lib/format.ts";
-import { FIRST, mergedSince, moreLabel } from "../lib/since.ts";
+import { FIRST, fixesLine, mergedSince, moreLabel } from "../lib/since.ts";
 import { prUrl, shown, wordHash } from "../lib/snapshot.ts";
 import Activity from "./Activity.astro";
 import Since from "./Since.astro";
@@ -13,17 +13,19 @@ const fixes = loadFixes();
 const policy = loadPolicy();
 const skip = policy.bannedWords.map(wordHash);
 const cards = fixes.flatMap((f) => [f, ...(f.also ? [{ repo: f.repo, ...f.also }] : [])]);
-const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
+const all = shown(gh, new Set(skip), policy.excludeOwners);
+const carded = {
   ids: new Set(cards.map((c) => c.id)),
   urls: new Set(cards.map((c) => prUrl(c.repo, c.number))),
   names: new Map(fixes.map((f) => [f.repo, f.name])),
-});
+};
+const rest = mergedSince(all, carded);
 ---
 
 <section class="w" id="open" data-src="fixes">
   <div class="top">
     <h2>My fixes, merged into open&#8209;source tools</h2>
-    <p>I wrote each fix, and the maintainers merged it.</p>
+    <p><span data-fixes data-src="github">{fixesLine(all, carded)}</span> I wrote each fix, and the maintainers merged it.</p>
   </div>
   <div class="ofx">
     {
@@ -42,7 +44,7 @@ const rest = mergedSince(shown(gh, new Set(skip), policy.excludeOwners), {
     }
   </div>
   <div class="since" id="since" hidden={rest.length === 0} data-skip={skip.join(" ")} data-owners={policy.excludeOwners.join(" ")} data-src="github">
-    <h3>Merged since</h3>
+    <h3>More merged fixes</h3>
     <ul id="since-list">
       {rest.map((row) => <Since row={row} />)}
     </ul>

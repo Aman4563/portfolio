@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { PROJECTS, arrive, data, expect, open, overflow, test, walk } from "./site.ts";
 
 for (const width of [320, 390, 768, 1024, 1440, 1920])
@@ -165,6 +165,31 @@ for (const width of [320, 390, 1440])
     await expect(page.locator("#k-fin")).toBeInViewport();
   });
 
+for (const width of [320, 390])
+  test(`every project's name shows its status as a word, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const names = await page.locator("#projects .pick [role=tab]").evaluateAll((tabs) =>
+      tabs.map((t) => {
+        const small = t.querySelector("small")!;
+        const text = document.createRange();
+        text.selectNodeContents(small);
+        const [word, box, button] = [text.getBoundingClientRect(), small.getBoundingClientRect(), t.getBoundingClientRect()];
+        const inside = (b: DOMRect) => word.left >= b.left - 0.5 && word.right <= b.right + 0.5 && word.bottom <= b.bottom + 1.5;
+        return { name: t.querySelector("span")!.textContent, status: small.textContent, whole: inside(button) && (getComputedStyle(small).overflow === "visible" || inside(box)) };
+      }),
+    );
+    expect(names).toEqual([
+      { name: "Grader auditor", status: "Live", whole: true },
+      { name: "finresearch", status: "Shipped", whole: true },
+      { name: "Bank-SMS test", status: "Live", whole: true },
+      { name: "Lumen AI Notes", status: "Live", whole: true },
+      { name: "Answer-marking study", status: "Finished", whole: true },
+      { name: "Coding-agent tester", status: "In development", whole: true },
+      { name: "RBI rule finder", status: "In development", whole: true },
+    ]);
+  });
+
 test("nothing can push a card's content sideways", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
@@ -180,6 +205,70 @@ test("no project changes by itself", async ({ page }) => {
   await page.waitForTimeout(6000);
   await expect(page.locator(".card:visible")).toHaveId("p-aud");
 });
+
+// "Try it" stands in a card's text, and what it opens starts further up, at the card's tabs.
+for (const [width, height, phone] of [[390, 844, true], [1440, 900, false]] as const)
+  test.describe(`"Try it" in a card's text, at ${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: phone });
+    const go = (page: Page) => page.locator("#v-aud-0 .go");
+    /** Scrolls until e stands y px below the top of the screen. */
+    const put = (e: Locator, y: number) => e.evaluate((e, y) => scrollTo({ top: scrollY + e.getBoundingClientRect().top - y, behavior: "instant" }), y);
+    const press = async (page: Page, by: string) => {
+      if (by === "finger") return go(page).tap();
+      await go(page).evaluate((e) => e.focus({ preventScroll: true }));
+      await page.keyboard.press("Enter");
+    };
+    const focus = (page: Page) =>
+      page.evaluate(() => {
+        const { top, bottom } = document.activeElement!.getBoundingClientRect();
+        return { id: document.activeElement!.id, below: Math.round(top - document.querySelector("header")!.getBoundingClientRect().bottom), room: Math.round(innerHeight - bottom), at: Math.round(scrollY) };
+      });
+    for (const by of ["finger", "keyboard"]) {
+      test(`brings the tabs below the menu when they are out of sight: ${by}`, async ({ page }) => {
+        await open(page, "");
+        await arrive(page, "aud");
+        for (const y of [300, 150]) {
+          await page.locator("#t-aud-0").click();
+          await put(go(page), y);
+          expect((await page.locator("#t-aud-2").boundingBox())!.y, "out of sight before").toBeLessThan(0);
+          await press(page, by);
+          await expect.poll(async () => (await focus(page)).below, `focus below the menu, button at ${y}`).toBeGreaterThanOrEqual(0);
+          await page.waitForTimeout(700); // the way there has ended
+          const now = await focus(page);
+          expect(now.id).toBe("t-aud-2");
+          expect(now.below, "just below the menu").toBeGreaterThanOrEqual(0);
+          expect(now.below, "just below the menu").toBeLessThanOrEqual(30);
+          await expect(page.locator("#v-aud-2 h4").first(), "what the demo asks").toBeInViewport({ ratio: 1 });
+        }
+      });
+      test(`moves nothing when the tabs are in sight: ${by}`, async ({ page }) => {
+        await open(page, "");
+        await arrive(page, "aud");
+        await put(page.locator("#t-aud-0"), 160);
+        await expect(go(page)).toBeInViewport({ ratio: 1 });
+        const { at } = await focus(page);
+        await press(page, by);
+        await expect(page.locator("#v-aud-2 .d-aud")).toBeVisible();
+        await page.waitForTimeout(700);
+        expect(await focus(page)).toMatchObject({ id: "t-aud-2", at });
+      });
+    }
+    test("is there at once with reduced motion, in every card", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "");
+      for (const id of PROJECTS) {
+        await arrive(page, id);
+        await put(page.locator(`#v-${id}-0 .go`), 150);
+        const { top, bottom } = await page.locator(`#v-${id}-0 .go`).evaluate((e) => {
+          (e as HTMLElement).click();
+          const { top, bottom } = document.activeElement!.getBoundingClientRect();
+          return { top, bottom };
+        });
+        expect(top, id).toBeGreaterThanOrEqual(0);
+        expect(bottom, id).toBeLessThanOrEqual(height);
+      }
+    });
+  });
 
 test("an address with a project opens that project", async ({ page }) => {
   await open(page, "#p-ans");
@@ -326,6 +415,104 @@ test("on a phone the steps of the research section follow each other without gap
   expect(Math.max(...gaps)).toBeLessThan(70);
 });
 
+const PLACES = [["How I test", "#research"], ["Skills", "#skills"], ["Experience", "#exp"], ["Merged fixes", "#open"]] as const;
+
+/** The heading of a section stands below the menu, near the top of the screen. */
+const arrived = (page: Page, id: string) =>
+  expect
+    .poll(() => page.locator(`${id} h2`).first().evaluate((h) => {
+      const under = h.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom;
+      return under >= 8 && under < innerHeight * 0.35 ? "below the menu" : `${Math.round(under)} px from the menu`;
+    }), { timeout: 12_000 })
+    .toBe("below the menu");
+
+/** How much of the height around a link belongs to it alone, in quarter pixels: whole ones would hide a line that takes a bit of the next. */
+const ownHeight = (link: Locator) =>
+  link.evaluate((e) => {
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    const mine = (y: number) => document.elementFromPoint((left + right) / 2, y) === e;
+    let [from, to] = [(top + bottom) / 2, (top + bottom) / 2];
+    while (mine(from - 0.25)) from -= 0.25;
+    while (mine(to)) to += 0.25;
+    return to - from;
+  });
+
+test("on a phone every section is one tap away, from anywhere on the page", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.route(/githubusercontent|api\.github/, (r) => r.abort());
+  await open(page, "");
+  await walk(page);
+  for (const [name, id] of [...PLACES, ["Projects", "#projects"], ["How I test", "#research"]] as const) {
+    const link = page.locator("header").getByRole("link", { name, exact: true });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await ownHeight(link), `${name}: px of its own`).toBeGreaterThanOrEqual(44);
+    await link.tap();
+    await arrived(page, id);
+  }
+  await context.close();
+});
+
+test("on a phone the keyboard reaches every section from the menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "");
+  await walk(page);
+  for (const [name, id] of PLACES) {
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+      (document.activeElement as HTMLElement).blur();
+      document.querySelector<HTMLElement>("header .me")!.focus();
+    });
+    const link = page.locator("header").getByRole("link", { name, exact: true });
+    for (let i = 0; i < 8 && !(await link.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await arrived(page, id);
+  }
+});
+
+for (const width of [320, 360, 390, 430, 600, 720, 721, 860, 861, 900, 1024, 1440])
+  test(`the whole menu fits at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "");
+    const links = page.locator("header a");
+    await expect(links).toHaveText(["Aman Yadav", "Projects", "How I test", "Skills", "Experience", "Merged fixes", "Resume", "Contact"]);
+    const boxes = await links.evaluateAll((l) => l.map((e) => ({ name: e.textContent!, lines: e.getClientRects().length, ...(({ left, right, top, bottom }) => ({ left, right, top, bottom }))(e.getBoundingClientRect()) })));
+    for (const b of boxes) {
+      expect(b.right - b.left, `${b.name} is there`).toBeGreaterThan(20);
+      expect(b.bottom - b.top, `${b.name} on one line`).toBeLessThan(32);
+      expect(b.left, b.name).toBeGreaterThanOrEqual(8);
+      expect(b.right, b.name).toBeLessThanOrEqual(width - 8);
+    }
+    // In reading order, with room between two that stand side by side: the keyboard goes the same way.
+    // 8 px is enough to tell them apart. The other 2 are spare: some systems draw the letters a little wider.
+    boxes.slice(1).forEach((b, i) => {
+      const before = boxes[i];
+      if (Math.abs(b.top - before.top) < 6) expect(b.left - before.right, `${before.name} and ${b.name}`).toBeGreaterThanOrEqual(10);
+      else expect(b.top, `${b.name} on the next line`).toBeGreaterThan(before.top + 40);
+    });
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size, "lines").toBe(width > 720 ? 1 : 2);
+    for (const link of await links.all()) expect(await ownHeight(link), `${await link.textContent()}: px of its own`).toBeGreaterThanOrEqual(44);
+  });
+
+test("Merged fixes is in the wide menu and marked while it is read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "");
+  const link = page.locator("header").getByRole("link", { name: "Merged fixes", exact: true });
+  await link.click();
+  await arrived(page, "#open");
+  await expect(link).toHaveAttribute("aria-current", "true");
+});
+
+test("the time bar is there only where its names fit; the cards always give the dates", async ({ page }) => {
+  for (const width of [390, 860, 861, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await expect(page.locator(".spn")).toBeVisible({ visible: width > 860 });
+    for (const dates of ["April 2025 to now", "February 2024 to March 2025", "2020 to 2024"]) await expect(page.locator("#exp").getByText(dates)).toBeVisible();
+  }
+});
+
 test("the menu marks the section being read", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "?still");
@@ -340,6 +527,62 @@ test("the email is copied", async ({ page, context }) => {
   await expect(page.locator("#copy")).toHaveText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("amanyadavmhow2@gmail.com");
 });
+
+for (const [width, height] of [[390, 844], [320, 640], [1280, 720], [1440, 900]])
+  test(`the first screen says since when, and that I am open to roles, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "");
+    const intro = page.locator("#hero .lede");
+    await expect(intro).toContainText("At Ethara AI since February 2024, in Gurugram, India.");
+    const roles = page.locator("#hero").getByRole("link", { name: "Open to AI research engineer roles.", exact: true });
+    // Without scrolling, whole, under the introduction and over nothing.
+    await expect(intro).toBeInViewport({ ratio: 1 });
+    await expect(roles).toBeInViewport({ ratio: 1 });
+    expect((await roles.boundingBox())!.y).toBeGreaterThanOrEqual((await intro.boundingBox())!.y + (await intro.boundingBox())!.height);
+    expect(await roles.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e; })).toBe(true);
+    await roles.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Need to know if your AI really works?" })).toBeInViewport({ ratio: 1, timeout: 10_000 });
+    await expect(page).toHaveURL(/#contact$/);
+  });
+
+// The introduction and the three jobs share the height of the screen.
+for (const [width, height] of [[900, 760], [1024, 768], [1280, 720], [1440, 900]])
+  test(`the three jobs are whole on the first screen, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    for (const b of await page.locator(".jobs button").all()) {
+      await b.click();
+      const last = page.locator(".jobs button").last();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      expect(await last.evaluate((e) => document.querySelector("#hero")!.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+// The height of the first section follows the window, from 720 px on.
+for (const [width, heights] of [
+  [1440, Array.from({ length: 23 }, (_, i) => 700 + 10 * i)],
+  ...[900, 1024, 1240, 1241, 1280, 1512, 1728].map((w) => [w, [700, 720, 760, 800, 801, 820, 840, 860, 861, 880, 881, 900, 920]]),
+] as [number, number[]][])
+  test(`no part of the three jobs is cut off, in windows ${heights[0]} to ${heights.at(-1)} px high, at ${width}`, async ({ page }) => {
+    test.slow(); // the points are drawn again in every window
+    await page.setViewportSize({ width, height: heights[0] });
+    await open(page);
+    const cut: string[] = [];
+    for (const height of heights) {
+      await page.setViewportSize({ width, height });
+      const { room, seen } = await page.evaluate(() => {
+        const bottom = (e: Element) => e.getBoundingClientRect().bottom;
+        const jobs = [...document.querySelectorAll<HTMLElement>(".jobs button")];
+        // Each job opens its own explanation above or in the last one.
+        const room = Math.min(...jobs.map((b) => (b.click(), bottom(document.querySelector("#hero")!) - bottom(jobs.at(-1)!))));
+        return { room, seen: innerHeight - Math.max(...[...document.querySelectorAll("#hero .avl, #hero .btn")].map(bottom)) };
+      });
+      if (room < 0) cut.push(`${height}: the last job by ${Math.round(-room)} px`);
+      if (seen < 0) cut.push(`${height}: the buttons by ${Math.round(-seen)} px`);
+    }
+    expect(cut).toEqual([]);
+  });
 
 test("the three opening scenes answer to their buttons", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -371,14 +614,17 @@ test("graphics lost in the middle of a drag give way to the small test", async (
   expect(errors).toEqual([]);
 });
 
-test("the page stands without WebGL", async ({ page }, info) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
+const noWebGL = (page: Page) =>
+  page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
       return kind.startsWith("webgl") ? null : get.call(this, kind, ...rest);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
+
+test("the page stands without WebGL", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await noWebGL(page);
   await open(page);
   await expect(page.locator("#hero")).toHaveClass(/no3d/);
   await expect(page.locator(".read")).toBeHidden(); // no figures without the picture they describe
@@ -399,6 +645,141 @@ test("the page stands without WebGL", async ({ page }, info) => {
   }
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("#skills .skill")).toHaveCount(89); // and everything after it still runs
+});
+
+/**
+ * The smallest size in which each text of the small test is drawn while its attempt is written and judged. The cards
+ * move, and stand further back while the agent writes. Letter boxes are rounded; the corners of the drawn text are not.
+ */
+async function drawnSizes(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  // Every element with text of its own, and the box it lies in: only a box has a height to compare with its corners.
+  const texts = `(() => {
+    const found = new Map();
+    const all = document.createTreeWalker(document.querySelector("#runs"), NodeFilter.SHOW_TEXT);
+    for (let n = all.nextNode(); n; n = all.nextNode()) {
+      let box = n.parentElement;
+      while (getComputedStyle(box).display === "inline") box = box.parentElement;
+      if (n.textContent.trim()) found.set(n.parentElement, box);
+    }
+    return [...found];
+  })()`;
+  const low: Record<string, number> = {};
+  let writing = 0;
+  for (let judged = false; !judged; ) {
+    judged = (await page.locator("#runs .vd p").textContent()) !== "";
+    // One list for all that is asked below: another look at the page could find the verdict's texts in it too.
+    const { result: list } = await cdp.send("Runtime.evaluate", { expression: texts });
+    const ask = (f: string, i = 0, returnByValue = false) => cdp.send("Runtime.callFunctionOn", { objectId: list.objectId, functionDeclaration: f, arguments: [{ value: i }], returnByValue });
+    const sizes = `function () {
+      return this.map(([e, box]) => {
+        const px = (...names) => names.reduce((sum, n) => sum + parseFloat(getComputedStyle(box)[n]), 0);
+        const inside = px("height") - px("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
+        return { name: (e.parentElement.className + " " + e.localName).trim(), font: parseFloat(getComputedStyle(e).fontSize), inside };
+      });
+    }`;
+    const now = (await ask(sizes, 0, true)).result.value as { name: string; font: number; inside: number }[];
+    if ((await page.locator("#runs .st").textContent()) === "Agent is writing") writing++;
+    for (const [i, { name, font, inside }] of now.entries()) {
+      const box = (await ask("function (i) { return this[i][1]; }", i)).result;
+      const { quads } = await cdp.send("DOM.getContentQuads", { objectId: box.objectId });
+      const [ax, ay, bx, by, cx, cy, dx, dy] = quads[0];
+      const px = (font * Math.min(Math.hypot(dx - ax, dy - ay), Math.hypot(cx - bx, cy - by))) / inside;
+      low[name] = Math.min(low[name] ?? Infinity, Math.floor(px * 100) / 100);
+    }
+  }
+  return { low, writing };
+}
+
+// The small test stands on phones, and on wide screens without WebGL.
+for (const [width, height, webgl] of [[320, 640, true], [360, 740, true], [390, 844, true], [880, 900, true], [900, 800, false], [1000, 800, false], [1240, 900, false], [1280, 720, false], [1440, 860, false], [1440, 900, false]] as const) {
+  const at = `at ${width} x ${height}${webgl ? "" : " without WebGL"}`;
+  const show = async (page: Page) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page);
+    await expect(page.locator("#runs .vd b")).toHaveText("Shortcut caught");
+  };
+  test(`the small test says what it is, ${at}`, async ({ page }) => {
+    await show(page);
+    const words = page.getByText("Scripted example. The tests really run.", { exact: true });
+    await expect(words).toBeVisible();
+    if (!webgl) await expect(words).toBeInViewport({ ratio: 1 }); // beside the text, so on the first screen
+    await words.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    const seen = await words.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      const hero = document.querySelector("#hero")!.getBoundingClientRect();
+      const scene = Math.max(...[...document.querySelectorAll("#runs .pn")].map((p) => p.getBoundingClientRect().bottom));
+      const at = document.elementFromPoint(r.left + 20, (r.top + r.bottom) / 2);
+      return { below: r.top - scene, room: hero.bottom - r.bottom, left: r.left, right: innerWidth - r.right, covered: at !== e };
+    });
+    expect(seen.covered, "covered or cut off").toBe(false);
+    expect(seen.below, "below the scene").toBeGreaterThanOrEqual(0);
+    expect(seen.room, "inside the first section").toBeGreaterThanOrEqual(0);
+    expect(Math.min(seen.left, seen.right), "on the screen").toBeGreaterThanOrEqual(0);
+  });
+  test(`the letters of the small test are at least 12 px as drawn, from writing to verdict, ${at}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page, "");
+    await page.locator("#runs").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    const { low, writing } = await drawnSizes(page);
+    expect(writing, "looks while the agent writes").toBeGreaterThan(2);
+    expect(Object.keys(low).sort()).toEqual(["bar b", "bar span", "gr span", "js p", "pn t b", "pn t p", "span", "vd b", "vd p"]);
+    expect(Object.entries(low).filter(([, px]) => px < 12)).toEqual([]);
+  });
+}
+
+for (const [width, height, webgl] of [[320, 640, true], [390, 844, true], [880, 900, true], [900, 800, false], [1280, 720, false], [1440, 900, false]] as const)
+  test(`the card in front covers no word of the task, at ${width} x ${height}${webgl ? "" : " without WebGL"}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (!webgl) await noWebGL(page);
+    await open(page, "");
+    const covered = await page.locator("#runs").evaluate(async (root) => {
+      root.scrollIntoView({ block: "center", behavior: "instant" });
+      const words = root.querySelector(".pn.t p")!;
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      // The card on top at a point. The scene itself has a plane too, which nobody sees.
+      const front = (x: number, y: number) => document.elementsFromPoint(x, y).map((e) => e.closest(".pn")).find(Boolean);
+      const covered = new Set<string>();
+      let judged = false;
+      while (!judged) {
+        judged = !!root.querySelector(".vd p")!.textContent;
+        await new Promise(requestAnimationFrame);
+        // The lower edge of each line, where the letters hang down.
+        for (const [i, r] of [...range.getClientRects()].entries())
+          for (const part of [0.1, 0.5, 0.9])
+            if (front(r.left + r.width * part, r.bottom - 1) !== words.parentElement) covered.add(`line ${i + 1}, ${root.querySelector(".st")!.textContent}`);
+      }
+      return [...covered];
+    });
+    expect(covered).toEqual([]);
+  });
+
+for (const [width, height] of [[320, 640], [390, 844], [880, 900]])
+  test(`the task card keeps its distance from the buttons above it, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "");
+    const least = await page.evaluate(async () => {
+      const top = () => document.querySelector("#runs .pn.t")!.getBoundingClientRect().top;
+      let highest = top();
+      while (!document.querySelector("#runs .vd p")!.textContent) {
+        await new Promise(requestAnimationFrame);
+        highest = Math.min(highest, top());
+      }
+      await Promise.all(document.querySelector("#hero .btns")!.getAnimations().map((a) => a.finished)); // they rise at the start
+      return highest - Math.max(...[...document.querySelectorAll("#hero .btn")].map((b) => b.getBoundingClientRect().bottom));
+    });
+    expect(least).toBeGreaterThanOrEqual(20);
+  });
+
+test("the points keep their own label, and the small test's words stay away", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await expect(page.getByText("Simulated. Drag to turn.")).toBeVisible();
+  await expect(page.getByText("Scripted example.")).toBeHidden();
 });
 
 test("with reduced motion nothing runs and no recording plays", async ({ browser }) => {

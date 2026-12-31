@@ -41,6 +41,9 @@
   --top: 120px;
   --card: 28px;
   --card-small: 18px;
+  /* The menu's height, and how far below the top of the screen a section stops: its own room above comes on top. */
+  --menu: 62px;
+  --stop: 20px;
 }
 * {
   box-sizing: border-box;
@@ -62,8 +65,12 @@ h1 {
   line-height: 1.06;
   font-weight: 700;
 }
+/* Nothing that is scrolled to, by a link or by the keyboard, stays below the menu. */
 html {
-  scroll-padding-top: 20px;
+  scroll-padding-top: calc(var(--menu) + 8px);
+}
+:is(section, footer)[id] {
+  scroll-margin-top: calc(var(--stop) - var(--menu) - 8px);
 }
 .btn {
   display: inline-block;
@@ -94,7 +101,7 @@ html {
   :is(.sw, .seg, .rgx, .byx) button:not([aria-selected="true"], [aria-pressed="true"]):hover {
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
-  :is(.lk, .ofx, .city, .pr) a:not(.btn):hover,
+  :is(.avl, .lk, .ofx, .city, .pr) a:not(.btn):hover,
   .go:hover {
     text-decoration-thickness: 2px;
   }
@@ -200,6 +207,13 @@ h4 {
   }
 }
 
+@media (max-width: 720px) {
+  :root {
+    --menu: 89px;
+    --stop: 42px;
+  }
+}
+
 /* Seen only by screen readers, or when the keyboard reaches it. */
 .vh,
 .skip:not(:focus) {
@@ -226,11 +240,11 @@ h4 {
   }
 }
 /* Room to press: at least 44 px high, without changing how anything looks. */
-:is(header, .lk, .ofx, .city, .pr) a:not(.btn),
+:is(header, .avl, .lk, .ofx, .city, .pr) a:not(.btn),
 :is(.sw, .seg, .lk) button {
   position: relative;
 }
-:is(header, .lk, .ofx, .city, .pr) a:not(.btn)::after,
+:is(header, .avl, .lk, .ofx, .city, .pr) a:not(.btn)::after,
 :is(.sw, .seg, .lk) button::after {
   content: "";
   position: absolute;

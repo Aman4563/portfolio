@@ -35,9 +35,21 @@ export interface Carded {
 }
 const lines = (m: Merged) => m.a !== undefined && m.x !== undefined && `${thousands(m.a)} ${plural(m.a, "line")} added, ${thousands(m.x)} removed`;
 
+const hasCard = (m: Merged, carded: Carded): boolean => carded.urls.has(m.u) || (m.id !== undefined && carded.ids.has(m.id));
+
+/** "24 fixes merged in 17 projects.": the cards and the list below them, counted together. */
+export function fixesLine(s: Pick<Snapshot, "merged">, carded: Carded): string {
+  const listed = s.merged.filter((m) => !hasCard(m, carded)).length;
+  const projects = new Set(s.merged.map((m) => m.r));
+  // A card stays on the page when the data has lost its fix, so it still counts.
+  if (s.merged.length - listed < carded.urls.size) for (const r of carded.names.keys()) projects.add(r);
+  const fixes = listed + carded.urls.size;
+  return `${fixes} ${fixes === 1 ? "fix" : "fixes"} merged in ${projects.size} ${plural(projects.size, "project")}.`;
+}
+
 /** Newest first, without the ones that have a card. */
 export function mergedSince(s: Pick<Snapshot, "merged" | "stars">, carded: Carded): Row[] {
-  const list = s.merged.filter((m) => !carded.urls.has(m.u) && !(m.id !== undefined && carded.ids.has(m.id))).sort((a, b) => b.d.localeCompare(a.d));
+  const list = s.merged.filter((m) => !hasCard(m, carded)).sort((a, b) => b.d.localeCompare(a.d));
   const liked = (m: Merged) => s.stars[m.r] !== undefined && `${short(s.stars[m.r])} ${plural(s.stars[m.r], "star")}`;
   const facts = [liked, lines].filter((fact) => list.every(fact));
   return list.map((m) => ({

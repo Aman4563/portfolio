@@ -164,6 +164,9 @@
 .spn.run .pulse:after {
   animation: pls 5.5s 2.4s cubic-bezier(0.4, 0, 0.5, 1) infinite;
 }
+:is(.role, .edu) {
+  scroll-margin-top: 26px;
+}
 .role {
   border-radius: var(--card);
   padding: 44px;
@@ -219,9 +222,12 @@
   #exp {
     padding-top: 80px;
   }
+  /* Its names don't fit here. The cards below give the same dates. */
   .spn {
-    height: 104px;
-    margin: 34px 0 20px;
+    display: none;
+  }
+  #exp h2 {
+    margin-bottom: 34px;
   }
   .role {
     grid-template-columns: 1fr;
@@ -243,19 +249,6 @@
   }
   .edu article {
     padding: 22px;
-  }
-  .spn em {
-    top: 60px;
-    font-size: 15px;
-  }
-  .spn button {
-    height: 50px;
-    padding: 0 8px;
-    font-size: 0;
-    border-radius: 12px;
-  }
-  .pulse {
-    height: 50px;
   }
 }
 @keyframes drw {

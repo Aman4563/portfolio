@@ -29,6 +29,14 @@
   margin: 22px 0 26px;
   color: #35415a;
 }
+.H .avl {
+  font-size: 21px;
+  line-height: 1.45;
+  margin: -8px 0 24px;
+}
+.H .avl a {
+  display: inline-block; /* on two lines it is still one place to press */
+}
 .H .btns {
   display: flex;
   gap: 12px;
@@ -39,7 +47,7 @@
 .rise > *:nth-child(2) {
   animation-delay: 0.12s;
 }
-.rise > *:nth-child(3) {
+.rise > *:nth-child(n + 3) {
   animation-delay: 0.22s;
 }
 .jobs {
@@ -82,7 +90,9 @@
 .jobs button.on span {
   display: block;
 }
+/* Its text has one size, --t. Every scale below keeps it at 12 px or more as drawn, also at the back of the scene. */
 .stk {
+  --t: 18px;
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
@@ -109,7 +119,6 @@
   box-shadow: 0 30px 60px -30px #1f3f9955;
 }
 .pn.t p {
-  font-size: 17px;
   line-height: 1.4;
   margin-top: 4px;
 }
@@ -123,19 +132,24 @@
   transform: translateZ(20px);
   box-shadow: 0 50px 90px -36px #0a1c5c99;
 }
+.pn.t :is(b, p),
+.pn.c .bar,
+.gr,
+.vd p {
+  font-size: var(--t);
+}
 .pn.c .bar {
   display: flex;
   justify-content: space-between;
   padding: 16px 22px;
   border-bottom: 1px solid #ffffff22;
-  font-size: 16px;
 }
 .pn.c .bar span {
   color: #aebde4;
 }
 .pn pre {
   font:
-    500 18px/1.75 ui-monospace,
+    500 var(--t) / 1.75 ui-monospace,
     Menlo,
     monospace;
   padding: 18px 22px;
@@ -166,7 +180,6 @@
   justify-content: space-between;
   align-items: center;
   font-weight: 600;
-  font-size: 17px;
   height: 36px;
 }
 .gr i {
@@ -203,9 +216,6 @@
   display: block;
   line-height: 1.15;
 }
-.vd p {
-  font-size: 16px;
-}
 .bad .vd b {
   color: #c43e17;
 }
@@ -235,11 +245,17 @@
   margin: 20px 0 24px;
 }
 #runs {
-  perspective: 1900px;
-  position: relative;
-  height: 600px;
   margin-top: 20px;
   display: none;
+}
+#runs > div {
+  perspective: 1900px;
+  position: relative;
+  height: 660px;
+}
+#runs > p {
+  font-size: 15px;
+  color: #5b6780;
 }
 #hero.no3d .read,
 #hero.no3d .jobs {
@@ -308,11 +324,23 @@
     width: 600px;
     margin: 0;
   }
+  #runs > p {
+    margin-left: 90px; /* under the cards, not under their tilted corner */
+  }
 }
-@media (min-width: 900px) and (max-width: 1240px) {
+@media (min-width: 900px) and (max-width: 1240px), (min-width: 900px) and (max-height: 860px) {
   #hero.no3d #runs {
     zoom: 0.7;
     top: 190px;
+  }
+  .stk {
+    --t: 20px;
+  }
+  #hero.no3d .pn.t {
+    top: -46px; /* clear of the card in front with these letters */
+  }
+  #runs > p {
+    font-size: 22px;
   }
 }
 @media (max-width: 1240px) and (min-width: 861px) {
@@ -329,12 +357,10 @@
     max-width: 400px;
   }
 }
-@media (min-width: 900px) and (max-height: 800px) {
+/* A low window has less room around the text, and a lower one a smaller title too: all three jobs stay whole. */
+@media (min-width: 900px) and (max-height: 880px) {
   #hero .w {
     padding-top: 88px;
-  }
-  #hero h1 {
-    font-size: 58px;
   }
   #hero .lede {
     margin: 14px 0 18px;
@@ -345,6 +371,16 @@
   .jobs button {
     padding-top: 9px;
     padding-bottom: 9px;
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  #hero h1 {
+    font-size: 58px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1240px) and (max-height: 750px) {
+  .H h1 {
+    font-size: 56px !important;
   }
 }
 @media (max-width: 899px) {
@@ -368,9 +404,30 @@
   }
   #runs {
     display: block;
+    margin-top: 42px; /* the task card starts 20 px higher */
+  }
+  #runs > div {
     max-width: 600px;
-    height: 460px;
-    margin-top: 22px;
+    height: 430px;
+  }
+  .stk {
+    --t: 22px;
+    scale: 0.6;
+    transform-origin: left top;
+    width: 580px;
+  }
+  .pn.t {
+    left: 0;
+  }
+  .pn.c {
+    left: 40px;
+    top: 118px;
+    width: 480px;
+  }
+  .pn.g {
+    left: 90px;
+    top: 410px;
+    width: 440px;
   }
 }
 @media (max-width: 860px) {
@@ -381,7 +438,7 @@
   .H h1 {
     font-size: 50px !important;
   }
-  .H .lede {
+  .H :is(.lede, .avl) {
     font-size: 18px;
   }
   .jobs {
@@ -399,19 +456,26 @@
   .jobs button span {
     font-size: 15px;
   }
-  .stk {
-    scale: 0.6;
-    transform-origin: left top;
-    width: 580px;
-    left: 0 !important;
-  }
   #hero .lede {
     max-width: none;
   }
 }
+@media (max-width: 720px) {
+  #hero .w {
+    padding-top: 112px;
+  }
+}
 @media (max-width: 370px) {
-  #runs {
-    zoom: 0.82;
+  .pn.t {
+    width: 380px;
+  }
+  .pn.c {
+    left: 10px;
+    width: 440px;
+  }
+  .pn.g {
+    left: 30px;
+    width: 420px;
   }
 }
 @media (max-width: 350px) {

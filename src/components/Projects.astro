@@ -4,6 +4,7 @@
 import "../styles/projects.css";
 import "../styles/system.css";
 import { loadGithub, loadProjects } from "../lib/content.ts";
+import { projectsLine } from "../lib/format.ts";
 import type { Snapshot } from "../lib/snapshot.ts";
 
 const projects = loadProjects();
@@ -21,7 +22,7 @@ const parts = (s: string) =>
 
 <section class="pj" id="projects">
   <div class="w">
-    <div class="top"><h2>Projects</h2><p>Five tools I designed and built, and two studies I ran. Each one has a part you can try right here.</p></div>
+    <div class="top"><h2>Projects</h2><p data-src="projects">{projectsLine(projects)} Each one has a part you can try right here.</p></div>
     <div class="pick js" role="tablist" aria-label="Projects">
       {
         projects.map((p, i) => (

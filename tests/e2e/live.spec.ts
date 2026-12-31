@@ -307,7 +307,7 @@ const since = async (page: Page, n: number) => {
 };
 
 for (const width of [320, 390, 1440])
-  test(`"Merged since" holds with 0, 1, 4 and 30 fixes and long titles, at ${width}`, async ({ page }) => {
+  test(`"More merged fixes" holds with 0, 1, 4 and 30 fixes and long titles, at ${width}`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 900 });
     for (const n of [0, 1, 4, 30]) {
@@ -355,6 +355,27 @@ for (const width of [320, 390, 1440])
       await expect(box.locator("li:visible")).toHaveCount(4);
     }
   });
+
+/** The sentence above the fixes, and what a visitor can count below it. */
+const counted = (page: Page) =>
+  page.locator("#open").evaluate((e) => {
+    const links = [...e.querySelectorAll<HTMLAnchorElement>(".ofx a, #since-list a")].map((a) => a.href);
+    return { says: e.querySelector("[data-fixes]")?.textContent ?? "nothing", fixes: new Set(links).size, projects: new Set(links.map((u) => u.split("/pull/")[0])).size };
+  });
+
+test("the number of merged fixes is the number of fixes on the page, also after newer ones arrive", async ({ page }) => {
+  await open(page);
+  const before = await counted(page);
+  expect(before.says).toBe(`${before.fixes} fixes merged in ${before.projects} projects.`);
+  await expect(page.getByText(before.says)).toBeVisible();
+  await serve(page, daily((s) => {
+    for (const [r, n] of [["new/project", 1], ["new/project", 2], [s.merged[0].r, 9001]] as const) s.merged.push({ r, n, d: s.at.slice(0, 10), t: `Fix ${n}`, u: prUrl(r, n) });
+  }));
+  await settled(page);
+  const after = await counted(page);
+  expect(after).toEqual({ says: `${before.fixes + 3} fixes merged in ${before.projects + 1} projects.`, fixes: before.fixes + 3, projects: before.projects + 1 });
+  await expect(page.locator("#since h3")).toHaveText("More merged fixes");
+});
 
 test("the browser writes the same rows as the build", async ({ page }) => {
   const list = page.locator("#since-list");
