@@ -22,7 +22,7 @@ const parts = (s: string) =>
 
 <section class="pj" id="projects">
   <div class="w">
-    <div class="top"><h2>Projects</h2><p>{projectsLine(projects)} Each one has a part you can try right here.</p></div>
+    <div class="top"><h2>Projects</h2><p data-src="projects">{projectsLine(projects)} Each one has a part you can try right here.</p></div>
     <div class="pick js" role="tablist" aria-label="Projects">
       {
         projects.map((p, i) => (

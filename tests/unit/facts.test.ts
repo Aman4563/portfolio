@@ -42,6 +42,7 @@ describe("projects", () => {
   });
   it("are introduced by what is done and what is not", () => {
     expect(text(page.querySelector("#projects .top p"))).toBe("Three tools I designed and built, two more in development, and two studies I ran. Each one has a part you can try right here.");
+    expect(page.querySelector("#projects .top p")?.closest("[data-src]")?.getAttribute("data-src"), "where its numbers come from").toBe("projects");
   });
   it("in development, claim in the present only what their repositories can do today", () => {
     const words = (id: string) => text(page.querySelector(`#p-${id} .tx > p`));

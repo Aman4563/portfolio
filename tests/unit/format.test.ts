@@ -14,6 +14,8 @@ describe("the line above the projects", () => {
     expect(line({ aud: "In development" })).toBe("Two tools I designed and built, three more in development, and two studies I ran.");
     expect(line({ aud: "In development", fin: "In development", lum: "In development" })).toBe("Five tools in development, and two studies I ran.");
   });
+  it("writes a number it has no word for as a figure", () =>
+    expect(projectsLine([...Array(8).fill({ kind: "tool", status: "Live" }), ...Array(11).fill({ kind: "study", status: "Finished" })])).toBe("8 tools I designed and built, and 11 studies I ran."));
   it("does not call an unfinished study one I ran", () => {
     expect(line({ sms: "In development" })).toBe("Three tools I designed and built, two more in development, one study I ran, and one study in development.");
   });

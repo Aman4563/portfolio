@@ -29,7 +29,7 @@ export function projectsLine(projects: Pick<Project, "kind" | "status">[]): stri
     [count("study", true), (n) => `${n === 1 ? "study" : "studies"} in development`],
   ] satisfies [number, (n: number) => string][])
     .filter(([n]) => n > 0)
-    .map(([n, words]) => `${WORDS[n]} ${words(n)}`);
+    .map(([n, words]) => `${WORDS[n] ?? n} ${words(n)}`);
   const text = [...parts.slice(0, -1), `${parts.length > 1 ? "and " : ""}${parts.at(-1)}`].join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
