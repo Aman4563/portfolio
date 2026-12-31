@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import policy from "../../content/policy.json" with { type: "json" };
-import { prUrl, type Snapshot } from "../../src/lib/snapshot.ts";
+import { prUrl, type Merged, type Snapshot } from "../../src/lib/snapshot.ts";
+import { askedFor, starSearch } from "../unit/sample.ts";
 import { API, DATA_FILE, PROJECTS, arrive, data, expect, open, overflow, test } from "./site.ts";
 
 const DAY = 86_400_000;
@@ -15,16 +16,19 @@ const daily = (change: (s: Snapshot) => void, at = later): Snapshot => {
   return s;
 };
 const serve = (page: Page, body: unknown) => page.route(DATA_FILE, (r) => r.fulfill(typeof body === "string" ? { body } : { json: body }));
-const items = (extra: object[] = []) => [
+const items = (extra: object[] = [], fixes: Merged[] = data.merged) => [
   ...extra,
-  ...data.merged.map((m) => ({ repository_url: `https://api.github.com/repos/${m.r}`, number: m.n, closed_at: `${m.d}T00:00:00Z`, title: m.t, id: m.id })),
+  ...fixes.map((m) => ({ repository_url: `https://api.github.com/repos/${m.r}`, number: m.n, closed_at: `${m.d}T00:00:00Z`, title: m.t, id: m.id })),
 ];
-const github = (page: Page, extra: object[] = [], stars: unknown = 900_000) => {
+/** What GitHub says of the fixes, and of the stars of every project asked for; it knows nothing of a fix's lines. */
+const github = (page: Page, extra: object[] = [], stars: unknown = 900_000, fixes?: Merged[]) => {
   const asked: string[] = [];
   return page
     .route(API, (r) => {
-      asked.push(r.request().url());
-      return r.fulfill({ json: r.request().url().includes("/search/") ? { items: items(extra) } : { stargazers_count: stars } });
+      const url = r.request().url();
+      asked.push(url);
+      if (url.includes("/search/issues?")) return r.fulfill({ json: { items: items(extra, fixes) } });
+      return r.fulfill({ json: url.includes("/search/repositories?") ? starSearch(url, () => ({ stargazers_count: stars })) : {} });
     })
     .then(() => asked);
 };
@@ -140,11 +144,27 @@ test("a newly merged fix appears by itself, as plain text, and stars refresh", a
   await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
 });
 
+test("the stars of 45 projects are all checked", async ({ page }) => {
+  // A daily file with these projects only, so it does not matter how many the page was built with.
+  const fixes = Array.from({ length: Math.max(45, data.merged.length) }, (_, i): Merged => {
+    const r = `owner-${100 + (i % 45)}/project-${100 + (i % 45)}`;
+    return { r, n: i + 1, d: data.merged[0].d, t: `Fix number ${i + 1}`, u: prUrl(r, i + 1), id: i + 1 };
+  });
+  await serve(page, daily((s) => {
+    s.merged = fixes;
+    s.stars = Object.fromEntries(fixes.map((m) => [m.r, 100]));
+  }));
+  const asked = await github(page, [], 900_000, fixes);
+  await settled(page);
+  await expect(page.locator("[data-counted]").first()).toContainText("checked just now");
+  expect(new Set(asked.flatMap(askedFor)).size).toBe(45);
+});
+
 test("the page says \"just now\" only when the stars were really fetched", async ({ page }) => {
   const before = await built(page);
   const says = page.locator("[data-counted]").first();
   // The list of fixes arrives, and every star request is refused.
-  await page.route(API, (r) => r.fulfill(r.request().url().includes("/search/") ? { json: { items: items() } } : { status: 403, json: { message: "rate limit" } }));
+  await page.route(API, (r) => r.fulfill(r.request().url().includes("/search/issues?") ? { json: { items: items() } } : { status: 403, json: { message: "rate limit" } }));
   await settled(page);
   expect(await star(page).innerText()).toBe(before.star);
   await expect(says).toHaveText(before.at);

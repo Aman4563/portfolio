@@ -1,20 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchLive, parseLive } from "../../src/lib/live.ts";
 import { wordHash } from "../../src/lib/snapshot.ts";
-import { issue, reply, sample } from "./sample.ts";
+import { askedFor, issue, reply, sample, starSearch } from "./sample.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 const calls: string[] = [];
-/** Answers the search with these items, and every repository with this many stars. */
-function api(items: unknown[], stars: unknown = 4321, search: object = {}, repo: (url: string) => object = () => ({})) {
+/** Answers the search for fixes with these items, the searches for stars with this many for every project, or with what `repo` says of one, and the question for a fix's lines with `lines`. */
+function api(items: unknown[], stars: unknown = 4321, search: object = {}, repo: (name: string) => object | null = () => ({}), lines: object = {}) {
   calls.length = 0;
   vi.stubGlobal("fetch", async (url: string) => {
     calls.push(url);
-    return url.includes("/search/") ? reply({ total_count: items.length, items, ...search }) : reply({ stargazers_count: stars, ...repo(url) });
+    if (url.includes("/search/issues?")) return reply({ total_count: items.length, items, ...search });
+    if (!url.includes("/search/repositories?")) return reply(lines);
+    return reply(starSearch(url, (r) => {
+      const said = repo(r);
+      return said && { stargazers_count: stars, ...said };
+    }));
   });
 }
+/** Lets what `api` set up answer all but these requests, which get this answer. */
+function except(which: (url: string) => boolean, answer: () => Response) {
+  const rest = fetch as unknown as (url: string) => Promise<Response>;
+  vi.stubGlobal("fetch", async (url: string) => (which(url) ? answer() : rest(url)));
+}
+const refused = () => reply({ message: "rate limit" }, 403);
+/** What each search for stars asked. */
+const queries = () => calls.filter((u) => u.includes("/search/repositories?")).map((u) => /[?&]q=([^&]*)/.exec(u)![1]);
 const none = new Set<number>();
 const known = issue("one/app", 7, "Fix the parser");
+/** The known fix and one in each of `n - 1` other projects, all with names of 21 characters. */
+const inProjects = (n: number) => [known, ...Array.from({ length: n - 1 }, (_, i) => issue(`owner-${100 + i}/project-${100 + i}`, 1, "Fix"))];
 
 describe("fetchLive", () => {
   it("returns stars and a newly merged fix, with links built here", async () => {
@@ -35,12 +50,13 @@ describe("fetchLive", () => {
     expect(calls.join()).not.toMatch(/work-co|secretword/i);
   });
   it("adds the description and the lines of a new fix, and dates it in India", async () => {
-    api([{ ...issue("a/b", 9, "Fix"), closed_at: "2026-09-02T19:30:00Z", id: 5 }, known], 10, {}, (u) => (u.includes("/pulls/9") ? { additions: 12, deletions: 3 } : { description: "A tool" }));
+    api([{ ...issue("a/b", 9, "Fix"), closed_at: "2026-09-02T19:30:00Z", id: 5 }, known], 10, {}, () => ({ description: "A tool" }), { additions: 12, deletions: 3 });
     const r = await fetchLive(sample(), none);
     expect(r?.merged[0]).toMatchObject({ d: "2026-09-03", id: 5, a: 12, x: 3 });
+    expect(calls).toContain("https://api.github.com/repos/a/b/pulls/9");
   });
   it("does not let one odd repository stop the others", async () => {
-    api([issue("a/b", 9, "Fix"), issue("c/d", 4, "Fix"), known], 50, {}, (u) => (u.endsWith("/repos/a/b") ? { stargazers_count: "many" } : u.endsWith("/repos/one/app") ? { stargazers_count: 0 } : {}));
+    api([issue("a/b", 9, "Fix"), issue("c/d", 4, "Fix"), known], 50, {}, (r) => (r === "a/b" ? { stargazers_count: "many" } : r === "one/app" ? { stargazers_count: 0 } : {}));
     const r = await fetchLive(sample(), none);
     expect(r?.merged).toHaveLength(3);
     expect(r?.stars).toEqual({ "one/app": 1500, "c/d": 50 });
@@ -49,14 +65,39 @@ describe("fetchLive", () => {
   it("says the stars are checked only when every repository answered", async () => {
     api([issue("a/b", 9, "Fix"), known]);
     expect((await fetchLive(sample(), none))?.whole).toBe(true);
-    const refused = (which: RegExp) =>
-      vi.stubGlobal("fetch", async (url: string) => (url.includes("/search/") ? reply({ items: [issue("a/b", 9, "Fix"), known] }) : which.test(url) ? reply({ message: "rate limit" }, 403) : reply({ stargazers_count: 5000 })));
-    refused(/repos/);
+    except((u) => askedFor(u).length > 0, refused);
     const none1 = await fetchLive(sample(), none);
     expect(none1).toMatchObject({ whole: false, stars: { "one/app": 1500 } });
     expect(none1?.merged).toHaveLength(2); // the list itself did arrive
-    refused(/a\/b/);
-    expect((await fetchLive(sample(), none))?.whole).toBe(false);
+  });
+  it("keeps the old number of a project missing from the answer, and updates the others", async () => {
+    api([issue("a/b", 9, "Fix"), known], 5000, {}, (r) => (r === "one/app" ? null : {}));
+    expect(await fetchLive(sample(), none)).toMatchObject({ whole: false, stars: { "a/b": 5000, "one/app": 1500 } });
+  });
+  it.each<[string, () => Response]>([
+    ["refused", refused],
+    ["not what was expected", () => reply({ items: "none" })],
+  ])("keeps the old numbers of one search for stars that is %s, and updates the others", async (_, answer) => {
+    api(inProjects(21), 5000);
+    except((u) => askedFor(u).includes("one/app"), answer);
+    const r = await fetchLive(sample(), none);
+    expect(r).toMatchObject({ whole: false, stars: { "one/app": 1500, "owner-119/project-119": 5000 } });
+    expect(r?.merged).toHaveLength(21);
+  });
+  it("finds a project whatever capitals GitHub writes it with, and keeps the name the list has", async () => {
+    api([known], 5000, {}, (r) => ({ full_name: r.toUpperCase() }));
+    expect(await fetchLive(sample(), none)).toMatchObject({ whole: true, stars: { "one/app": 5000 } });
+  });
+  it("takes no project it did not ask for, and minds no junk beside the right ones", async () => {
+    api([known], 5000);
+    except((u) => askedFor(u).length > 0, () => reply({ items: [null, 5, {}, { full_name: "some/other", stargazers_count: 9 }, { full_name: "one/app", stargazers_count: 5000 }] }));
+    const r = await fetchLive(sample(), none);
+    expect(r?.stars).toEqual({ "one/app": 5000 });
+    expect(r?.whole).toBe(true);
+  });
+  it("finds a project that is a fork too", async () => {
+    api([known], 5000, {}, () => ({ fork: true }));
+    expect(await fetchLive(sample(), none)).toMatchObject({ whole: true, stars: { "one/app": 5000 } });
   });
   it("shows a fix once after its repository was renamed", async () => {
     const base = sample();
@@ -80,12 +121,39 @@ describe("fetchLive", () => {
     api([known, ...Array.from({ length: 12 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
     expect((await fetchLive(sample(), none))?.whole).toBe(true);
   });
-  it("asks for at most 20 repositories", async () => {
-    api([known, ...Array.from({ length: 30 }, (_, i) => issue(`o/r${i}`, 1, "Fix"))]);
+  // A search holds eight names of 21 characters, and the first one the known project as well: 9, 17, 25, 33, 41, 49.
+  it.each([
+    [21, 3],
+    [45, 6],
+  ])("checks the stars of %i projects with %i searches", async (projects, searches) => {
+    api(inProjects(projects), 5000);
     const r = await fetchLive(sample(), none);
-    expect(calls).toHaveLength(1 + 20 + 4); // the search, the repositories, and the lines of the newest four
-    expect(r?.merged).toHaveLength(31); // the rest are listed without stars
+    expect(r?.whole).toBe(true);
+    expect(Object.values(r!.stars)).toEqual(Array(projects).fill(5000));
+    expect(calls).toHaveLength(1 + searches + 4); // the list of fixes, the stars, and the lines of the newest four
+    for (const q of queries()) expect(q.length).toBeLessThanOrEqual(240);
+  });
+  it("asks for stars with at most six searches, and the projects that do not fit keep their number", async () => {
+    const base = sample();
+    base.stars["owner-158/project-158"] = 7;
+    api(inProjects(60), 5000);
+    const r = await fetchLive(base, none);
+    expect(calls).toHaveLength(1 + 6 + 4);
+    expect(queries().flatMap((q) => q.match(/repo:/g))).toHaveLength(49);
+    expect(r?.merged).toHaveLength(60);
     expect(r?.whole).toBe(false);
+    expect(r?.stars).toMatchObject({ "one/app": 5000, "owner-147/project-147": 5000, "owner-158/project-158": 7 });
+    expect(r?.stars).not.toHaveProperty("owner-148/project-148");
+  });
+  it.each<[string, number, number[]]>([
+    ["puts two names that make 240 characters into one search for stars", 9, [240]],
+    ["puts two names that make 241 characters into two", 10, [126, 124]],
+  ])("%s", async (_, owner, lengths) => {
+    const base = sample();
+    base.merged = [];
+    api([issue(`${"a".repeat(owner)}/${"b".repeat(100)}`, 1, "Fix"), issue(`${"c".repeat(18)}/${"d".repeat(90)}`, 1, "Fix")]);
+    expect((await fetchLive(base, none))?.whole).toBe(true);
+    expect(queries().map((q) => q.length)).toEqual(lengths);
   });
 });
 
