@@ -351,6 +351,96 @@ test("on a phone the steps of the research section follow each other without gap
   expect(Math.max(...gaps)).toBeLessThan(70);
 });
 
+const PLACES = [["How I test", "#research"], ["Skills", "#skills"], ["Experience", "#exp"], ["Merged fixes", "#open"]] as const;
+
+/** The heading of a section stands below the menu, near the top of the screen. */
+const arrived = (page: Page, id: string) =>
+  expect
+    .poll(() => page.locator(`${id} h2`).first().evaluate((h) => {
+      const under = h.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom;
+      return under >= 8 && under < innerHeight * 0.35 ? "below the menu" : `${Math.round(under)} px from the menu`;
+    }), { timeout: 12_000 })
+    .toBe("below the menu");
+
+test("on a phone every section is one tap away, from anywhere on the page", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.route(/githubusercontent|api\.github/, (r) => r.abort());
+  await open(page, "");
+  await walk(page);
+  for (const [name, id] of [...PLACES, ["Projects", "#projects"], ["How I test", "#research"]] as const) {
+    const link = page.locator("header").getByRole("link", { name, exact: true });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    // 44 px of the link's own, also where another link is above or below it.
+    const own = await link.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return Array.from({ length: 200 }, (_, y) => document.elementFromPoint((r.left + r.right) / 2, y)).filter((x) => x === e).length;
+    });
+    expect(own, `${name}: px of its own, from top to bottom`).toBeGreaterThanOrEqual(44);
+    await link.tap();
+    await arrived(page, id);
+  }
+  await context.close();
+});
+
+test("on a phone the keyboard reaches every section from the menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "");
+  await walk(page);
+  for (const [name, id] of PLACES) {
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+      (document.activeElement as HTMLElement).blur();
+      document.querySelector<HTMLElement>("header .me")!.focus();
+    });
+    const link = page.locator("header").getByRole("link", { name, exact: true });
+    for (let i = 0; i < 8 && !(await link.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await arrived(page, id);
+  }
+});
+
+for (const width of [320, 360, 390, 430, 600, 720, 721, 860, 861, 900, 1024, 1440])
+  test(`the whole menu fits at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "");
+    const links = page.locator("header a");
+    await expect(links).toHaveText(["Aman Yadav", "Projects", "How I test", "Skills", "Experience", "Merged fixes", "Resume", "Contact"]);
+    const boxes = await links.evaluateAll((l) => l.map((e) => ({ name: e.textContent!, lines: e.getClientRects().length, ...(({ left, right, top, bottom }) => ({ left, right, top, bottom }))(e.getBoundingClientRect()) })));
+    for (const b of boxes) {
+      expect(b.right - b.left, `${b.name} is there`).toBeGreaterThan(20);
+      expect(b.bottom - b.top, `${b.name} on one line`).toBeLessThan(32);
+      expect(b.left, b.name).toBeGreaterThanOrEqual(8);
+      expect(b.right, b.name).toBeLessThanOrEqual(width - 8);
+    }
+    // In reading order, with room between two that stand side by side: the keyboard goes the same way.
+    boxes.slice(1).forEach((b, i) => {
+      const before = boxes[i];
+      if (Math.abs(b.top - before.top) < 6) expect(b.left - before.right, `${before.name} and ${b.name}`).toBeGreaterThanOrEqual(8);
+      else expect(b.top, `${b.name} on the next line`).toBeGreaterThan(before.top + 40);
+    });
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size, "lines").toBe(width > 720 ? 1 : 2);
+  });
+
+test("Merged fixes is in the wide menu and marked while it is read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "");
+  const link = page.locator("header").getByRole("link", { name: "Merged fixes", exact: true });
+  await link.click();
+  await arrived(page, "#open");
+  await expect(link).toHaveAttribute("aria-current", "true");
+});
+
+test("the time bar is there only where its names fit; the cards always give the dates", async ({ page }) => {
+  for (const width of [390, 860, 861, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await expect(page.locator(".spn")).toBeVisible({ visible: width > 860 });
+    for (const dates of ["April 2025 to now", "February 2024 to March 2025", "2020 to 2024"]) await expect(page.locator("#exp").getByText(dates)).toBeVisible();
+  }
+});
+
 test("the menu marks the section being read", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "?still");

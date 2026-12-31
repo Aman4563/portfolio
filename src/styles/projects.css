@@ -214,7 +214,7 @@
   border-radius: var(--card);
   padding: 36px 44px 44px;
   margin-bottom: 24px;
-  scroll-margin-top: 142px; /* with the 20 px of base.css: below the menu and the row of names */
+  scroll-margin-top: 92px; /* below the row of names, which is below the menu */
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -244,7 +244,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 18px;
-  scroll-margin-top: 84px;
+  scroll-margin-top: 34px;
 }
 .pick button {
   flex: 1 1 auto;
@@ -344,7 +344,7 @@
     margin-left: -8px;
     margin-right: -8px;
     min-height: 0;
-    scroll-margin-top: 60px;
+    scroll-margin-top: 10px;
     --slide: 12px; /* the room beside the card: more would widen the page */
   }
   .card .stt {

@@ -78,3 +78,31 @@ test("the keyboard's place is always visible", async ({ page }) => {
   expect(seen.size).toBeGreaterThan(80);
   expect(bare).toEqual([]);
 });
+
+for (const [width, height] of [[1440, 900], [390, 844]])
+  for (const key of ["Tab", "Shift+Tab"])
+    test(`the menu never covers what the keyboard is on: ${key} at ${width}`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      await open(page, ""); // the still page has no fixed menu
+      await walk(page);
+      const covered: string[] = [];
+      let stops = 0;
+      for (; stops < 260; stops++) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(30);
+        const at = await page.evaluate(() => {
+          const e = document.activeElement as HTMLElement;
+          const menu = document.querySelector("header")!;
+          if (e === document.body) return "end";
+          if (menu.contains(e) || e.matches(".skip")) return "";
+          const { top } = e.getBoundingClientRect();
+          const by = menu.getBoundingClientRect().bottom - top;
+          return by > 0 ? `${e.tagName} "${(e.textContent ?? "").trim().slice(0, 30)}" by ${Math.round(by)} px` : "";
+        });
+        if (at === "end" && stops > 0) break;
+        if (at) covered.push(at);
+      }
+      expect(stops).toBeGreaterThan(60);
+      expect(covered).toEqual([]);
+    });

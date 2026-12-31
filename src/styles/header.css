@@ -41,16 +41,12 @@ header a[aria-current] {
     background: #fff;
   }
 }
-@media (max-width: 860px) {
-  header .n {
-    display: none;
-  }
+@media (max-width: 1000px) {
   header .w {
     gap: 20px;
   }
 }
-/* Four links and the name in one line of the smallest phone. */
-@media (max-width: 420px) {
+@media (max-width: 860px) {
   header .w {
     gap: 14px;
   }
@@ -58,13 +54,47 @@ header a[aria-current] {
     font-size: 16px;
   }
 }
-@media (max-width: 350px) {
+/* On a phone the eight links stand in two lines of four, in the order they are read. Each has 44 px of its own. */
+@media (max-width: 720px) {
   header .w {
-    gap: 11px;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: 20px 0;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  header a {
+    line-height: 24px;
+    white-space: nowrap;
+  }
+  .sp {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  header .w {
     padding-left: 14px;
     padding-right: 14px;
   }
   header a {
     font-size: 15px;
+  }
+}
+/* The narrowest screens have no room for columns: each line spreads its own four links. */
+@media (max-width: 350px) {
+  header .w {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .sp {
+    display: block;
+    flex: 0 0 100%;
+    height: 20px;
+    order: 1;
+  }
+  header a:nth-last-child(-n + 4) {
+    order: 2;
   }
 }

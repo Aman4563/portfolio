@@ -37,7 +37,7 @@ export function mount(el, { flat } = {}) {
   const root = document.createElement("div");
   root.className = "d-fin";
   const at = (c, y) => CLAIMS.find((k) => k.metric === c && k.year === y);
-  root.innerHTML = `<div class="top"><h4>Click a figure to break it. Which check notices?</h4><p>Example company, simplified checks.</p></div>
+  root.innerHTML = `<div class="top"><h4>Choose a figure on the left to break it. Which check notices?</h4><p>Example company, simplified checks.</p></div>
 <div class="belt"><section class="paper filing" aria-label="Example filing"><div class="ph"><b>Filing</b><span>₹ crore</span></div><div class="tb" role="table"><div role="row"><i role="columnheader"><s>Line</s></i>${F.years.map((y) => `<i role="columnheader">${y}</i>`).join("")}</div>${F.rows
     .map(
       (r, n) =>

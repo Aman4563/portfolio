@@ -446,6 +446,11 @@
     max-width: none;
   }
 }
+@media (max-width: 720px) {
+  #hero .w {
+    padding-top: 112px;
+  }
+}
 @media (max-width: 370px) {
   .pn.t {
     width: 380px;

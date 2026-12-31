@@ -118,6 +118,28 @@ test("finresearch: mistakes are caught, slip through, and explained, by keyboard
   await expect(d.locator(".out")).not.toBeEmpty();
 });
 
+for (const width of [390, 1440])
+  test(`finresearch: the instruction names what is on the screen, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await tab(page, "fin", 2);
+    const d = page.locator(".d-fin");
+    await expect(d.locator("h4")).toHaveText("Choose a figure on the left to break it. Which check notices?");
+    // The figures furthest to the left can be pressed, and each opens the choice of mistakes.
+    const middle = await d.evaluate((e) => e.getBoundingClientRect().left + e.clientWidth / 2);
+    const figures = d.locator(width > 860 ? ".filing button" : ".lane .cl");
+    expect(await figures.count()).toBeGreaterThanOrEqual(4);
+    for (const f of await figures.all()) {
+      await expect(f).toBeVisible();
+      await expect(f).toHaveText(/\d/);
+      const box = (await f.boundingBox())!;
+      expect(box.x + box.width).toBeLessThan(middle);
+      await f.click();
+      await expect(d.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+  });
+
 test("TryBench: protections put the careful agent first, and every try can be opened", async ({ page }) => {
   await open(page);
   await tab(page, "try", 2);
